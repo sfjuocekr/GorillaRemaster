@@ -23,6 +23,19 @@ func _ready() -> void:
 	var canvas: Control = _build_hud()
 	_build_confirmation_modal(canvas)
 	_controller.state_changed.connect(_refresh)
+	_controller.get_node("../ViewportController").playfield_scaled.connect(_position_sun)
+
+
+func _position_sun(top: float, factor: int) -> void:
+	var sun := _controller._visuals._sun
+	var bounds := sun.get_rect()
+	var row := _score_label.get_line_height()
+	_score_label.offset_bottom = MARGIN + _score_label.get_combined_minimum_size().y
+	var clearance := _score_label.offset_bottom + row
+	# Keep a full tile of sky even when the score fits in the window margin.
+	var inset := maxf(8.0, ceilf((clearance - top) / factor))
+	sun.position.y = inset - bounds.position.y
+
 
 
 func _build_hud() -> Control:
@@ -50,10 +63,16 @@ func _build_hud() -> Control:
 	_match_label.offset_bottom -= 32.0
 	_match_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label = _make_label(canvas, "MessageOverlay", false, false)
-	_message_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_message_label.text = "GORILLA HIT!"
+	var backdrop := StyleBoxFlat.new()
+	backdrop.content_margin_left = 16
+	backdrop.content_margin_right = 16
+	backdrop.content_margin_top = 8
+	backdrop.content_margin_bottom = 8
+	_message_label.add_theme_stylebox_override("normal", backdrop)
+	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_message_label.hide()
 	return canvas
 
@@ -110,6 +129,8 @@ func _refresh() -> void:
 	_round_label.text = "ROUND %d/%d" % [_controller.round_number, _controller.round_count]
 	_score_label.text = "%d - %d" % [players[0].score, players[1].score]
 	_match_label.text = ""
+	var backdrop := _message_label.get_theme_stylebox("normal") as StyleBoxFlat
+	backdrop.bg_color = _controller.get_node("../Background").color
 	_message_label.visible = _controller.phase == GameController.Phase.VICTORY_DANCE or _controller.phase == GameController.Phase.ROUND_PAUSE
 	if _controller.phase == GameController.Phase.MATCH_OVER:
 		if players[0].score == players[1].score:

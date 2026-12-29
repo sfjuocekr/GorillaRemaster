@@ -1,5 +1,7 @@
 extends Node
 
+signal playfield_scaled(top: float, factor: int)
+
 @export var background: ColorRect
 @export var background_color: Color = Color.BLACK
 @export var viewport_container: SubViewportContainer
@@ -15,6 +17,11 @@ func _ready() -> void:
 	_update_scale()
 
 
+func set_background_color(value: Color) -> void:
+	background_color = value
+	background.color = value
+
+
 func _update_scale() -> void:
 	var visible_rect: Rect2 = get_viewport().get_visible_rect()
 	var available: Vector2 = visible_rect.size
@@ -25,3 +32,4 @@ func _update_scale() -> void:
 	viewport_container.size = native_size
 	viewport_container.scale = Vector2.ONE * factor
 	viewport_container.position = ((available - native_size * factor) * 0.5).floor()
+	playfield_scaled.emit(viewport_container.position.y, factor)

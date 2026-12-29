@@ -32,6 +32,9 @@ script = ExtResource("2_game")
 building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 
+[node name="StateController" type="Node" parent="GameController"]
+script = ExtResource("7_state")
+
 [node name="AudioController" type="Node" parent="GameController" unique_id=523927592]
 script = ExtResource("5_audio")
 cue_set = ExtResource("6_cues")

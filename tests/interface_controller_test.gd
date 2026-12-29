@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1920, 1080)
-	for mode: String in ["CGA", "EGA"]:
+	for mode: String in ["CGA", "EGA", "8bit"]:
 		var scene: PackedScene = load("res://scenes/prototype/prototype_%s.tscn" % mode)
 		var prototype: Node = scene.instantiate()
 		root.add_child(prototype)
@@ -98,7 +98,7 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	controller._input(key)
 	if not _check_velocity_repeat(controller, labels[1]):
 		return false
-	for phase: GameController.Phase in [GameController.Phase.AIMING, GameController.Phase.PROJECTILE, GameController.Phase.TURN_PAUSE, GameController.Phase.VICTORY_DANCE, GameController.Phase.ROUND_PAUSE, GameController.Phase.MATCH_OVER]:
+	for phase: GameController.Phase in [GameController.Phase.AIMING, GameController.Phase.PROJECTILE, GameController.Phase.IMPACT_PAUSE, GameController.Phase.TURN_PAUSE, GameController.Phase.VICTORY_DANCE, GameController.Phase.ROUND_PAUSE, GameController.Phase.MATCH_OVER]:
 		controller.phase = phase
 		controller._update_hud()
 		assert(message.visible == (phase == GameController.Phase.VICTORY_DANCE or phase == GameController.Phase.ROUND_PAUSE))
@@ -153,13 +153,22 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		assert(interface.get_node("WindowHUD").size == screen)
 		_assert_centered(score, screen, false)
 		_assert_centered(message, screen, true)
+		var backdrop := message.get_theme_stylebox("normal") as StyleBoxFlat
+		assert(backdrop.bg_color == interface.get_node("../../Background").color)
+		assert(message.size == message.get_combined_minimum_size())
 		_assert_centered(interface._confirmation_panel, screen, true)
 		assert(message.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and message.vertical_alignment == VERTICAL_ALIGNMENT_CENTER)
 		assert(round_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT)
 		assert(score.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER)
 		assert(labels[0].position.x + labels[0].size.x <= score.position.x)
 		assert(score.position.x + score.size.x <= labels[1].position.x)
-		assert(score.position.y == 24.0)
+		var container: Control = controller.get_node("../GameViewportContainer")
+		var sun := controller._visuals._sun
+		var bounds := sun.get_rect()
+		var top := container.position.y + (sun.position.y + bounds.position.y) * container.scale.y
+		assert(sun.position.y + bounds.position.y >= 8.0)
+		assert(top - score.get_rect().end.y >= score.get_line_height())
+		assert(score.position.y == labels[0].position.y and score.position.y == labels[1].position.y)
 		assert(round_label.position.x < screen.x / 2.0 and round_label.position.y > screen.y / 2.0)
 		for active_index: int in [0, 1]:
 			controller.active_player_index = active_index

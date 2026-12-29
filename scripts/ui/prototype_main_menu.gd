@@ -12,6 +12,7 @@ class LevelData:
 var _levels: Array[LevelData] = [
 	LevelData.new("CGA", preload("res://scenes/prototype/prototype_CGA.tscn")),
 	LevelData.new("EGA", preload("res://scenes/prototype/prototype_EGA.tscn")),
+	LevelData.new("8-bit", preload("res://scenes/prototype/prototype_8bit.tscn")),
 ]
 
 const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
@@ -45,7 +46,18 @@ func _ready() -> void:
 	_build_form()
 	_build_confirmation_modal()
 	_build_intro()
+	level.item_selected.connect(_on_level_selected)
 	_audio.play_cue(689)
+
+
+func _on_level_selected(index: int) -> void:
+	var previous := _audio.cue_set
+	if _levels[index].label == "8-bit":
+		_audio.select_cues(preload("res://resources/audio/8bit_menu_cues.tres"))
+	else:
+		_audio.select_cues(preload("res://resources/audio/classic_menu_cues.tres"))
+	if previous != _audio.cue_set:
+		_audio.play_cue(689)
 
 
 func _build_theme() -> void:
@@ -190,10 +202,15 @@ func _on_view_intro_pressed() -> void:
 	_audio.stop_all()
 	var heading: Label = _intro_panel.get_node("IntroContent/IntroHeading")
 	heading.text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\n%s AND %s" % [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
-	var texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % _levels[level.selected].label.to_lower())
-	for sprite: Sprite2D in _intro_sprites:
+	var is_8bit := _levels[level.selected].label == "8-bit"
+	var texture: Texture2D = preload("res://assets/8bit/nes-atlas.svg") if is_8bit else load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % _levels[level.selected].label.to_lower())
+	for index: int in range(_intro_sprites.size()):
+		var sprite: Sprite2D = _intro_sprites[index]
 		sprite.texture = texture
-		sprite.frame = 0
+		sprite.vframes = 1 if is_8bit else 2
+		sprite.hframes = 1 if is_8bit else 3
+		sprite.region_enabled = is_8bit
+		_set_intro_frame(sprite, 0)
 	_intro_panel.show()
 	_intro_step = 0
 	_intro_remaining = INTRO_INITIAL_REST
@@ -210,12 +227,19 @@ func _process(delta: float) -> void:
 			view_intro.grab_focus()
 			return
 		var line: int = INTRO_LINES[_intro_step]
-		_intro_sprites[0].frame = 1 + _intro_step % 2
-		_intro_sprites[1].frame = 2 - _intro_step % 2
+		_set_intro_frame(_intro_sprites[0], 1 + _intro_step % 2)
+		_set_intro_frame(_intro_sprites[1], 2 - _intro_step % 2)
 		_audio.play_cue(line)
 		var cue: AudioCue = _audio._entries[line].cue
 		_intro_remaining += cue.stream.get_length() + (INTRO_MELODY_REST if _intro_step < 4 else INTRO_DANCE_REST)
 		_intro_step += 1
+
+
+func _set_intro_frame(sprite: Sprite2D, frame: int) -> void:
+	if sprite.region_enabled:
+		sprite.region_rect = Rect2([0, 2, 3][frame] * 32, 112 + _intro_sprites.find(sprite) * 32, 32, 32)
+	else:
+		sprite.frame_coords = Vector2i(frame, _intro_sprites.find(sprite))
 
 
 func _add_play_spacer(form: VBoxContainer, spacer_name: String) -> void:
@@ -332,6 +356,8 @@ func _has_only_ascii_digits(text: String) -> bool:
 
 
 func _show_error(message: String, field: Control) -> void:
+	if _audio._entries.has(572):
+		_audio.play_cue(572)
 	error_label.text = message
 	field.grab_focus()
 

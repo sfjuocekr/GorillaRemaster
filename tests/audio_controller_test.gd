@@ -36,26 +36,26 @@ func _check_selected_set() -> void:
 func _run() -> void:
 	_check_selected_set()
 	var classic: AudioCueSet = load("res://resources/audio/classic_gameplay_cues.tres")
-	for mode: String in ["CGA", "EGA"]:
+	for mode: String in ["CGA", "EGA", "8bit"]:
 		var prototype: Node = load("res://scenes/prototype/prototype_%s.tscn" % mode).instantiate()
 		root.add_child(prototype)
 		var game: GameController = prototype.get_node("GameController")
 		var audio: AudioController = game.get_node("AudioController")
 		assert(audio.get_parent() == game, "%s: audio controller parent" % mode)
-		assert(audio.cue_set == classic, "%s: classic cue set" % mode)
-		assert(audio._entries.size() == 5 and audio.get_child_count() == 5, "%s: cue entries or player count (931, 267, 475, 1138, 1141)" % mode)
+		assert(audio.cue_set == (load("res://resources/audio/8bit_gameplay_cues.tres") if mode == "8bit" else classic), "%s: cue set" % mode)
+		assert(audio._entries.size() == 5 and audio.get_child_count() == (6 if mode == "8bit" else 5), "%s: cue entries or player count (931, 267, 475, 1138, 1141)" % mode)
 		assert(game.find_children("*", "AudioStreamPlayer", false, false).is_empty(), "%s: unexpected game audio players (cues 931, 267, 475, 1138, 1141)" % mode)
 		for line: int in [931, 267, 475, 1138, 1141]:
 			var player: AudioStreamPlayer = audio.get_node("Cue%d" % line)
 			assert(player.get_parent() == audio, "%s cue %d: player parent" % [mode, line])
-			assert(player.stream == load("res://assets/gorilla-bas-extract/audio/play-%d.wav" % line), "%s cue %d: stream" % [mode, line])
+			assert(player.stream == load("res://assets/%s/audio/play-%d.wav" % ["8bit" if mode == "8bit" else "gorilla-bas-extract", line]), "%s cue %d: stream" % [mode, line])
 			assert(not player.playing, "%s cue %d: initial playback" % [mode, line])
 			assert(player.max_polyphony == (8 if line in [1138, 1141] else 1), "%s cue %d: polyphony" % [mode, line])
 			assert(audio._entries[line].cue.restart_on_play == (line not in [1138, 1141]), "%s cue %d: restart behavior" % [mode, line])
 		audio.cue_started.connect(_record_cue)
 		cues.clear()
 		game._fire_shot()
-		assert(cues == [931], "%s cue 931: shot sequence" % mode)
+		assert(cues == [931] and audio._entries[931].player.playing, "%s cue 931: shot sequence" % mode)
 		game._resolve_miss()
 		assert(cues == [931], "%s cue 931: miss sequence" % mode)
 		game.start_match()
@@ -65,6 +65,7 @@ func _run() -> void:
 		game._visuals._banana.position = Vector2(building.position) + Vector2(building.size) * 0.5
 		game._projectile_velocity = Vector2.ZERO
 		game._advance_projectile(0.001)
+		assert(audio._entries[267].player.playing)
 		assert(cues == [931, 267], "%s cues 931, 267: building hit sequence" % mode)
 		game.start_match()
 		cues.clear()
@@ -72,13 +73,19 @@ func _run() -> void:
 		var hit_index: int = game._gorilla_at_sample(game.gorilla_positions[1])
 		assert(hit_index == 1, "%s cue 475: gorilla hit target" % mode)
 		game._resolve_gorilla_hit(hit_index)
+		assert(audio._entries[475].player.playing and cues == [931, 475])
+		game._process(0.5)
+		assert(audio._entries[1138].player.playing)
 		assert(cues == [931, 475, 1138], "%s cues 931, 475, 1138: gorilla hit sequence" % mode)
 		for step: int in range(7):
 			game._process(0.2)
+		assert(audio._entries[1141].player.playing)
 		assert(cues == [931, 475, 1138, 1141, 1138, 1141, 1138, 1141, 1138, 1141], "%s cues 1138, 1141: celebration sequence" % mode)
 		game._process(0.2)
 		assert(cues.size() == 10, "%s cues 1138, 1141: celebration count" % mode)
 		game.start_match()
+		if mode == "8bit":
+			assert(audio.get_node("Music").playing, "music continues after match reset")
 		for entry: AudioController.CueEntry in audio._entries.values():
 			assert(not entry.player.playing, "%s cue %d: playback after match reset" % [mode, entry.cue.source_line])
 		prototype.free()

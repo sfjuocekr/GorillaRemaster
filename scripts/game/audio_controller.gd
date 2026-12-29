@@ -18,6 +18,21 @@ var _entries: Dictionary[int, CueEntry] = {}
 
 
 func _ready() -> void:
+	_load_cues()
+
+
+func select_cues(selected: AudioCueSet) -> void:
+	if selected == cue_set:
+		return
+	stop_all()
+	for entry: CueEntry in _entries.values():
+		entry.player.free()
+	_entries.clear()
+	cue_set = selected
+	_load_cues()
+
+
+func _load_cues() -> void:
 	if cue_set == null:
 		push_error("AudioController has no cue set assigned")
 		return

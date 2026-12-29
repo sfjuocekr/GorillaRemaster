@@ -54,6 +54,28 @@ func _check_explosion(mode: int) -> void:
 
 
 func _run() -> void:
+	var bit_viewport: SubViewport = _create_viewport(Vector2i(1280, 480))
+	var bit_generator: BuildingSkylineGenerator = (load("res://scenes/skyline/skyline-8bit.tscn") as PackedScene).instantiate()
+	bit_viewport.add_child(bit_generator)
+	bit_generator.random_seed = 0
+	bit_generator.regenerate()
+	bit_generator.building_fills.hide()
+	bit_generator.outlines.hide()
+	var bit_image: Image = await _frame(bit_viewport)
+	var visible_pipe: bool = false
+	for i: int in range(bit_generator.generated_buildings.size()):
+		var bounds: Rect2i = bit_generator.generated_buildings[i]
+		var detail: TileMapLayer = bit_generator.windows.get_child(i) as TileMapLayer
+		for cell: Vector2i in detail.get_used_cells():
+			if cell.y > 0 and detail.get_cell_atlas_coords(cell).x == 14:
+				for x: int in range(bounds.position.x + cell.x * 8, mini(bounds.position.x + (cell.x + 1) * 8, 1280)):
+					if bounds.position.y + cell.y * 8 < 466 and bit_image.get_pixel(x, bounds.position.y + cell.y * 8).a > 0.0:
+						visible_pipe = true
+	for x: int in range(1280):
+		assert(bit_image.get_pixel(x, 466).a == 0.0, "8-bit skyline must be clipped below street level")
+	assert(visible_pipe)
+	bit_viewport.queue_free()
+	await process_frame
 	for mode: int in [0, 1]:
 		await _check_explosion(mode)
 		var viewport: SubViewport = _create_viewport(Vector2i(320, 200) if mode == 0 else Vector2i(640, 350))
@@ -112,5 +134,5 @@ func _run() -> void:
 				assert(changed > 0, "Test must exercise visible layer pixels")
 		viewport.queue_free()
 		await process_frame
-	print("Impact shader and skyline crater render checks passed for CGA and EGA, all layers, and both directions.")
+	print("8-bit street clipping and CGA/EGA impact and crater render checks passed.")
 	quit()

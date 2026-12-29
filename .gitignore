@@ -1,6 +1,6 @@
 # Keep adjacent Codex Game Studio tooling and local secrets out of the game repo.
-/*.ts
-/.codex/
+*.ts
+.codex/
 
 # Godot and .NET generated files.
 /.godot/
@@ -10,3 +10,10 @@
 /.vs/
 *.user
 *.suo
+build/
+
+# Godot-MCP
+addons/godot_mcp/
+
+# Old files
+*.old

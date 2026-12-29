@@ -7,18 +7,24 @@ const SUN_CGA_TEXTURE: Texture2D = preload("res://assets/gorilla-bas-extract/tex
 const GORILLA_EGA_TEXTURE: Texture2D = preload("res://assets/gorilla-bas-extract/textures/gorilla-ega-sheet.png")
 const BANANA_EGA_TEXTURE: Texture2D = preload("res://assets/gorilla-bas-extract/textures/banana-ega-sheet.png")
 const SUN_EGA_TEXTURE: Texture2D = preload("res://assets/gorilla-bas-extract/textures/sun-ega-sheet.png")
+const ATLAS_8BIT: Texture2D = preload("res://assets/8bit/nes-atlas.svg")
 const IMPACT_SHADER: Shader = preload("res://shaders/impact_explosion.gdshader")
 const IMPACT_STEP_DURATION: float = 0.05
 const SUN_FRAME_SIZE: Vector2 = Vector2(45.0, 37.0)
 const BANANA_ROTATION_FRAMES: Array[int] = [0, 1, 3, 2]
 const BANANA_FRAME_DURATION: float = 0.1
+const IDLE_FRAME_DURATION: float = 0.5
+const ATLAS_GORILLA_FRAMES: Array[int] = [0, 2, 3, 4]
 
 var _gorilla_texture: Texture2D = GORILLA_EGA_TEXTURE
 var _banana_texture: Texture2D = BANANA_EGA_TEXTURE
 var _sun_texture: Texture2D = SUN_EGA_TEXTURE
 var _gorilla_sprites: Array[Sprite2D] = []
 var _banana: Sprite2D
+var _hit_burst: Node2D
+var _burst_frame: int = 0
 var _impact_effect: ColorRect
+var _impact_sprite: Sprite2D
 var _impact_material: ShaderMaterial
 var _impact_elapsed: float = 0.0
 var _impact_steps: int = 0
@@ -28,24 +34,32 @@ var _wind_line: Polygon2D
 var _wind_head: Node2D
 var world_root: Node2D
 var _is_cga: bool
+var _is_8bit: bool
 var _screen_size: Vector2
 var _sun_position: Vector2
 var _sun_color: Color
+var _idle_elapsed: float = 0.0
 
 
-func configure(parent: Node2D, is_cga: bool, screen_size: Vector2, sun_position: Vector2, sun_color: Color) -> void:
+func configure(parent: Node2D, is_cga: bool, screen_size: Vector2, sun_position: Vector2, sun_color: Color, is_8bit: bool = false) -> void:
 	world_root = parent
 	_is_cga = is_cga
+	_is_8bit = is_8bit
 	_screen_size = screen_size
 	_sun_position = sun_position
 	_sun_color = sun_color
 	_gorilla_texture = GORILLA_CGA_TEXTURE if _is_cga else GORILLA_EGA_TEXTURE
 	_banana_texture = BANANA_CGA_TEXTURE if _is_cga else BANANA_EGA_TEXTURE
 	_sun_texture = SUN_CGA_TEXTURE if _is_cga else SUN_EGA_TEXTURE
+	if _is_8bit:
+		_gorilla_texture = ATLAS_8BIT
+		_banana_texture = ATLAS_8BIT
+		_sun_texture = ATLAS_8BIT
 	_create_visuals()
 
 
 func place_gorillas(positions: Array[Vector2], frame_size: Vector2) -> void:
+	_idle_elapsed = 0.0
 	for index: int in range(_gorilla_sprites.size()):
 		_gorilla_sprites[index].position = positions[index]
 		var frame_origin: Vector2 = positions[index] - frame_size * 0.5
@@ -54,33 +68,120 @@ func place_gorillas(positions: Array[Vector2], frame_size: Vector2) -> void:
 		_gorilla_sprites[index].show()
 
 
-func start_projectile(position: Vector2, owner: int) -> void:
-	_banana.position = position
-	_banana.frame = BANANA_ROTATION_FRAMES[0]
+func start_projectile(player_index: int) -> void:
+	if _is_8bit:
+		_set_gorilla_frame(1 - player_index, 0)
+	_set_gorilla_frame(player_index, 1)
+	# Hand centers relative to the pixel-aligned throw frame, mirrored for Player 2.
+	var hand := Vector2(-6, -6) if _is_cga else Vector2(-10, -13)
+	if _is_8bit:
+		hand = Vector2(-13, -9)
+	if player_index == 1:
+		hand.x = -hand.x
+	var thrower := _gorilla_sprites[player_index]
+	_banana.position = thrower.position + thrower.offset + hand
+	if not _is_8bit:
+		_banana.frame = BANANA_ROTATION_FRAMES[0]
+	else:
+		_banana.rotation = 0.0
 	_banana.show()
-	_set_gorilla_frame(owner, 2 if owner == 0 else 1)
-	if owner == 1:
-		_gorilla_sprites[1].flip_h = true
 
 
 func animate_projectile(elapsed: float) -> void:
+	if _is_8bit:
+		_banana.rotation = float(int(elapsed / BANANA_FRAME_DURATION) % 4) * PI / 2.0
+		return
 	var step: int = int(elapsed / BANANA_FRAME_DURATION)
 	_banana.frame = BANANA_ROTATION_FRAMES[step % BANANA_ROTATION_FRAMES.size()]
 
 
-func set_projectile_visible(visible: bool) -> void:
-	_banana.visible = visible
+func set_projectile_visible(show_projectile: bool) -> void:
+	_banana.visible = show_projectile
 
 
 func set_sun_reacting(reacting: bool) -> void:
-	_sun.frame = 1 if reacting else 0
+	if _is_8bit:
+		_sun.region_rect.position.x = 48 if reacting else 0
+	else:
+		_sun.frame = 1 if reacting else 0
 
 
 func hide_gorilla(index: int) -> void:
 	_gorilla_sprites[index].hide()
 
 
+func advance_idle(delta: float) -> void:
+	if not _is_8bit:
+		return
+	_idle_elapsed = fposmod(_idle_elapsed + delta, IDLE_FRAME_DURATION * 2.0)
+	var frame: int = floori(_idle_elapsed / IDLE_FRAME_DURATION)
+	for index: int in range(_gorilla_sprites.size()):
+		if _gorilla_sprites[index].visible:
+			_gorilla_sprites[index].region_rect = Rect2(frame * 32, 112 + index * 32, 32, 32)
+
+
+func hit_burst_radius() -> float:
+	return 20.0 if _is_cga else 40.0
+
+
+func start_hit_burst(center: Vector2) -> void:
+	_reset_impact()
+	_hit_burst.position = center.round()
+	_burst_frame = 0
+	_hit_burst.show()
+	_hit_burst.queue_redraw()
+
+
+func update_hit_burst(progress: float) -> void:
+	var next_frame := floori(progress * 10.0)
+	if next_frame >= 10:
+		_hit_burst.hide()
+	elif next_frame != _burst_frame:
+		_burst_frame = next_frame
+		_hit_burst.queue_redraw()
+
+
+func _draw_hit_burst() -> void:
+	# Rasterize concentric shells on the native pixel grid of each mode.
+	var unit := hit_burst_radius() / 20.0
+	var t := _burst_frame / 10.0
+	var radius := 3.0 + 17.0 * (1.0 - pow(1.0 - t, 3.0))
+	var hollow := maxf(0.0, (t - 0.3) * 32.0)
+	var rim := Color("aa5500") if _is_cga else Color("ff0055")
+	var flame := Color("55ff55") if _is_cga else Color("ffff55")
+	if _is_8bit:
+		rim = Color("f83800")
+		flame = Color("f8b800")
+	var pixel := Vector2.ONE * unit
+	for y: int in range(-20, 20):
+		for x: int in range(-20, 20):
+			var distance := Vector2(x + 0.5, y + 0.5).length()
+			if distance > radius or distance < hollow:
+				continue
+			var ink := Color.WHITE
+			if distance > radius - 2.0:
+				ink = rim
+			elif distance > radius - 5.0 or distance < hollow + 2.0:
+				ink = flame
+			elif t > 0.3:
+				ink = rim
+			_hit_burst.draw_rect(Rect2(Vector2(x, y) * unit, pixel), ink)
+	for ray: int in range(16):
+		var direction := Vector2.from_angle(TAU * ray / 16.0)
+		var reach := radius + t * (8 + 5 * (ray % 2))
+		var tip := direction * reach + Vector2.DOWN * (6.0 * t * t)
+		for step: int in range(1 + int(5 * (1.0 - t))):
+			var point := (tip - direction * step).round() * unit
+			_hit_burst.draw_rect(Rect2(point, pixel * 2), flame if step == 0 else rim)
+
+
 func _start_impact(center: Vector2) -> void:
+	if _is_8bit:
+		_impact_elapsed = 0.0
+		_impact_sprite.position = center.round()
+		_impact_sprite.region_rect = Rect2(96, 48, 32, 32)
+		_impact_sprite.show()
+		return
 	var radius: float = _screen_size.y / 50.0
 	var increment: float = 0.41 if _is_cga else 0.5
 	_impact_steps = floori(radius / increment) + 1
@@ -97,6 +198,15 @@ func _start_impact(center: Vector2) -> void:
 
 
 func _advance_impact(delta: float) -> void:
+	if _is_8bit:
+		if _impact_sprite.visible:
+			_impact_elapsed += delta
+			var frame: int = floori(_impact_elapsed / IMPACT_STEP_DURATION)
+			if frame >= 4:
+				_impact_sprite.hide()
+			else:
+				_impact_sprite.region_rect = Rect2(96 + (frame % 2) * 32, 48 + floori(float(frame) / 2.0) * 32, 32, 32)
+		return
 	if not is_instance_valid(_impact_effect) or not _impact_effect.visible:
 		return
 	_impact_elapsed += delta
@@ -108,6 +218,9 @@ func _advance_impact(delta: float) -> void:
 
 
 func _reset_impact() -> void:
+	_hit_burst.hide()
+	if is_instance_valid(_impact_sprite):
+		_impact_sprite.hide()
 	if is_instance_valid(_impact_effect):
 		_impact_effect.hide()
 		_impact_material.set_shader_parameter("erased_steps", 0)
@@ -119,23 +232,36 @@ func _point_is_sun_color(point: Vector2) -> bool:
 	if not is_instance_valid(_sun) or _sun_image == null or _sun_image.is_empty():
 		return false
 	var local_point: Vector2 = _sun.to_local(world_root.to_global(point))
-	var pixel_position: Vector2 = local_point - _sun.offset + SUN_FRAME_SIZE * 0.5
-	if pixel_position.x < 0.0 or pixel_position.x >= SUN_FRAME_SIZE.x:
+	var frame_size: Vector2 = Vector2(48, 48) if _is_8bit else SUN_FRAME_SIZE
+	var pixel_position: Vector2 = local_point - _sun.offset + frame_size * 0.5
+	if pixel_position.x < 0.0 or pixel_position.x >= frame_size.x:
 		return false
-	if pixel_position.y < 0.0 or pixel_position.y >= SUN_FRAME_SIZE.y:
+	if pixel_position.y < 0.0 or pixel_position.y >= frame_size.y:
 		return false
-	var pixel: Color = _sun_image.get_pixel(int(pixel_position.x), int(pixel_position.y))
+	var image_position: Vector2 = pixel_position + (_sun.region_rect.position if _is_8bit else Vector2.ZERO)
+	var pixel: Color = _sun_image.get_pixel(int(image_position.x), int(image_position.y))
+	if _is_8bit:
+		return pixel.a > 0.5
 	return pixel.a > 0.5 and pixel.is_equal_approx(_sun_color)
 
 
 func _set_gorilla_frame(index: int, frame: int) -> void:
-	_gorilla_sprites[index].frame = frame
-	_gorilla_sprites[index].flip_h = index == 0 and (not _is_cga or frame != 0)
+	if _is_8bit:
+		var atlas_frame: int = ATLAS_GORILLA_FRAMES[frame]
+		_gorilla_sprites[index].region_rect = Rect2(atlas_frame * 32, 112 + index * 32, 32, 32)
+		return
+	_gorilla_sprites[index].frame_coords = Vector2i(frame, index)
 
 
 func _create_visuals() -> void:
 	name = "RuntimeGameVisuals"
 	world_root.add_child(self)
+	_hit_burst = Node2D.new()
+	_hit_burst.name = "GorillaHitBurst"
+	_hit_burst.z_index = 8
+	_hit_burst.draw.connect(_draw_hit_burst)
+	_hit_burst.hide()
+	add_child(_hit_burst)
 	_impact_effect = ColorRect.new()
 	_impact_effect.name = "BuildingImpact"
 	_impact_effect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -146,15 +272,27 @@ func _create_visuals() -> void:
 	_impact_effect.material = _impact_material
 	_impact_effect.hide()
 	add_child(_impact_effect)
+	_impact_sprite = Sprite2D.new()
+	_impact_sprite.name = "AtlasImpact"
+	_impact_sprite.texture = ATLAS_8BIT
+	_impact_sprite.region_enabled = true
+	_impact_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_impact_sprite.z_index = 7
+	_impact_sprite.hide()
+	add_child(_impact_sprite)
 	_sun = Sprite2D.new()
 	_sun.name = "Sun"
 	_sun.texture = _sun_texture
 	_sun.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sun.offset = Vector2(0.5, 0.5)
-	_sun.hframes = 2
+	if _is_8bit:
+		_sun.region_enabled = true
+		_sun.region_rect = Rect2(0, 48, 48, 48)
+	else:
+		_sun.offset = Vector2(0.5, 0.5)
+		_sun.hframes = 2
 	_sun.frame = 0
 	_sun_image = _sun_texture.get_image()
-	_sun.position = _sun_position
+	_sun.position = _sun_position.round() if _is_8bit else _sun_position
 	_sun.z_index = 3
 	add_child(_sun)
 	_gorilla_sprites.clear()
@@ -163,7 +301,11 @@ func _create_visuals() -> void:
 		gorilla.name = "Player%dGorilla" % (index + 1)
 		gorilla.texture = _gorilla_texture
 		gorilla.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		gorilla.hframes = 3
+		if _is_8bit:
+			gorilla.region_enabled = true
+		else:
+			gorilla.hframes = 3
+			gorilla.vframes = 2
 		gorilla.z_index = 4
 		add_child(gorilla)
 		_gorilla_sprites.append(gorilla)
@@ -171,7 +313,12 @@ func _create_visuals() -> void:
 	_banana = Sprite2D.new()
 	_banana.name = "BananaProjectile"
 	_banana.texture = _banana_texture
-	_banana.hframes = 4
+	_banana.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if _is_8bit:
+		_banana.region_enabled = true
+		_banana.region_rect = Rect2(120, 0, 8, 8)
+	else:
+		_banana.hframes = 4
 	_banana.frame = BANANA_ROTATION_FRAMES[0]
 	_banana.z_index = 6
 	_banana.hide()
@@ -195,7 +342,7 @@ func _wind_pixel_rect(origin: Vector2, size: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([origin, origin + Vector2(size.x, 0.0), origin + size, origin + Vector2(0.0, size.y)])
 
 
-func _update_wind_visual(wind: int) -> void:
+func _update_wind_visual(wind: int, view_center_x: float = -1.0) -> void:
 	if not is_instance_valid(_wind_line):
 		return
 	if wind == 0:
@@ -205,14 +352,15 @@ func _update_wind_visual(wind: int) -> void:
 	var scale_factor: float = _screen_size.x / 320.0
 	# The lowest head cell starts two cells below the shaft and is one cell tall.
 	var head_bottom_extent: float = 3.0 * scale_factor
-	var start: Vector2 = Vector2(_screen_size.x * 0.5, _screen_size.y - head_bottom_extent)
+	var center_x: float = _screen_size.x * 0.5 if view_center_x < 0.0 else view_center_x
+	var start: Vector2 = Vector2(center_x, _screen_size.y - head_bottom_extent)
 	var direction: float = signf(float(wind))
 	var tip: Vector2 = start + Vector2(float(wind * 3) * scale_factor, 0.0)
 	# Coordinates identify pixel cells; include both the anchor and tip cells.
 	var line_origin: Vector2 = Vector2(minf(start.x, tip.x), start.y)
 	_wind_line.polygon = _wind_pixel_rect(line_origin, Vector2(absf(tip.x - start.x) + scale_factor, scale_factor))
 	for index: int in range(4):
-		var distance: float = float(index / 2 + 1)
+		var distance: float = float(floori(float(index) / 2.0) + 1)
 		var side: float = -1.0 if index % 2 == 0 else 1.0
 		var origin: Vector2 = tip + Vector2(-direction * distance, side * distance) * scale_factor
 		var pixel: Polygon2D = _wind_head.get_child(index)

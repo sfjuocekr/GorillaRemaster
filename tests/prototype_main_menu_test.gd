@@ -22,7 +22,7 @@ func _assert_invalid_inputs(menu: Control, field: LineEdit, values: Array[String
 func _run() -> void:
 	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_main_menu.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
 	node_added.connect(_observe)
-	for mode: int in [0, 1]:
+	for mode: int in [0, 1, 2]:
 		var menu: Control = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
 		menu_cues.clear()
 		menu.get_node("AudioController").cue_started.connect(_record_cue)
@@ -75,12 +75,31 @@ func _run() -> void:
 		menu._unhandled_key_input(intro_key)
 		assert(menu._intro_step == -1)
 		menu.level.select(mode)
+		menu.level.item_selected.emit(mode)
+		if mode == 2:
+			assert(menu_cues == [689, 689])
+			assert(audio._entries.size() == 8 and audio.get_child_count() == 8)
+			assert(audio._entries[689].player.playing)
+			for line in [689, 638, 643, 648, 653, 659, 663, 572]:
+				assert(audio._entries[line].player.stream.resource_path == "res://assets/8bit/audio/play-%d.wav" % line)
+			menu.points.text = "0"
+			menu._on_play_pressed()
+			assert(menu_cues.back() == 572 and audio._entries[572].player.playing)
+			menu.points.text = "3"
 		menu.level.grab_focus()
 		menu._unhandled_key_input(intro_key)
 		assert(menu._intro_panel.visible and menu._intro_step == 0)
-		var expected_texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % ("cga" if mode == 0 else "ega"))
-		for sprite: Sprite2D in menu._intro_sprites:
+		var expected_texture: Texture2D = load(["res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png", "res://assets/gorilla-bas-extract/textures/gorilla-ega-sheet.png", "res://assets/8bit/nes-atlas.svg"][mode])
+		for player: int in range(2):
+			var sprite: Sprite2D = menu._intro_sprites[player]
 			assert(sprite.texture == expected_texture)
+			assert(sprite.region_enabled == (mode == 2))
+			if mode == 2:
+				assert(sprite.region_rect == Rect2(0, 112 + player * 32, 32, 32))
+		assert(not menu._intro_sprites[0].flip_h)
+		assert(not menu._intro_sprites[1].flip_h)
+		if mode != 2:
+			assert(menu._intro_sprites[0].frame_coords == Vector2i.ZERO and menu._intro_sprites[1].frame_coords == Vector2i(0, 1))
 		assert(not audio._entries[689].player.playing)
 		menu_cues.clear()
 		menu._process(0.9)
@@ -88,6 +107,14 @@ func _run() -> void:
 		menu._process(0.11)
 		assert(menu_cues == [638])
 		for index: int in range(12):
+			for player: int in range(2):
+				var sprite: Sprite2D = menu._intro_sprites[player]
+				var frame: int = 1 + index % 2 if player == 0 else 2 - index % 2
+				assert(not sprite.flip_h)
+				if mode == 2:
+					assert(sprite.region_rect == Rect2([0, 2, 3][frame] * 32, 112 + player * 32, 32, 32))
+				else:
+					assert(sprite.frame_coords == Vector2i(frame, player))
 			var line: int = menu.INTRO_LINES[index]
 			var rest: float = 0.3 if index < 4 else 0.1
 			var remaining: float = menu._intro_remaining
@@ -95,6 +122,16 @@ func _run() -> void:
 			menu._process(remaining + 0.001)
 		assert(menu_cues == menu.INTRO_LINES)
 		assert(not menu._intro_panel.visible and menu._intro_step == -1)
+		assert(menu.view_intro.has_focus())
+		if mode == 2:
+			menu.level.select(0)
+			menu.level.item_selected.emit(0)
+			assert(audio.cue_set.resource_path == "res://resources/audio/classic_menu_cues.tres")
+			menu._on_view_intro_pressed()
+			for sprite: Sprite2D in menu._intro_sprites:
+				assert(not sprite.region_enabled and sprite.hframes == 3 and sprite.frame_coords == Vector2i(0, menu._intro_sprites.find(sprite)) and not sprite.flip_h)
+			menu._process(1000.0)
+			assert(not menu._intro_panel.visible)
 		menu.level.select(0)
 		menu.level.grab_focus()
 		var exit_key := InputEventKey.new()
@@ -114,7 +151,8 @@ func _run() -> void:
 		assert(menu.player_one.text == "Player 1" and menu.player_two.text == "Player 2")
 		assert(menu.player_one.max_length == 10 and menu.player_two.max_length == 10)
 		assert(menu.points.text == "3" and menu.gravity.text == "9.8")
-		assert(menu.level.selected == 0 and menu.level.get_item_text(0) == "CGA" and menu.level.get_item_text(1) == "EGA")
+		assert(menu.level.selected == 0 and menu.level.item_count == 3)
+		assert([menu.level.get_item_text(0), menu.level.get_item_text(1), menu.level.get_item_text(2)] == ["CGA", "EGA", "8-bit"])
 		assert(menu.player_one.has_focus())
 		var typing_key := InputEventKey.new()
 		typing_key.pressed = true
@@ -144,7 +182,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var game: Node = current_scene
-		assert(game.name == ("PrototypeCGA" if mode == 0 else "PrototypeEGA"))
+		assert(game.name == ["PrototypeCGA", "PrototypeEGA", "Prototype8Bit"][mode])
 		var controller: GameController = game.get_node("GameController")
 		assert(entered_settings.one == ("Player" if mode == 0 else "Alice"))
 		assert(entered_settings.two == ("Player 2" if mode == 0 else "Bob"))
