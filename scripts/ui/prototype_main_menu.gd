@@ -1,0 +1,315 @@
+extends Control
+
+const LEVELS: Array[String] = ["CGA", "EGA"]
+const SCENES: Array[PackedScene] = [preload("res://scenes/prototype/prototype_CGA.tscn"), preload("res://scenes/prototype/prototype_EGA.tscn")]
+
+const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
+const INTRO_INITIAL_REST: float = 1.0
+const INTRO_MELODY_REST: float = 0.3
+const INTRO_DANCE_REST: float = 0.1
+
+@onready var _audio: AudioController = $AudioController
+var _intro_panel: ColorRect
+var _intro_sprites: Array[Sprite2D] = []
+var _intro_step: int = -1
+var _intro_remaining: float = 0.0
+var view_intro: Button
+
+var player_one: LineEdit
+var player_two: LineEdit
+var points: LineEdit
+var gravity: LineEdit
+var seed_field: LineEdit
+var confirmation_panel: ColorRect
+var _modal_backdrop: Control
+var _confirming_exit: bool = false
+var level: OptionButton
+var play: Button
+var error_label: Label
+var _launching: bool = false
+
+
+func _ready() -> void:
+	var theme_resource := Theme.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
+	theme_resource.default_font = font
+	theme_resource.default_font_size = 24
+	set_theme(theme_resource)
+	var background := ColorRect.new()
+	background.color = Color.BLACK
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(background)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(scroll)
+	var center := CenterContainer.new()
+	center.custom_minimum_size = Vector2(740, 650)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	var form := VBoxContainer.new()
+	form.custom_minimum_size.x = 700
+	form.add_theme_constant_override("separation", 14)
+	center.add_child(form)
+	var title := Label.new()
+	title.text = "GORILLA.BAS: REASSEMBLED!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Color8(85, 255, 255))
+	form.add_child(title)
+	var help := Label.new()
+	help.text = "SETUP   [TAB: NEXT FIELD]"
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.visible_characters = 0  # Keep the original label's layout space.
+	form.add_child(help)
+	player_one = _add_field(form, "Name of Player 1 (Default = 'Player 1')", "Player 1", 10)
+	player_two = _add_field(form, "Name of Player 2 (Default = 'Player 2')", "Player 2", 10)
+	points = _add_field(form, "Play to how many total points (Default = 3)", "3", 2)
+	gravity = _add_field(form, "Gravity in Meters/Sec (Earth = 9.8)", "9.8", 0)
+	var level_label := Label.new()
+	level_label.text = "Level"
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	form.add_child(level_label)
+	level = OptionButton.new()
+	level.name = "Level"
+	level.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for item: String in LEVELS:
+		level.add_item(item)
+	form.add_child(level)
+	error_label = Label.new()
+	error_label.name = "Error"
+	error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	error_label.add_theme_color_override("font_color", Color8(255, 85, 85))
+	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	form.add_child(error_label)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	seed_field = _add_field(form, "Match seed (0–2147483646)", str(rng.randi_range(0, 2147483646)), 10)
+	seed_field.name = "Seed"
+	view_intro = Button.new()
+	view_intro.name = "ViewIntro"
+	view_intro.text = "V / View Intro"
+	view_intro.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	view_intro.pressed.connect(_on_view_intro_pressed)
+	form.add_child(view_intro)
+	_add_play_spacer(form, "PlaySpacerAbove")
+	play = Button.new()
+	play.name = "Play"
+	play.text = "P / Play Game"
+	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	play.pressed.connect(_on_play_pressed)
+	form.add_child(play)
+	_add_play_spacer(form, "PlaySpacerBelow")
+	var footer := Label.new()
+	footer.name = "ControlsFooter"
+	footer.text = "LEFT / RIGHT = AIM   UP / DOWN = POWER\nSPACE / ENTER = FIRE\n\nR RESTART / E EXIT"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	form.add_child(footer)
+	_modal_backdrop = Control.new()
+	_modal_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_modal_backdrop)
+	confirmation_panel = ColorRect.new()
+	confirmation_panel.name = "ConfirmationPanel"
+	confirmation_panel.color = Color.BLACK
+	confirmation_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal_backdrop.add_child(confirmation_panel)
+	confirmation_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var confirmation_label := Label.new()
+	confirmation_label.text = "Exit Game?\nY / N"
+	confirmation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	confirmation_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	confirmation_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	confirmation_panel.add_child(confirmation_label)
+	_modal_backdrop.hide()
+	_build_intro()
+	_audio.play_cue(689)
+
+
+func _build_intro() -> void:
+	_intro_panel = ColorRect.new()
+	_intro_panel.name = "IntroPanel"
+	_intro_panel.color = Color.BLACK
+	_intro_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_intro_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_intro_panel)
+	var content := VBoxContainer.new()
+	content.name = "IntroContent"
+	content.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	content.offset_left = -350
+	content.offset_right = 350
+	content.offset_top = -150
+	content.offset_bottom = 150
+	_intro_panel.add_child(content)
+	var heading := Label.new()
+	heading.name = "IntroHeading"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(heading)
+	var stage := Control.new()
+	stage.custom_minimum_size = Vector2(700, 180)
+	content.add_child(stage)
+	for index: int in range(2):
+		var sprite := Sprite2D.new()
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.hframes = 3
+		sprite.position = Vector2(270 + index * 160, 90)
+		sprite.scale = Vector2(4, 4)
+		stage.add_child(sprite)
+		_intro_sprites.append(sprite)
+	_intro_panel.hide()
+
+
+func _on_view_intro_pressed() -> void:
+	if _launching or _confirming_exit or _intro_step >= 0:
+		return
+	_audio.stop_all()
+	var heading: Label = _intro_panel.get_node("IntroContent/IntroHeading")
+	heading.text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\n%s AND %s" % [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
+	var texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % LEVELS[level.selected].to_lower())
+	for sprite: Sprite2D in _intro_sprites:
+		sprite.texture = texture
+		sprite.frame = 0
+	_intro_panel.show()
+	_intro_step = 0
+	_intro_remaining = INTRO_INITIAL_REST
+
+
+func _process(delta: float) -> void:
+	if _intro_step < 0:
+		return
+	_intro_remaining -= delta
+	while _intro_step >= 0 and _intro_remaining <= 0.0:
+		if _intro_step == INTRO_LINES.size():
+			_intro_step = -1
+			_intro_panel.hide()
+			view_intro.grab_focus()
+			return
+		var line: int = INTRO_LINES[_intro_step]
+		_intro_sprites[0].frame = 1 + _intro_step % 2
+		_intro_sprites[1].frame = 2 - _intro_step % 2
+		_audio.play_cue(line)
+		var cue: AudioCue = _audio._cues[line]
+		_intro_remaining += cue.stream.get_length() + (INTRO_MELODY_REST if _intro_step < 4 else INTRO_DANCE_REST)
+		_intro_step += 1
+
+
+func _add_play_spacer(form: VBoxContainer, spacer_name: String) -> void:
+	var spacer := Control.new()
+	spacer.name = spacer_name
+	spacer.focus_mode = Control.FOCUS_NONE
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spacer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	spacer.custom_minimum_size.y = get_theme_default_font().get_height(get_theme_default_font_size())
+	form.add_child(spacer)
+
+
+func _add_field(form: VBoxContainer, prompt: String, initial: String, limit: int) -> LineEdit:
+	var label := Label.new()
+	label.text = prompt
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	form.add_child(label)
+	var field := LineEdit.new()
+	field.text = initial
+	field.max_length = limit
+	field.accessibility_name = prompt
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	form.add_child(field)
+	var font := field.get_theme_font("font")
+	var font_size := field.get_theme_font_size("font_size")
+	var normal := field.get_theme_stylebox("normal")
+	var focus := field.get_theme_stylebox("focus")
+	var margins := maxf(normal.get_minimum_size().x, focus.get_minimum_size().x)
+	field.custom_minimum_size.x = ceilf(font.get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + margins + 8.0)
+	return field
+
+
+func _input(event: InputEvent) -> void:
+	if not _confirming_exit or not event is InputEventKey or not event.pressed:
+		return
+	if not event.echo:
+		if event.keycode == KEY_N:
+			_confirming_exit = false
+			_modal_backdrop.hide()
+		elif event.keycode == KEY_Y:
+			get_tree().quit()
+	get_viewport().set_input_as_handled()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _confirming_exit or _intro_step >= 0:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		if not get_viewport().gui_get_focus_owner() is LineEdit:
+			_confirming_exit = true
+			_modal_backdrop.show()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
+		if not get_viewport().gui_get_focus_owner() is LineEdit:
+			_on_view_intro_pressed()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+		# P is text while a field is being edited.
+		if not get_viewport().gui_get_focus_owner() is LineEdit:
+			_on_play_pressed()
+			get_viewport().set_input_as_handled()
+
+
+func _on_play_pressed() -> void:
+	if _launching or _confirming_exit or _intro_step >= 0:
+		return
+	var points_text := points.text.strip_edges()
+	var gravity_text := gravity.text.strip_edges()
+	if points_text.is_empty():
+		points_text = "3"
+	if gravity_text.is_empty():
+		gravity_text = "9.8"
+	if points_text.length() > 2 or not points_text.is_valid_int():
+		_show_error("Enter a positive one- or two-digit point count.", points)
+		return
+	for character: String in points_text:
+		if character < "0" or character > "9":
+			_show_error("Enter a positive one- or two-digit point count.", points)
+			return
+	if points_text.to_int() < 1:
+		_show_error("Enter a positive one- or two-digit point count.", points)
+		return
+	if not gravity_text.is_valid_float() or not is_finite(gravity_text.to_float()) or gravity_text.to_float() <= 0.0:
+		_show_error("Enter a positive numeric gravity.", gravity)
+		return
+	var seed_text := seed_field.text.strip_edges()
+	if seed_text.is_empty() or not seed_text.is_valid_int() or seed_text.length() > 10 or seed_text.to_int() < 0 or seed_text.to_int() > 2147483646:
+		_show_error("Enter a seed from 0 to 2147483646.", seed_field)
+		return
+	for character: String in seed_text:
+		if character < "0" or character > "9":
+			_show_error("Enter a seed from 0 to 2147483646.", seed_field)
+			return
+	var game := SCENES[level.selected].instantiate()
+	var controller: GameController = game.get_node("GameController")
+	controller.player_one = PlayerState.new()
+	controller.player_two = PlayerState.new()
+	controller.player_one.player_name = player_one.text if not player_one.text.is_empty() else "Player 1"
+	controller.player_two.player_name = player_two.text if not player_two.text.is_empty() else "Player 2"
+	controller.round_count = points_text.to_int()
+	controller.gravity = gravity_text.to_float()
+	controller.initial_seed = seed_text.to_int()
+	controller.menu_settings_applied = true
+	_launching = true
+	call_deferred("_switch_scene", game)
+
+
+func _show_error(message: String, field: Control) -> void:
+	error_label.text = message
+	field.grab_focus()
+
+
+func _switch_scene(game: Node) -> void:
+	var tree := get_tree()
+	tree.root.add_child(game)
+	tree.current_scene = game
+	queue_free()

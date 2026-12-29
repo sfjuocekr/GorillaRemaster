@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="AudioCueSet" format=3 uid="uid://ykmjrbagcdll"]
+
+[ext_resource type="Script" uid="uid://dspqoqrmpfx6f" path="res://scripts/game/audio_cue_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://8rew0ujcds23" path="res://scripts/game/audio_cue.gd" id="2_cue"]
+[ext_resource type="AudioStream" uid="uid://bsre2tp7pc7yi" path="res://assets/gorilla-bas-extract/audio/play-638.wav" id="audio_638"]
+[ext_resource type="AudioStream" uid="uid://o4mlrr6gb51c" path="res://assets/gorilla-bas-extract/audio/play-643.wav" id="audio_643"]
+[ext_resource type="AudioStream" uid="uid://coudwom4ljgk1" path="res://assets/gorilla-bas-extract/audio/play-648.wav" id="audio_648"]
+[ext_resource type="AudioStream" uid="uid://c105pvj73y6uk" path="res://assets/gorilla-bas-extract/audio/play-653.wav" id="audio_653"]
+[ext_resource type="AudioStream" uid="uid://da488kf78080" path="res://assets/gorilla-bas-extract/audio/play-659.wav" id="audio_659"]
+[ext_resource type="AudioStream" uid="uid://cps0vptveh20p" path="res://assets/gorilla-bas-extract/audio/play-663.wav" id="audio_663"]
+[ext_resource type="AudioStream" uid="uid://cbp6ycngiwewv" path="res://assets/gorilla-bas-extract/audio/play-689.wav" id="audio_689"]
+
+[sub_resource type="Resource" id="cue_689"]
+script = ExtResource("2_cue")
+source_line = 689
+stream = ExtResource("audio_689")
+
+[sub_resource type="Resource" id="cue_638"]
+script = ExtResource("2_cue")
+source_line = 638
+stream = ExtResource("audio_638")
+
+[sub_resource type="Resource" id="cue_643"]
+script = ExtResource("2_cue")
+source_line = 643
+stream = ExtResource("audio_643")
+
+[sub_resource type="Resource" id="cue_648"]
+script = ExtResource("2_cue")
+source_line = 648
+stream = ExtResource("audio_648")
+
+[sub_resource type="Resource" id="cue_653"]
+script = ExtResource("2_cue")
+source_line = 653
+stream = ExtResource("audio_653")
+
+[sub_resource type="Resource" id="cue_659"]
+script = ExtResource("2_cue")
+source_line = 659
+stream = ExtResource("audio_659")
+
+[sub_resource type="Resource" id="cue_663"]
+script = ExtResource("2_cue")
+source_line = 663
+stream = ExtResource("audio_663")
+
+[resource]
+script = ExtResource("1_set")
+cues = Array[ExtResource("2_cue")]([SubResource("cue_689"), SubResource("cue_638"), SubResource("cue_643"), SubResource("cue_648"), SubResource("cue_653"), SubResource("cue_659"), SubResource("cue_663")])

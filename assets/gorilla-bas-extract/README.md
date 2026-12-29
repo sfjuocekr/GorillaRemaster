@@ -1,0 +1,11 @@
+# Converted Gorilla.BAS assets
+
+Godot-importable PNG textures and WAV files live here. Raw records, palette and PLAY data, and full conversion notes live in [`assets/gorilla-bas-extract/README.md`](../../../assets/gorilla-bas-extract/README.md).
+
+Rebuild the mode-specific sheets and audio from the repository root with `python3 tools/asset-extraction/extract_gorilla_assets.py`. Rebuild the Godot skyline TileSets from the repository root with `godot-mono --headless --path src --script "$(pwd)/tools/asset-extraction/build_skyline_tilesets.gd"`. The game-ready banana, gorilla, sun, and building/window textures each have separate CGA and EGA sheets here. Individual banana frame PNGs and 30×30 gorilla pose PNGs are kept in top-level `assets/gorilla-bas-extract/textures/`; this Godot asset folder contains the sprite sheets used by scenes. Use nearest-neighbor filtering.
+
+The building sheets are `textures/building-window-cga-sheet.png` (thirteen 4×5 cells) and `textures/building-window-ega-sheet.png` (thirteen 10×15 cells). Columns 0–2 are building fills, columns 3–4 are unlit/lit windows, and columns 5–12 are top-left, top, top-right, left, right, bottom-left, bottom, and bottom-right outline tiles. Outline pixels use the mode's background color. CGA only uses fill column 0. `tilemaps/skyline-cga.tres` and `skyline-ega.tres` expose those atlases through TileSetAtlasSource, with collision on solid fills and no collision on windows or outlines.
+
+EGA fill columns 0–2 map source attributes 5, 6, and 7 to `#aaaaaa` light gray, `#aa0000` red, and `#00aaaa` cyan. Column 3 is the unlit attribute 8 window at `#555555` dark gray; column 4 is the lit attribute 14 window at `#ffff55`. The generator maps each random source fill attribute directly to its corresponding column.
+
+See [the sprite-sheet and TileMap workflow](../../../design/gorilla-bas-tilemap-workflow.md) for mode selection, layer order, procedural skyline generation, and collision tradeoffs.

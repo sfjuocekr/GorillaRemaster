@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bvemxgoewnl0q"]
+
+[ext_resource type="Script" uid="uid://bbfj6koy3icun" path="res://scripts/skyline/building_skyline_generator.gd" id="1_salvp"]
+[ext_resource type="PackedScene" path="res://scenes/skyline/skyline-cga.tscn" id="2_vsau5"]
+
+[node name="GameWorld" type="Node2D" unique_id=986576640 node_paths=PackedStringArray("building_fills", "outlines", "windows")]
+script = ExtResource("1_salvp")
+building_fills = NodePath("SkylineCGA/BuildingFills")
+outlines = NodePath("SkylineCGA/Outlines")
+windows = NodePath("SkylineCGA/Windows")
+source_mode = 0
+random_seed = 7
+
+[node name="SkylineCGA" parent="." unique_id=1009348617 instance=ExtResource("2_vsau5")]

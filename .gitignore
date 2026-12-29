@@ -1,0 +1,12 @@
+# Keep adjacent Codex Game Studio tooling and local secrets out of the game repo.
+/*.ts
+/.codex/
+
+# Godot and .NET generated files.
+/.godot/
+/.mono/
+/bin/
+/obj/
+/.vs/
+*.user
+*.suo

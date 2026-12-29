@@ -1,0 +1,176 @@
+extends SceneTree
+
+var entered_settings: Dictionary = {}
+var menu_cues: Array[int] = []
+
+func _record_cue(line: int) -> void:
+	menu_cues.append(line)
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _observe(node: Node) -> void:
+	if node is GameController:
+		entered_settings = {"one": node.player_one.player_name, "two": node.player_two.player_name, "rounds": node.round_count, "gravity": node.gravity}
+
+func _run() -> void:
+	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_main_menu.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
+	node_added.connect(_observe)
+	for mode: int in [0, 1]:
+		var menu: Control = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
+		menu_cues.clear()
+		menu.get_node("AudioController").cue_started.connect(_record_cue)
+		root.add_child(menu)
+		assert(menu_cues == [689])
+		var audio: AudioController = menu.get_node("AudioController")
+		assert(audio._players.size() == 7)
+		for line: int in [689, 638, 643, 648, 653, 659, 663]:
+			assert(audio._players[line].stream == load("res://assets/gorilla-bas-extract/audio/play-%d.wav" % line))
+		current_scene = menu
+		await process_frame
+		await process_frame
+		assert(get_root().gui_get_focus_owner() == null)
+		var form: VBoxContainer = menu.player_one.get_parent()
+		var center_x := form.global_position.x + form.size.x / 2.0
+		for child: Control in form.get_children():
+			assert(absf(child.global_position.x + child.size.x / 2.0 - center_x) < 1.0)
+			if child is Label:
+				assert(child.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER)
+		for field: LineEdit in [menu.player_one, menu.player_two, menu.points, menu.gravity]:
+			assert(field.alignment == HORIZONTAL_ALIGNMENT_CENTER)
+			var width := field.get_theme_font("font").get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x
+			var margins := maxf(field.get_theme_stylebox("normal").get_minimum_size().x, field.get_theme_stylebox("focus").get_minimum_size().x)
+			assert(field.size.x >= width + margins + 8.0)
+		assert(menu.player_one.find_next_valid_focus() == menu.player_two)
+		assert(menu.player_two.find_next_valid_focus() == menu.points)
+		assert(menu.points.find_next_valid_focus() == menu.gravity)
+		assert(menu.gravity.find_next_valid_focus() == menu.level)
+		assert(menu.level.find_next_valid_focus() == menu.seed_field)
+		assert(menu.seed_field.find_next_valid_focus() == menu.view_intro)
+		assert(menu.view_intro.find_next_valid_focus() == menu.play)
+		var above: Control = form.get_node("PlaySpacerAbove")
+		var below: Control = form.get_node("PlaySpacerBelow")
+		var footer: Control = form.get_node("ControlsFooter")
+		var line_height := menu.get_theme_default_font().get_height(menu.get_theme_default_font_size())
+		assert(above.get_index() == menu.view_intro.get_index() + 1)
+		assert(menu.play.get_index() == above.get_index() + 1)
+		assert(below.get_index() == menu.play.get_index() + 1)
+		assert(footer.get_index() == below.get_index() + 1)
+		for spacer: Control in [above, below]:
+			assert(spacer.focus_mode == Control.FOCUS_NONE)
+			assert(is_equal_approx(spacer.custom_minimum_size.y, line_height))
+			assert(is_equal_approx(spacer.size.y, line_height))
+		assert(menu.seed_field.text.is_valid_int())
+		assert(menu.seed_field.text.to_int() >= 0 and menu.seed_field.text.to_int() <= 2147483646)
+		assert(form.get_node("ControlsFooter").text.contains("R RESTART / E EXIT"))
+		menu.player_one.grab_focus()
+		var intro_key := InputEventKey.new()
+		intro_key.pressed = true
+		intro_key.keycode = KEY_V
+		menu._unhandled_key_input(intro_key)
+		assert(menu._intro_step == -1)
+		menu.level.grab_focus()
+		menu._unhandled_key_input(intro_key)
+		assert(menu._intro_panel.visible and menu._intro_step == 0)
+		assert(not audio._players[689].playing)
+		menu_cues.clear()
+		menu._process(0.9)
+		assert(menu_cues.is_empty())
+		menu._process(0.11)
+		assert(menu_cues == [638])
+		for index: int in range(12):
+			var line: int = menu.INTRO_LINES[index]
+			var rest: float = 0.3 if index < 4 else 0.1
+			var remaining: float = menu._intro_remaining
+			assert(remaining > audio._cues[line].stream.get_length() + rest - 0.02)
+			menu._process(remaining + 0.001)
+		assert(menu_cues == menu.INTRO_LINES)
+		assert(not menu._intro_panel.visible and menu._intro_step == -1)
+		menu.level.grab_focus()
+		var exit_key := InputEventKey.new()
+		exit_key.pressed = true
+		exit_key.keycode = KEY_E
+		menu._unhandled_key_input(exit_key)
+		assert(menu.confirmation_panel.is_visible_in_tree())
+		assert(menu.confirmation_panel.color == Color.BLACK)
+		assert(menu.confirmation_panel.size.is_equal_approx(menu.size))
+		assert(menu.confirmation_panel.get_child(0).text == "Exit Game?\nY / N")
+		menu._on_play_pressed()
+		assert(not menu._launching)
+		exit_key.keycode = KEY_N
+		menu._input(exit_key)
+		assert(not menu.confirmation_panel.is_visible_in_tree())
+		menu.player_one.grab_focus()
+		assert(menu.player_one.text == "Player 1" and menu.player_two.text == "Player 2")
+		assert(menu.player_one.max_length == 10 and menu.player_two.max_length == 10)
+		assert(menu.points.text == "3" and menu.gravity.text == "9.8")
+		assert(menu.level.selected == 0 and menu.level.get_item_text(0) == "CGA" and menu.level.get_item_text(1) == "EGA")
+		assert(menu.player_one.has_focus())
+		var typing_key := InputEventKey.new()
+		typing_key.pressed = true
+		typing_key.keycode = KEY_P
+		menu._unhandled_key_input(typing_key)
+		assert(not menu._launching)
+		for invalid: String in ["0", "-1", "a", "+1"]:
+			menu.points.text = invalid
+			menu._on_play_pressed()
+			assert(not menu.error_label.text.is_empty() and not menu._launching)
+		menu.points.text = "3"
+		for invalid: String in ["0", "-2", "abc", "inf"]:
+			menu.gravity.text = invalid
+			menu._on_play_pressed()
+			assert(not menu.error_label.text.is_empty() and not menu._launching)
+		menu.gravity.text = "9.8"
+		for invalid: String in ["", "-1", "+1", "2147483647", "abc"]:
+			menu.seed_field.text = invalid
+			menu._on_play_pressed()
+			assert(not menu.error_label.text.is_empty() and not menu._launching)
+		menu.seed_field.text = "123456" if mode == 0 else "0"
+		menu.level.select(mode)
+		menu.player_one.text = "Player" if mode == 0 else "Alice"
+		menu.player_two.text = "" if mode == 0 else "Bob"
+		menu.points.text = "" if mode == 0 else "99"
+		menu.gravity.text = "" if mode == 0 else "12.5"
+		entered_settings.clear()
+		if mode == 1:
+			menu.level.grab_focus()
+			var key := InputEventKey.new()
+			key.pressed = true
+			key.keycode = KEY_P
+			menu._unhandled_key_input(key)
+		else:
+			get_root().gui_get_focus_owner().release_focus()
+			var key := InputEventKey.new()
+			key.pressed = true
+			key.keycode = KEY_P
+			menu._unhandled_key_input(key)
+		await process_frame
+		await process_frame
+		var game: Node = current_scene
+		assert(game.name == ("PrototypeCGA" if mode == 0 else "PrototypeEGA"))
+		var controller: GameController = game.get_node("GameController")
+		assert(entered_settings.one == ("Player" if mode == 0 else "Alice"))
+		assert(entered_settings.two == ("Player 2" if mode == 0 else "Bob"))
+		assert(entered_settings.rounds == (3 if mode == 0 else 99))
+		assert(is_equal_approx(entered_settings.gravity, 9.8 if mode == 0 else 12.5))
+		assert(controller.player_one.player_name == entered_settings.one and controller.round_count == entered_settings.rounds)
+		assert(is_equal_approx(controller.gravity, entered_settings.gravity))
+		assert(controller.match_seed == (123456 if mode == 0 else 0))
+		controller.start_match()
+		assert(controller.match_seed != (123456 if mode == 0 else 0))
+		var return_key := InputEventKey.new()
+		return_key.pressed = true
+		return_key.keycode = KEY_E
+		controller._unhandled_input(return_key)
+		return_key.keycode = KEY_Y
+		controller._unhandled_input(return_key)
+		await process_frame
+		await process_frame
+		var new_menu: Control = current_scene
+		assert(new_menu != menu and new_menu.scene_file_path == "res://scenes/prototype/prototype_main_menu.tscn")
+		assert(new_menu.seed_field.text.is_valid_int())
+		assert(new_menu.player_one.text == "Player 1")
+		new_menu.queue_free()
+		await process_frame
+	print("prototype_main_menu_test: PASS")
+	quit()
