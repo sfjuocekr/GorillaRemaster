@@ -20,6 +20,12 @@ func _ready() -> void:
 	if _controller == null:
 		push_error("InterfaceController requires a GameController parent.")
 		return
+	var canvas: Control = _build_hud()
+	_build_confirmation_modal(canvas)
+	_controller.state_changed.connect(_refresh)
+
+
+func _build_hud() -> Control:
 	var canvas: Control = Control.new()
 	canvas.name = "WindowHUD"
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -31,10 +37,11 @@ func _ready() -> void:
 	]
 	_round_label = _make_label(canvas, "RoundHud", false, true)
 	_score_label = _make_label(canvas, "ScoreHud", false, false)
-	for index: int in range(3):
-		var top_label: Label = [_player_labels[0], _score_label, _player_labels[1]][index]
-		top_label.anchor_left = float(index) / 3.0
-		top_label.anchor_right = float(index + 1) / 3.0
+	var top_labels: Array[Label] = [_player_labels[0], _score_label, _player_labels[1]]
+	for index: int in range(top_labels.size()):
+		var top_label: Label = top_labels[index]
+		top_label.anchor_left = float(index) / float(top_labels.size())
+		top_label.anchor_right = float(index + 1) / float(top_labels.size())
 	_round_label.anchor_right = 1.0 / 3.0
 	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_match_label = _make_label(canvas, "MatchHud", false, true)
@@ -48,6 +55,10 @@ func _ready() -> void:
 	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_message_label.text = "GORILLA HIT!"
 	_message_label.hide()
+	return canvas
+
+
+func _build_confirmation_modal(canvas: Control) -> void:
 	_confirmation_panel = ColorRect.new()
 	_confirmation_panel.name = "ConfirmationPanel"
 	_confirmation_panel.color = Color(0.0, 0.0, 0.0, 0.94)
@@ -63,7 +74,6 @@ func _ready() -> void:
 	_confirmation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirmation_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_confirmation_panel.hide()
-	_controller.state_changed.connect(_refresh)
 
 
 func _make_label(canvas: Control, label_name: String, right: bool, bottom: bool) -> Label:

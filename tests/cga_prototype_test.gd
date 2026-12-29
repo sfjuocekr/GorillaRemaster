@@ -12,6 +12,21 @@ func _run() -> void:
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
 	var controller: GameController = prototype.get_node("GameController")
+	_check_scene_wiring(prototype, viewport, world, controller)
+	var buildings: Array[Rect2i] = world.generated_buildings.duplicate()
+	var wind: int = controller.wind
+	var positions: Array[Vector2] = controller.gorilla_positions.duplicate()
+	_check_match_setup(world, controller, buildings, wind, positions)
+	_check_projectile(controller)
+	var center: Vector2 = _check_crater(world, controller)
+	_check_scoring(controller)
+	_check_reset(world, controller, buildings, center)
+	prototype.free()
+	print("CGA prototype checks passed")
+	quit()
+
+
+func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: BuildingSkylineGenerator, controller: GameController) -> void:
 	assert(viewport.size == Vector2i(320, 200))
 	assert(controller.get_parent() == prototype and controller.world_root == world)
 	assert(controller.get_node("InterfaceController") is InterfaceController)
@@ -26,14 +41,14 @@ func _run() -> void:
 		for child: Node in layer.get_children():
 			assert(child is TileMapLayer and child.get_parent() == layer)
 	assert(world.building_fills.tile_set.resource_path == "res://assets/gorilla-bas-extract/tilemaps/skyline-cga.tres")
-	assert(controller._visual_root.get_parent() == world)
-	assert(controller._gorilla_sprites[0].texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png"))
-	assert(controller._banana.texture == load("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png"))
-	assert(controller._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
+	assert(controller._visuals.get_parent() == world)
+	assert(controller._visuals._gorilla_sprites[0].texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png"))
+	assert(controller._visuals._banana.texture == load("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png"))
+	assert(controller._visuals._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
 	assert(controller._screen_size == Vector2(320, 200))
-	var buildings: Array[Rect2i] = world.generated_buildings.duplicate()
-	var wind: int = controller.wind
-	var positions: Array[Vector2] = controller.gorilla_positions.duplicate()
+
+
+func _check_match_setup(world: BuildingSkylineGenerator, controller: GameController, buildings: Array[Rect2i], wind: int, positions: Array[Vector2]) -> void:
 	controller.start_match()
 	assert(world.generated_buildings == buildings and controller.wind == wind)
 	assert(controller.gorilla_positions == positions and world.wind == wind)
@@ -43,10 +58,13 @@ func _run() -> void:
 	controller.player_one.angle_degrees += 5.0
 	controller.player_one.velocity += 4.0
 	assert(controller.player_two.angle_degrees == angle and controller.player_two.velocity == velocity)
+
+
+func _check_projectile(controller: GameController) -> void:
 	controller._fire_shot()
-	var launch: Vector2 = controller._banana.position
+	var launch: Vector2 = controller._visuals._banana.position
 	controller._advance_projectile(0.1)
-	assert(controller.phase == GameController.Phase.PROJECTILE and controller._banana.position != launch)
+	assert(controller.phase == GameController.Phase.PROJECTILE and controller._visuals._banana.position != launch)
 	var steps: int = 0
 	while controller.phase == GameController.Phase.PROJECTILE and steps < 1200:
 		controller._advance_projectile(1.0 / 60.0)
@@ -54,28 +72,38 @@ func _run() -> void:
 	assert(steps < 1200 and controller.active_player_index == 1)
 	controller._process(0.5)
 	assert(controller.phase == GameController.Phase.AIMING)
+
+
+func _check_crater(world: BuildingSkylineGenerator, controller: GameController) -> Vector2:
 	var building: Rect2i = world.generated_buildings[0]
 	var center: Vector2 = Vector2(building.position) + Vector2(building.size) * 0.5
 	assert(world.contains_solid_at(center))
 	controller._clear_crater(center)
 	assert(not world.contains_solid_at(center))
+	return center
+
+
+func _check_scoring(controller: GameController) -> void:
 	controller._fire_shot()
 	assert(controller._collides_with_gorilla(controller.gorilla_positions[0]))
 	assert(controller.player_two.score == 1 and controller.active_player_index == 0)
 	assert(controller.phase == GameController.Phase.VICTORY_DANCE)
-	controller._process(1.61)
-	controller._process(1.5)
+	_advance_victory_animation(controller)
 	assert(controller.round_number == 2 and controller.phase == GameController.Phase.AIMING)
 	controller.round_count = 2
 	controller._fire_shot()
 	assert(controller._collides_with_gorilla(controller.gorilla_positions[1]))
+	_advance_victory_animation(controller)
+	assert(controller.phase == GameController.Phase.MATCH_OVER)
+
+
+func _advance_victory_animation(controller: GameController) -> void:
 	controller._process(1.61)
 	controller._process(1.5)
-	assert(controller.phase == GameController.Phase.MATCH_OVER)
+
+
+func _check_reset(world: BuildingSkylineGenerator, controller: GameController, buildings: Array[Rect2i], center: Vector2) -> void:
 	controller.start_match()
 	assert(controller.round_number == 1 and controller.active_player_index == 0)
 	assert(controller.player_one.score == 0 and controller.player_two.score == 0)
 	assert(world.generated_buildings == buildings and world.contains_solid_at(center))
-	prototype.free()
-	print("CGA prototype checks passed")
-	quit()

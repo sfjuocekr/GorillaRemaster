@@ -11,4 +11,3 @@ windows = NodePath("SkylineEGA/Windows")
 random_seed = 7
 
 [node name="SkylineEGA" parent="." unique_id=1009348617 instance=ExtResource("2_2jrmb")]
-

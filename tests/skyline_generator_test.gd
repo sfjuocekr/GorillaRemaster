@@ -18,6 +18,10 @@ func _snapshot(template: TileMapLayer) -> Dictionary:
 	return result
 
 
+func _snapshot_layers(generator: BuildingSkylineGenerator) -> Array[Dictionary]:
+	return [_snapshot(generator.building_fills), _snapshot(generator.outlines), _snapshot(generator.windows)]
+
+
 func _fn_ran(rng: RandomNumberGenerator, maximum: int) -> int:
 	return rng.randi_range(1, maximum)
 
@@ -96,7 +100,7 @@ func _expected_city(seed_value: int, is_ega: bool) -> Dictionary:
 	return {"slope": slope, "buildings": buildings, "height_bases": height_bases, "colors": colors, "window_counts": window_counts, "wind": wind_value, "original_widths": original_widths, "window_colors": window_colors, "next_random": [_fn_ran(rng, 100000), _fn_ran(rng, 100000)]}
 
 
-func _check_right_edge(generator: BuildingSkylineGenerator, expected: Dictionary, screen_width: int, spacing: int) -> void:
+func _check_right_edge(generator: BuildingSkylineGenerator, expected: Dictionary, screen_width: int, spacing: int) -> bool:
 	assert(generator.generated_buildings.size() == expected.buildings.size())
 	for index: int in range(generator.generated_buildings.size()):
 		var bounds: Rect2i = generator.generated_buildings[index]
@@ -127,8 +131,10 @@ func _check_right_edge(generator: BuildingSkylineGenerator, expected: Dictionary
 	assert(generator.contains_solid_at(Vector2(screen_width - 1, generator.generated_buildings[-1].end.y - 1)))
 	assert([generator.next_source_random(100000), generator.next_source_random(100000)] == expected.next_random)
 
+	return true
 
-func _check_destruction(generator: BuildingSkylineGenerator, size: Vector2i, radius: float) -> void:
+
+func _check_destruction(generator: BuildingSkylineGenerator, size: Vector2i, radius: float) -> bool:
 	generator.regenerate()
 	assert(generator.destruction_image.get_size() == size)
 	assert(not generator.contains_solid_at(Vector2(-1, 0)))
@@ -136,7 +142,7 @@ func _check_destruction(generator: BuildingSkylineGenerator, size: Vector2i, rad
 	var bounds: Rect2i = generator.generated_buildings[0]
 	var center: Vector2i = bounds.position + Vector2i(8, 8)
 	var before: Image = generator.destruction_image.duplicate()
-	var snapshots: Array[Dictionary] = [_snapshot(generator.building_fills), _snapshot(generator.outlines), _snapshot(generator.windows)]
+	var snapshots: Array[Dictionary] = _snapshot_layers(generator)
 	for template: TileMapLayer in [generator.building_fills, generator.outlines, generator.windows]:
 		for child: Node in template.get_children():
 			var material: ShaderMaterial = (child as TileMapLayer).material as ShaderMaterial
@@ -177,13 +183,15 @@ func _check_destruction(generator: BuildingSkylineGenerator, size: Vector2i, rad
 				retained_adjacent = true
 	assert(not generator.contains_solid_at(Vector2(center)))
 	assert(retained_adjacent)
-	assert(snapshots == [_snapshot(generator.building_fills), _snapshot(generator.outlines), _snapshot(generator.windows)])
+	assert(snapshots == _snapshot_layers(generator))
 	generator.regenerate()
 	assert(generator.destruction_image.get_data() == before.get_data())
 	assert(generator.contains_solid_at(Vector2(center)))
 
+	return true
 
-func _check_seeded_edges(generator: BuildingSkylineGenerator, is_ega: bool) -> void:
+
+func _check_seeded_edges(generator: BuildingSkylineGenerator, is_ega: bool) -> bool:
 	var screen_width: int = 640 if is_ega else 320
 	var spacing: int = 10 if is_ega else 4
 	var exercised_old_gap: bool = false
@@ -192,13 +200,16 @@ func _check_seeded_edges(generator: BuildingSkylineGenerator, is_ega: bool) -> v
 		generator.regenerate()
 		var expected: Dictionary = _expected_city(seed_value, is_ega)
 		assert(generator.wind == expected.wind)
-		_check_right_edge(generator, expected, screen_width, spacing)
+		if not _check_right_edge(generator, expected, screen_width, spacing):
+			return false
 		if expected.buildings[-1].end.x < screen_width:
 			exercised_old_gap = true
 	assert(exercised_old_gap)
 
+	return true
 
-func _check_window_edges(generator: BuildingSkylineGenerator, spacing: int, vertical_spacing: int) -> void:
+
+func _check_window_edges(generator: BuildingSkylineGenerator, spacing: int, vertical_spacing: int) -> bool:
 	# Exercise widths immediately below, at, and above an exact-fit boundary.
 	for offset: int in [-1, 0, 1]:
 		generator.clear_skyline()
@@ -220,8 +231,10 @@ func _check_window_edges(generator: BuildingSkylineGenerator, spacing: int, vert
 						assert(start_x + pixel_x < bounds.end.x)
 	generator.clear_skyline()
 
+	return true
 
-func _check_cga_regression_seed(generator: BuildingSkylineGenerator) -> void:
+
+func _check_cga_regression_seed(generator: BuildingSkylineGenerator) -> bool:
 	generator.random_seed = 1815235169
 	generator.regenerate()
 	assert(generator.source_slope == 3 and generator.wind == 4)
@@ -246,11 +259,10 @@ func _check_cga_regression_seed(generator: BuildingSkylineGenerator) -> void:
 		assert(layer.get_cell_source_id(Vector2i(counts[index].x, 0)) == -1)
 	assert([generator.next_source_random(100000), generator.next_source_random(100000)] == [91401, 26062])
 
+	return true
 
-func _run() -> void:
-	var scene: PackedScene = load("res://scenes/prototype/prototype_EGA.tscn")
-	var prototype: Node = scene.instantiate()
-	root.add_child(prototype)
+
+func _check_ega(prototype: Node) -> bool:
 	var world: Node2D = prototype.get_node("GameViewportContainer/GameViewport/GameWorld")
 	var generator: BuildingSkylineGenerator = world as BuildingSkylineGenerator
 	assert(generator != null)
@@ -277,7 +289,8 @@ func _run() -> void:
 	assert(generator.source_height_bases == expected.height_bases)
 	assert(generator.source_color_attributes == expected.colors)
 	assert(generator.wind == expected.wind)
-	_check_right_edge(generator, expected, 640, 10)
+	if not _check_right_edge(generator, expected, 640, 10):
+		return false
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	assert(viewport.size.x == 640 and viewport.is_ancestor_of(generator))
 	assert(generator.wind >= -15 and generator.wind <= 15)
@@ -317,17 +330,17 @@ func _run() -> void:
 		)
 		assert((outline_top.scale * outline_grid_size).is_equal_approx(outer_size))
 
-	var first_layout: Array[Dictionary] = [_snapshot(fills), _snapshot(outlines), _snapshot(windows)]
+	var first_layout: Array[Dictionary] = _snapshot_layers(generator)
 	var original_wind: int = generator.wind
 	var original_slope: int = generator.source_slope
 	generator.generate_action.call()
-	assert(first_layout == [_snapshot(fills), _snapshot(outlines), _snapshot(windows)])
+	assert(first_layout == _snapshot_layers(generator))
 	assert(generator.wind == original_wind and generator.source_slope == original_slope)
 	generator.regenerate()
-	assert(first_layout == [_snapshot(fills), _snapshot(outlines), _snapshot(windows)])
+	assert(first_layout == _snapshot_layers(generator))
 	generator.random_seed += 1
 	generator.regenerate()
-	assert(first_layout != [_snapshot(fills), _snapshot(outlines), _snapshot(windows)])
+	assert(first_layout != _snapshot_layers(generator))
 	var solid_point: Vector2 = Vector2(generator.generated_buildings[0].position) + Vector2(8.0, 8.0)
 	assert(generator.contains_solid_at(solid_point))
 	generator.clear_radius(solid_point, 21.0)
@@ -335,17 +348,24 @@ func _run() -> void:
 	generator.clear_skyline()
 	assert(fills.get_children().is_empty() and outlines.get_children().is_empty() and windows.get_children().is_empty())
 	assert(generator.generated_buildings.is_empty())
-	_check_destruction(generator, Vector2i(640, 350), 10.5)
-	_check_window_edges(generator, 10, 15)
-	_check_seeded_edges(generator, true)
+	if not _check_destruction(generator, Vector2i(640, 350), 10.5):
+		return false
+	if not _check_window_edges(generator, 10, 15):
+		return false
+	if not _check_seeded_edges(generator, true):
+		return false
 
-	var cga_prototype: Node = (load("res://scenes/prototype/prototype_CGA.tscn") as PackedScene).instantiate()
+	return true
+
+
+func _check_cga_prototype(cga_prototype: Node) -> bool:
 	var cga_viewport: SubViewport = cga_prototype.get_node("GameViewportContainer/GameViewport")
 	assert(cga_viewport.size.x == 320)
 	assert(cga_viewport.is_ancestor_of(cga_prototype.get_node("GameViewportContainer/GameViewport/GameWorld")))
-	cga_prototype.free()
+	return true
 
-	var cga_scene: Node2D = (load("res://scenes/skyline/skyline-cga.tscn") as PackedScene).instantiate() as Node2D
+
+func _check_cga_generator(cga_scene: Node2D) -> bool:
 	var cga_generator: BuildingSkylineGenerator = BuildingSkylineGenerator.new()
 	cga_generator.source_mode = 0
 	cga_generator.random_seed = 8831
@@ -359,15 +379,38 @@ func _run() -> void:
 	var expected_cga: Dictionary = _expected_city(cga_generator.random_seed, false)
 	assert(cga_generator.source_height_bases == expected_cga.height_bases)
 	assert(cga_generator.wind == expected_cga.wind)
-	_check_right_edge(cga_generator, expected_cga, 320, 4)
+	if not _check_right_edge(cga_generator, expected_cga, 320, 4):
+		return false
 	assert(cga_generator.source_color_attributes.all(func(value: int) -> bool: return value == 2))
 	assert(cga_generator.generated_buildings[-1].position.y + cga_generator.generated_buildings[-1].size.y - 1 == 190)
 	assert(cga_generator.building_fills.get_node("BuildingFill_01").tile_set.tile_size == Vector2i(4, 5))
-	_check_destruction(cga_generator, Vector2i(320, 200), 5.25)
-	_check_cga_regression_seed(cga_generator)
-	_check_seeded_edges(cga_generator, false)
-	_check_window_edges(cga_generator, 4, 5)
-	cga_scene.free()
+	if not _check_destruction(cga_generator, Vector2i(320, 200), 5.25):
+		return false
+	if not _check_cga_regression_seed(cga_generator):
+		return false
+	if not _check_seeded_edges(cga_generator, false):
+		return false
+	if not _check_window_edges(cga_generator, 4, 5):
+		return false
+	return true
+
+
+func _run() -> void:
+	var scene: PackedScene = load("res://scenes/prototype/prototype_EGA.tscn")
+	var prototype: Node = scene.instantiate()
+	root.add_child(prototype)
+	var passed: bool = _check_ega(prototype)
+	if passed:
+		var cga_prototype: Node = (load("res://scenes/prototype/prototype_CGA.tscn") as PackedScene).instantiate()
+		passed = _check_cga_prototype(cga_prototype)
+		cga_prototype.free()
+	var cga_scene: Node2D = null
+	if passed:
+		cga_scene = (load("res://scenes/skyline/skyline-cga.tscn") as PackedScene).instantiate() as Node2D
+		passed = _check_cga_generator(cga_scene)
+	if cga_scene != null:
+		cga_scene.free()
 	prototype.queue_free()
-	print("Source-faithful TileMap skyline checks passed")
-	quit()
+	if passed:
+		print("Source-faithful TileMap skyline checks passed")
+	quit(0 if passed else 1)

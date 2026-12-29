@@ -1,7 +1,18 @@
 extends Control
 
-const LEVELS: Array[String] = ["CGA", "EGA"]
-const SCENES: Array[PackedScene] = [preload("res://scenes/prototype/prototype_CGA.tscn"), preload("res://scenes/prototype/prototype_EGA.tscn")]
+class LevelData:
+	var label: String
+	var scene: PackedScene
+
+	func _init(level_label: String, level_scene: PackedScene) -> void:
+		label = level_label
+		scene = level_scene
+
+
+var _levels: Array[LevelData] = [
+	LevelData.new("CGA", preload("res://scenes/prototype/prototype_CGA.tscn")),
+	LevelData.new("EGA", preload("res://scenes/prototype/prototype_EGA.tscn")),
+]
 
 const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
 const INTRO_INITIAL_REST: float = 1.0
@@ -30,12 +41,23 @@ var _launching: bool = false
 
 
 func _ready() -> void:
+	_build_theme()
+	_build_form()
+	_build_confirmation_modal()
+	_build_intro()
+	_audio.play_cue(689)
+
+
+func _build_theme() -> void:
 	var theme_resource := Theme.new()
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
 	theme_resource.default_font = font
 	theme_resource.default_font_size = 24
 	set_theme(theme_resource)
+
+
+func _build_form() -> void:
 	var background := ColorRect.new()
 	background.color = Color.BLACK
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -75,8 +97,8 @@ func _ready() -> void:
 	level = OptionButton.new()
 	level.name = "Level"
 	level.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	for item: String in LEVELS:
-		level.add_item(item)
+	for item: LevelData in _levels:
+		level.add_item(item.label)
 	form.add_child(level)
 	error_label = Label.new()
 	error_label.name = "Error"
@@ -107,6 +129,9 @@ func _ready() -> void:
 	footer.text = "LEFT / RIGHT = AIM   UP / DOWN = POWER\nSPACE / ENTER = FIRE\n\nR RESTART / E EXIT"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	form.add_child(footer)
+
+
+func _build_confirmation_modal() -> void:
 	_modal_backdrop = Control.new()
 	_modal_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -124,8 +149,6 @@ func _ready() -> void:
 	confirmation_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	confirmation_panel.add_child(confirmation_label)
 	_modal_backdrop.hide()
-	_build_intro()
-	_audio.play_cue(689)
 
 
 func _build_intro() -> void:
@@ -167,7 +190,7 @@ func _on_view_intro_pressed() -> void:
 	_audio.stop_all()
 	var heading: Label = _intro_panel.get_node("IntroContent/IntroHeading")
 	heading.text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\n%s AND %s" % [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
-	var texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % LEVELS[level.selected].to_lower())
+	var texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % _levels[level.selected].label.to_lower())
 	for sprite: Sprite2D in _intro_sprites:
 		sprite.texture = texture
 		sprite.frame = 0
@@ -190,7 +213,7 @@ func _process(delta: float) -> void:
 		_intro_sprites[0].frame = 1 + _intro_step % 2
 		_intro_sprites[1].frame = 2 - _intro_step % 2
 		_audio.play_cue(line)
-		var cue: AudioCue = _audio._cues[line]
+		var cue: AudioCue = _audio._entries[line].cue
 		_intro_remaining += cue.stream.get_length() + (INTRO_MELODY_REST if _intro_step < 4 else INTRO_DANCE_REST)
 		_intro_step += 1
 
@@ -241,22 +264,22 @@ func _input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if _confirming_exit or _intro_step >= 0:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
-		if not get_viewport().gui_get_focus_owner() is LineEdit:
-			_confirming_exit = true
-			_modal_backdrop.show()
-			get_viewport().set_input_as_handled()
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
-		if not get_viewport().gui_get_focus_owner() is LineEdit:
-			_on_view_intro_pressed()
-			get_viewport().set_input_as_handled()
+	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
-		# P is text while a field is being edited.
-		if not get_viewport().gui_get_focus_owner() is LineEdit:
-			_on_play_pressed()
-			get_viewport().set_input_as_handled()
+	if event.keycode == KEY_E:
+		_confirming_exit = true
+		_modal_backdrop.show()
+		get_viewport().set_input_as_handled()
+		return
+	if event.keycode == KEY_V:
+		_on_view_intro_pressed()
+		get_viewport().set_input_as_handled()
+		return
+	if event.keycode == KEY_P:
+		_on_play_pressed()
+		get_viewport().set_input_as_handled()
 
 
 func _on_play_pressed() -> void:
@@ -271,10 +294,9 @@ func _on_play_pressed() -> void:
 	if points_text.length() > 2 or not points_text.is_valid_int():
 		_show_error("Enter a positive one- or two-digit point count.", points)
 		return
-	for character: String in points_text:
-		if character < "0" or character > "9":
-			_show_error("Enter a positive one- or two-digit point count.", points)
-			return
+	if not _has_only_ascii_digits(points_text):
+		_show_error("Enter a positive one- or two-digit point count.", points)
+		return
 	if points_text.to_int() < 1:
 		_show_error("Enter a positive one- or two-digit point count.", points)
 		return
@@ -285,11 +307,10 @@ func _on_play_pressed() -> void:
 	if seed_text.is_empty() or not seed_text.is_valid_int() or seed_text.length() > 10 or seed_text.to_int() < 0 or seed_text.to_int() > 2147483646:
 		_show_error("Enter a seed from 0 to 2147483646.", seed_field)
 		return
-	for character: String in seed_text:
-		if character < "0" or character > "9":
-			_show_error("Enter a seed from 0 to 2147483646.", seed_field)
-			return
-	var game := SCENES[level.selected].instantiate()
+	if not _has_only_ascii_digits(seed_text):
+		_show_error("Enter a seed from 0 to 2147483646.", seed_field)
+		return
+	var game := _levels[level.selected].scene.instantiate()
 	var controller: GameController = game.get_node("GameController")
 	controller.player_one = PlayerState.new()
 	controller.player_two = PlayerState.new()
@@ -301,6 +322,13 @@ func _on_play_pressed() -> void:
 	controller.menu_settings_applied = true
 	_launching = true
 	call_deferred("_switch_scene", game)
+
+
+func _has_only_ascii_digits(text: String) -> bool:
+	for character: String in text:
+		if character < "0" or character > "9":
+			return false
+	return true
 
 
 func _show_error(message: String, field: Control) -> void:

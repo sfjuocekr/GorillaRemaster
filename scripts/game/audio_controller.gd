@@ -5,8 +5,16 @@ signal cue_started(source_line: int)
 
 @export var cue_set: AudioCueSet
 
-var _players: Dictionary = {}
-var _cues: Dictionary = {}
+class CueEntry:
+	var cue: AudioCue
+	var player: AudioStreamPlayer
+
+	func _init(p_cue: AudioCue, p_player: AudioStreamPlayer) -> void:
+		cue = p_cue
+		player = p_player
+
+
+var _entries: Dictionary[int, CueEntry] = {}
 
 
 func _ready() -> void:
@@ -17,7 +25,7 @@ func _ready() -> void:
 		if cue == null or cue.stream == null:
 			push_error("AudioController cue set contains a missing cue or stream")
 			continue
-		if _players.has(cue.source_line):
+		if _entries.has(cue.source_line):
 			push_error("AudioController cue set has duplicate cue %d" % cue.source_line)
 			continue
 		var player: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -25,22 +33,20 @@ func _ready() -> void:
 		player.stream = cue.stream
 		player.max_polyphony = cue.max_polyphony
 		add_child(player)
-		_players[cue.source_line] = player
-		_cues[cue.source_line] = cue
+		_entries[cue.source_line] = CueEntry.new(cue, player)
 
 
 func play_cue(line: int) -> void:
-	if not _players.has(line):
+	if not _entries.has(line):
 		push_error("Unknown gameplay audio cue: %d" % line)
 		return
-	var player: AudioStreamPlayer = _players[line]
-	var cue: AudioCue = _cues[line]
-	if cue.restart_on_play:
-		player.stop()
-	player.play()
+	var entry: CueEntry = _entries[line]
+	if entry.cue.restart_on_play:
+		entry.player.stop()
+	entry.player.play()
 	cue_started.emit(line)
 
 
 func stop_all() -> void:
-	for player: AudioStreamPlayer in _players.values():
-		player.stop()
+	for entry: CueEntry in _entries.values():
+		entry.player.stop()

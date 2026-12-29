@@ -13,6 +13,12 @@ func _observe(node: Node) -> void:
 	if node is GameController:
 		entered_settings = {"one": node.player_one.player_name, "two": node.player_two.player_name, "rounds": node.round_count, "gravity": node.gravity}
 
+func _assert_invalid_inputs(menu: Control, field: LineEdit, values: Array[String]) -> void:
+	for invalid: String in values:
+		field.text = invalid
+		menu._on_play_pressed()
+		assert(not menu.error_label.text.is_empty() and not menu._launching)
+
 func _run() -> void:
 	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_main_menu.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
 	node_added.connect(_observe)
@@ -23,9 +29,9 @@ func _run() -> void:
 		root.add_child(menu)
 		assert(menu_cues == [689])
 		var audio: AudioController = menu.get_node("AudioController")
-		assert(audio._players.size() == 7)
+		assert(audio._entries.size() == 7)
 		for line: int in [689, 638, 643, 648, 653, 659, 663]:
-			assert(audio._players[line].stream == load("res://assets/gorilla-bas-extract/audio/play-%d.wav" % line))
+			assert(audio._entries[line].player.stream == load("res://assets/gorilla-bas-extract/audio/play-%d.wav" % line))
 		current_scene = menu
 		await process_frame
 		await process_frame
@@ -41,13 +47,12 @@ func _run() -> void:
 			var width := field.get_theme_font("font").get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x
 			var margins := maxf(field.get_theme_stylebox("normal").get_minimum_size().x, field.get_theme_stylebox("focus").get_minimum_size().x)
 			assert(field.size.x >= width + margins + 8.0)
-		assert(menu.player_one.find_next_valid_focus() == menu.player_two)
-		assert(menu.player_two.find_next_valid_focus() == menu.points)
-		assert(menu.points.find_next_valid_focus() == menu.gravity)
-		assert(menu.gravity.find_next_valid_focus() == menu.level)
-		assert(menu.level.find_next_valid_focus() == menu.seed_field)
-		assert(menu.seed_field.find_next_valid_focus() == menu.view_intro)
-		assert(menu.view_intro.find_next_valid_focus() == menu.play)
+		var focus_chain: Array[Control] = [
+			menu.player_one, menu.player_two, menu.points, menu.gravity,
+			menu.level, menu.seed_field, menu.view_intro, menu.play,
+		]
+		for index: int in range(focus_chain.size() - 1):
+			assert(focus_chain[index].find_next_valid_focus() == focus_chain[index + 1])
 		var above: Control = form.get_node("PlaySpacerAbove")
 		var below: Control = form.get_node("PlaySpacerBelow")
 		var footer: Control = form.get_node("ControlsFooter")
@@ -69,10 +74,14 @@ func _run() -> void:
 		intro_key.keycode = KEY_V
 		menu._unhandled_key_input(intro_key)
 		assert(menu._intro_step == -1)
+		menu.level.select(mode)
 		menu.level.grab_focus()
 		menu._unhandled_key_input(intro_key)
 		assert(menu._intro_panel.visible and menu._intro_step == 0)
-		assert(not audio._players[689].playing)
+		var expected_texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % ("cga" if mode == 0 else "ega"))
+		for sprite: Sprite2D in menu._intro_sprites:
+			assert(sprite.texture == expected_texture)
+		assert(not audio._entries[689].player.playing)
 		menu_cues.clear()
 		menu._process(0.9)
 		assert(menu_cues.is_empty())
@@ -82,10 +91,11 @@ func _run() -> void:
 			var line: int = menu.INTRO_LINES[index]
 			var rest: float = 0.3 if index < 4 else 0.1
 			var remaining: float = menu._intro_remaining
-			assert(remaining > audio._cues[line].stream.get_length() + rest - 0.02)
+			assert(remaining > audio._entries[line].cue.stream.get_length() + rest - 0.02)
 			menu._process(remaining + 0.001)
 		assert(menu_cues == menu.INTRO_LINES)
 		assert(not menu._intro_panel.visible and menu._intro_step == -1)
+		menu.level.select(0)
 		menu.level.grab_focus()
 		var exit_key := InputEventKey.new()
 		exit_key.pressed = true
@@ -111,20 +121,11 @@ func _run() -> void:
 		typing_key.keycode = KEY_P
 		menu._unhandled_key_input(typing_key)
 		assert(not menu._launching)
-		for invalid: String in ["0", "-1", "a", "+1"]:
-			menu.points.text = invalid
-			menu._on_play_pressed()
-			assert(not menu.error_label.text.is_empty() and not menu._launching)
+		_assert_invalid_inputs(menu, menu.points, ["0", "-1", "a", "+1"])
 		menu.points.text = "3"
-		for invalid: String in ["0", "-2", "abc", "inf"]:
-			menu.gravity.text = invalid
-			menu._on_play_pressed()
-			assert(not menu.error_label.text.is_empty() and not menu._launching)
+		_assert_invalid_inputs(menu, menu.gravity, ["0", "-2", "abc", "inf"])
 		menu.gravity.text = "9.8"
-		for invalid: String in ["", "-1", "+1", "2147483647", "abc"]:
-			menu.seed_field.text = invalid
-			menu._on_play_pressed()
-			assert(not menu.error_label.text.is_empty() and not menu._launching)
+		_assert_invalid_inputs(menu, menu.seed_field, ["", "-1", "+1", "2147483647", "abc"])
 		menu.seed_field.text = "123456" if mode == 0 else "0"
 		menu.level.select(mode)
 		menu.player_one.text = "Player" if mode == 0 else "Alice"
@@ -134,16 +135,12 @@ func _run() -> void:
 		entered_settings.clear()
 		if mode == 1:
 			menu.level.grab_focus()
-			var key := InputEventKey.new()
-			key.pressed = true
-			key.keycode = KEY_P
-			menu._unhandled_key_input(key)
 		else:
 			get_root().gui_get_focus_owner().release_focus()
-			var key := InputEventKey.new()
-			key.pressed = true
-			key.keycode = KEY_P
-			menu._unhandled_key_input(key)
+		var key := InputEventKey.new()
+		key.pressed = true
+		key.keycode = KEY_P
+		menu._unhandled_key_input(key)
 		await process_frame
 		await process_frame
 		var game: Node = current_scene

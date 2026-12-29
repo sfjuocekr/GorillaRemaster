@@ -1,6 +1,15 @@
 extends SceneTree
 
 
+class ResizeCase:
+	var size: Vector2i
+	var factor: int
+
+	func _init(p_size: Vector2i, p_factor: int) -> void:
+		size = p_size
+		factor = p_factor
+
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -24,18 +33,18 @@ func _run() -> void:
 		assert(prototype.get_node("GameController").get_parent() == prototype)
 		assert(controller.get_parent() == prototype)
 		assert(not viewport.get_node("GameWorld").has_node("GameController"))
-		for sample: Array in [
-			[Vector2i(native.x * 4, native.y * 3), 3],
-			[Vector2i(native.x * 2, native.y * 2 - 1), 1],
-			[Vector2i(native.x / 2, native.y * 2), 2],
-			[Vector2i(native.x / 2, native.y / 2), 1],
+		for sample: ResizeCase in [
+			ResizeCase.new(Vector2i(native.x * 4, native.y * 3), 3),
+			ResizeCase.new(Vector2i(native.x * 2, native.y * 2 - 1), 1),
+			ResizeCase.new(Vector2i(native.x / 2, native.y * 2), 2),
+			ResizeCase.new(Vector2i(native.x / 2, native.y / 2), 1),
 		]:
-			root.size = sample[0]
+			root.size = sample.size
 			await process_frame
 			var available: Vector2 = root.get_visible_rect().size
 			assert(background.position == root.get_visible_rect().position)
 			assert(background.size == available)
-			var factor: int = sample[1]
+			var factor: int = sample.factor
 			assert(container.scale == Vector2.ONE * factor)
 			assert(container.position == ((available - Vector2(native) * factor) * 0.5).floor())
 			assert(viewport.size == native)

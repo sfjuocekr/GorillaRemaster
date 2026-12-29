@@ -60,17 +60,12 @@ func clear_skyline() -> void:
 
 ## Reproduce MakeCityScape's slope, dimensions, colors, windows, and wind in TileMapLayers.
 func regenerate() -> void:
-	if building_fills == null or outlines == null or windows == null:
-		push_warning("BuildingSkylineGenerator requires fill, outline, and window TileMapLayer references.")
+	if not _has_template_layers():
 		return
 	clear_skyline()
 	var is_ega: bool = source_mode == 1
 	var expected_tile_size: Vector2i = Vector2i(10, 15) if is_ega else Vector2i(4, 5)
-	if building_fills.tile_set == null or outlines.tile_set == null or windows.tile_set == null:
-		push_error("BuildingSkylineGenerator requires a TileSet on each template layer.")
-		return
-	if building_fills.tile_set.tile_size != expected_tile_size or outlines.tile_set.tile_size != expected_tile_size or windows.tile_set.tile_size != expected_tile_size:
-		push_error("The selected BASIC mode needs %s tiles on all three skyline layers." % expected_tile_size)
+	if not _has_valid_tile_sets(expected_tile_size):
 		return
 
 	var screen_width: int = 640 if is_ega else 320
@@ -135,13 +130,35 @@ func regenerate() -> void:
 			break
 
 	wind = _generate_source_wind()
+	_setup_destruction_materials()
+
+
+func _has_template_layers() -> bool:
+	if building_fills == null or outlines == null or windows == null:
+		push_warning("BuildingSkylineGenerator requires fill, outline, and window TileMapLayer references.")
+		return false
+	return true
+
+
+func _has_valid_tile_sets(expected_tile_size: Vector2i) -> bool:
+	if building_fills.tile_set == null or outlines.tile_set == null or windows.tile_set == null:
+		push_error("BuildingSkylineGenerator requires a TileSet on each template layer.")
+		return false
+	if building_fills.tile_set.tile_size != expected_tile_size or outlines.tile_set.tile_size != expected_tile_size or windows.tile_set.tile_size != expected_tile_size:
+		push_error("The selected BASIC mode needs %s tiles on all three skyline layers." % expected_tile_size)
+		return false
+	return true
+
+
+func _setup_destruction_materials() -> void:
 	destruction_texture = ImageTexture.create_from_image(destruction_image)
+	var mask_size: Vector2 = Vector2(destruction_image.get_size())
+	var transform_to_source: Transform2D = global_transform.affine_inverse()
 	for layer: TileMapLayer in _generated_tile_layers:
-		var transform_to_source: Transform2D = global_transform.affine_inverse()
 		var material: ShaderMaterial = ShaderMaterial.new()
 		material.shader = DESTRUCTION_SHADER
 		material.set_shader_parameter("destruction_mask", destruction_texture)
-		material.set_shader_parameter("mask_size", Vector2(destruction_image.get_size()))
+		material.set_shader_parameter("mask_size", mask_size)
 		material.set_shader_parameter("source_origin", transform_to_source.origin)
 		material.set_shader_parameter("source_axis_x", transform_to_source.x)
 		material.set_shader_parameter("source_axis_y", transform_to_source.y)
@@ -218,6 +235,17 @@ func clear_radius(center: Vector2, radius: float) -> void:
 
 
 func _create_building_layers(bounds: Rect2i, color_attribute: int, building_index: int, window_width_step: int, window_height_step: int, source_width: int = -1) -> Vector2i:
+	var fill_layer: TileMapLayer = _create_fill_layer(bounds, color_attribute, building_index)
+	var outline_layers: Array[TileMapLayer] = _create_outline_layers(bounds, building_index)
+	var windows_layer: TileMapLayer = _make_layer(windows, "BuildingWindows_%02d" % building_index)
+	var window_counts: Vector2i = _populate_window_layer(windows_layer, bounds, window_width_step, window_height_step, source_width)
+	_generated_tile_layers.append(fill_layer)
+	_generated_tile_layers.append_array(outline_layers)
+	_generated_tile_layers.append(windows_layer)
+	return window_counts
+
+
+func _create_fill_layer(bounds: Rect2i, color_attribute: int, building_index: int) -> TileMapLayer:
 	var tile_size: Vector2i = building_fills.tile_set.tile_size
 	var columns: int = ceili(float(bounds.size.x) / float(tile_size.x))
 	var rows: int = ceili(float(bounds.size.y) / float(tile_size.y))
@@ -229,20 +257,19 @@ func _create_building_layers(bounds: Rect2i, color_attribute: int, building_inde
 		for column: int in range(columns):
 			fill_layer.set_cell(Vector2i(column, row), 0, Vector2i(fill_atlas_column, 0))
 
+	return fill_layer
+
+
+func _create_outline_layers(bounds: Rect2i, building_index: int) -> Array[TileMapLayer]:
+	var tile_size: Vector2i = building_fills.tile_set.tile_size
 	var outline_bounds: Vector2i = bounds.size + Vector2i(2, 2)
 	var outline_origin: Vector2i = bounds.position - Vector2i.ONE
 	var outline_columns: int = ceili(float(outline_bounds.x) / float(tile_size.x))
 	var outline_rows: int = ceili(float(outline_bounds.y) / float(tile_size.y))
 	var outline_scale: Vector2 = _fit_scale(outline_bounds, outline_columns, outline_rows, tile_size)
-	var top_layer: TileMapLayer = _make_layer(outlines, "BuildingOutlineTop_%02d" % building_index)
-	top_layer.position = Vector2(outline_origin)
-	top_layer.scale = outline_scale
-	var side_layer: TileMapLayer = _make_layer(outlines, "BuildingOutlineSides_%02d" % building_index)
-	side_layer.position = Vector2(outline_origin)
-	side_layer.scale = outline_scale
-	var bottom_layer: TileMapLayer = _make_layer(outlines, "BuildingOutlineBottom_%02d" % building_index)
-	bottom_layer.position = Vector2(outline_origin)
-	bottom_layer.scale = outline_scale
+	var top_layer: TileMapLayer = _make_outline_layer("BuildingOutlineTop_%02d" % building_index, outline_origin, outline_scale)
+	var side_layer: TileMapLayer = _make_outline_layer("BuildingOutlineSides_%02d" % building_index, outline_origin, outline_scale)
+	var bottom_layer: TileMapLayer = _make_outline_layer("BuildingOutlineBottom_%02d" % building_index, outline_origin, outline_scale)
 	for column: int in range(outline_columns):
 		var top_atlas: int = 5 if column == 0 else (7 if column == outline_columns - 1 else 6)
 		var bottom_atlas: int = 10 if column == 0 else (12 if column == outline_columns - 1 else 11)
@@ -253,7 +280,17 @@ func _create_building_layers(bounds: Rect2i, color_attribute: int, building_inde
 		if outline_columns > 1:
 			side_layer.set_cell(Vector2i(outline_columns - 1, row), 0, Vector2i(9, 0))
 
-	var windows_layer: TileMapLayer = _make_layer(windows, "BuildingWindows_%02d" % building_index)
+	return [top_layer, side_layer, bottom_layer]
+
+
+func _make_outline_layer(layer_name: String, origin: Vector2i, layer_scale: Vector2) -> TileMapLayer:
+	var layer: TileMapLayer = _make_layer(outlines, layer_name)
+	layer.position = Vector2(origin)
+	layer.scale = layer_scale
+	return layer
+
+
+func _populate_window_layer(windows_layer: TileMapLayer, bounds: Rect2i, window_width_step: int, window_height_step: int, source_width: int) -> Vector2i:
 	windows_layer.position = Vector2(bounds.position + Vector2i(3, 3))
 	var window_columns: int = 0
 	var window_rows: int = 0
@@ -279,11 +316,6 @@ func _create_building_layers(bounds: Rect2i, color_attribute: int, building_inde
 		window_x += window_width_step
 		if window_x >= bounds.position.x + source_width - 3 and (bounds.size.x == source_width + 1 or window_x >= bounds.end.x):
 			break
-	_generated_tile_layers.append(fill_layer)
-	_generated_tile_layers.append(top_layer)
-	_generated_tile_layers.append(side_layer)
-	_generated_tile_layers.append(bottom_layer)
-	_generated_tile_layers.append(windows_layer)
 	return Vector2i(window_columns, window_rows)
 
 

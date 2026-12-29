@@ -11,13 +11,20 @@ func _frame(viewport: SubViewport) -> Image:
 	return viewport.get_texture().get_image()
 
 
-func _check_explosion(mode: int) -> void:
+func _create_viewport(size: Vector2i) -> SubViewport:
 	var viewport: SubViewport = SubViewport.new()
-	viewport.size = Vector2i(64, 64)
+	viewport.size = size
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
+	return viewport
+
+
+func _check_explosion(mode: int) -> void:
+	var viewport: SubViewport = _create_viewport(Vector2i(64, 64))
 	var radius: int = 4 if mode == 0 else 7
+	var explosion_color: Color = Color8(170, 85, 0) if mode == 0 else Color8(255, 0, 85)
+	var background_color: Color = Color.BLACK if mode == 0 else Color8(0, 0, 170)
 	var effect: ColorRect = ColorRect.new()
 	effect.position = Vector2(32 - radius, 32 - radius)
 	effect.size = Vector2.ONE * (radius * 2 + 1)
@@ -27,20 +34,18 @@ func _check_explosion(mode: int) -> void:
 	material.set_shader_parameter("radius", float(radius))
 	material.set_shader_parameter("increment", 0.41 if mode == 0 else 0.5)
 	material.set_shader_parameter("aspect", 5.0 / 6.0 if mode == 0 else 35.0 / 48.0)
-	material.set_shader_parameter("explosion_color", Color8(170, 85, 0) if mode == 0 else Color8(255, 0, 85))
-	material.set_shader_parameter("background_color", Color.BLACK if mode == 0 else Color8(0, 0, 170))
+	material.set_shader_parameter("explosion_color", explosion_color)
+	material.set_shader_parameter("background_color", background_color)
 	effect.material = material
 	viewport.add_child(effect)
 	var initial: Image = await _frame(viewport)
-	var expected: Color = Color8(170, 85, 0) if mode == 0 else Color8(255, 0, 85)
-	assert(initial.get_pixel(32, 32).is_equal_approx(expected))
-	assert(initial.get_pixel(32 + radius, 32).is_equal_approx(expected))
+	assert(initial.get_pixel(32, 32).is_equal_approx(explosion_color))
+	assert(initial.get_pixel(32 + radius, 32).is_equal_approx(explosion_color))
 	assert(initial.get_pixel(33 + radius, 32).a == 0.0)
 	material.set_shader_parameter("erased_steps", 1)
 	var erased: Image = await _frame(viewport)
-	var background: Color = Color.BLACK if mode == 0 else Color8(0, 0, 170)
-	assert(erased.get_pixel(32 + radius, 32).is_equal_approx(background))
-	assert(erased.get_pixel(32, 32).is_equal_approx(expected))
+	assert(erased.get_pixel(32 + radius, 32).is_equal_approx(background_color))
+	assert(erased.get_pixel(32, 32).is_equal_approx(explosion_color))
 	effect.hide()
 	var hidden: Image = await _frame(viewport)
 	assert(hidden.get_pixel(32, 32).a == 0.0)
@@ -51,11 +56,7 @@ func _check_explosion(mode: int) -> void:
 func _run() -> void:
 	for mode: int in [0, 1]:
 		await _check_explosion(mode)
-		var viewport: SubViewport = SubViewport.new()
-		viewport.size = Vector2i(320, 200) if mode == 0 else Vector2i(640, 350)
-		viewport.transparent_bg = true
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		root.add_child(viewport)
+		var viewport: SubViewport = _create_viewport(Vector2i(320, 200) if mode == 0 else Vector2i(640, 350))
 		var scene_path: String = "res://scenes/skyline/skyline-cga.tscn" if mode == 0 else "res://scenes/skyline/skyline-ega.tscn"
 		var scene: Node2D = (load(scene_path) as PackedScene).instantiate()
 		viewport.add_child(scene)
