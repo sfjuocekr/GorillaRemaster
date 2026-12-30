@@ -103,8 +103,8 @@ func _ready() -> void:
 	assert(game.get_parent() == scene and game.world_root == world and world.source_mode == 2)
 	assert(game.get_node("AudioController").cue_set.resource_path == "res://resources/audio/8bit_gameplay_cues.tres")
 	var music: AudioStreamPlayer = game.get_node("AudioController/Music")
-	assert(music.playing and game.state_controller.phase == game._starting_phase)
-	assert(music.stream.resource_path.get_file().get_basename() in game.PLAYLISTS[game.state_controller.phase])
+	assert(music.playing and (game.get_node("ThemeController") as ThemeController).phase == game._starting_phase)
+	assert(music.stream.resource_path.get_file().get_basename() in game.PLAYLISTS[(game.get_node("ThemeController") as ThemeController).phase])
 	for playlist: Array in game.PLAYLISTS:
 		for track: String in playlist:
 			var wav := load("res://assets/8bit/audio/%s.wav" % track) as AudioStreamWAV
@@ -172,7 +172,7 @@ func _ready() -> void:
 			assert(not visuals._gorilla_sprites[index].flip_h)
 	game.start_match(12345)
 	assert(not visuals._gorilla_sprites[0].flip_h and not visuals._gorilla_sprites[1].flip_h)
-	var sky_y := 176 if game.state_controller.phase == 3 else 48
+	var sky_y := 176 if (game.get_node("ThemeController") as ThemeController).phase == 3 else 48
 	assert(visuals._sun.texture == GameVisuals.ATLAS_8BIT)
 	assert(visuals._sun.region_enabled and visuals._sun.centered)
 	assert(visuals._sun.region_rect == Rect2(0, sky_y, 48, 48))
@@ -281,8 +281,8 @@ func _ready() -> void:
 	var colors := {}
 	for step: int in range(8):
 		var expected := (game._starting_phase + step) % 4
-		assert(game.state_controller.phase == expected)
-		var band := game.state_controller.window_color()
+		assert((game.get_node("ThemeController") as ThemeController).phase == expected)
+		var band := (game.get_node("ThemeController") as ThemeController).window_color()
 		assert(scene.get_node("Background").color == band and backdrop.bg_color == band)
 		var row := 176 if expected == 3 else 48
 		assert(visuals._sun.region_rect == Rect2(0, row, 48, 48))

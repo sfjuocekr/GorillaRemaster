@@ -68,7 +68,8 @@ var _explosion_radius: float = 10.5
 var _is_cga: bool = false
 var _is_8bit: bool = false
 
-@onready var state_controller: StateController = $StateController
+@onready var theme_controller: ThemeController = $ThemeController
+@onready var state_controller: Node = get_node("/root/StateController")
 var _sky: RoundSky
 var _starting_phase: int
 var _theme_rng := RandomNumberGenerator.new()
@@ -107,6 +108,14 @@ func _ready() -> void:
 		player_one = PlayerState.new()
 	if player_two == null:
 		player_two = PlayerState.new()
+	if state_controller.pending_match_setup:
+		round_count = state_controller.round_count
+		gravity = state_controller.gravity
+		initial_seed = state_controller.initial_seed
+		player_one.player_name = state_controller.player_names[0]
+		player_two.player_name = state_controller.player_names[1]
+		menu_settings_applied = true
+		state_controller.pending_match_setup = false
 	if player_one == player_two:
 		player_two = player_two.duplicate() as PlayerState
 	if not menu_settings_applied and player_one.player_name == "Player":
@@ -120,7 +129,7 @@ func _ready() -> void:
 	if _is_8bit:
 		_theme_rng.randomize()
 		_sky = RoundSky.new()
-		_sky.state = state_controller
+		_sky.state = theme_controller
 		_sky.name = "RoundSky"
 		_sky.z_index = -10
 		world_root.add_child(_sky)
@@ -274,16 +283,16 @@ func _begin_round() -> void:
 		_visuals.set_projectile_visible(false)
 	_update_hud()
 	if is_instance_valid(_camera):
-		_visuals._update_wind_visual(wind, _camera.position.x)
+		_visuals._update_wind_visual(wind, _camera.position.x, _building_bottom())
 	else:
-		_visuals._update_wind_visual(wind)
+		_visuals._update_wind_visual(wind, -1.0, _building_bottom())
 
 
 func _apply_round_theme() -> void:
 	var time_of_day := (_starting_phase + round_number - 1) % PLAYLISTS.size()
-	state_controller.set_phase(time_of_day)
+	theme_controller.set_phase(time_of_day)
 	_sky.apply_phase(building_generator, _visuals._sun)
-	get_node("../ViewportController").set_background_color(state_controller.window_color())
+	get_node("../ViewportController").set_background_color(theme_controller.window_color())
 	var choices: Array = PLAYLISTS[time_of_day].duplicate()
 	choices.erase(_last_tracks.get(time_of_day, ""))
 	var track: String = choices[_theme_rng.randi_range(0, choices.size() - 1)]
@@ -334,6 +343,13 @@ func _place_gorillas() -> void:
 	_focus_active_player()
 
 
+func _building_bottom() -> float:
+	var bottom := 0.0
+	for bounds: Rect2i in building_generator.generated_buildings:
+		bottom = maxf(bottom, float(bounds.end.y))
+	return bottom
+
+
 func _camera_center_for(target_x: float) -> float:
 	var half_view_width: float = _screen_size.x * 0.5
 	return clampf(target_x, half_view_width, maxf(half_view_width, _world_size.x - half_view_width))
@@ -343,7 +359,7 @@ func _set_camera_target(target_x: float) -> void:
 	if not is_instance_valid(_camera):
 		return
 	_camera.position = Vector2(_camera_center_for(target_x), _screen_size.y * 0.5)
-	_visuals._update_wind_visual(wind, _camera.position.x)
+	_visuals._update_wind_visual(wind, _camera.position.x, _building_bottom())
 
 
 func _focus_active_player() -> void:
@@ -402,6 +418,7 @@ func _step_projectile(delta: float) -> void:
 	_projectile_velocity += Vector2(float(wind) / 5.0, gravity * _gravity_scale) * delta
 	var next_position: Vector2 = previous + _projectile_velocity * delta
 	_projectile_elapsed += delta
+	state_controller.capture(self)
 	var collision: ProjectileCollision = _sample_projectile_segment(previous, next_position)
 	if collision.gorilla_index >= 0:
 		_resolve_gorilla_hit(collision.gorilla_index)
@@ -525,7 +542,7 @@ func _apply_impact_camera_shake() -> void:
 	var fade: float = clampf(_phase_timer / IMPACT_HOLD, 0.0, 1.0)
 	var offset: float = sin(_impact_elapsed * TAU * EIGHT_BIT_IMPACT_SHAKE_HZ) * EIGHT_BIT_IMPACT_SHAKE * fade
 	_camera.position.x = clampf(roundf(_impact_camera_x + offset), _screen_size.x * 0.5, _world_size.x - _screen_size.x * 0.5)
-	_visuals._update_wind_visual(wind, _camera.position.x)
+	_visuals._update_wind_visual(wind, _camera.position.x, _building_bottom())
 
 
 func _start_victory_dance(winner: int) -> void:
@@ -598,4 +615,5 @@ func _player(index: int) -> PlayerState:
 
 
 func _update_hud() -> void:
+	state_controller.capture(self)
 	state_changed.emit()

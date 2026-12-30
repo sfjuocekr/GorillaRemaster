@@ -17,6 +17,10 @@ config/features=PackedStringArray("4.8", "C#")
 
 name="Gorilla.BAS: Reassembled!"
 
+[autoload]
+
+StateController="*res://scripts/game/state_controller.gd"
+
 [display]
 
 window/size/viewport_width=1920

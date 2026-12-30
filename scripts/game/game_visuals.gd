@@ -342,7 +342,7 @@ func _wind_pixel_rect(origin: Vector2, size: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([origin, origin + Vector2(size.x, 0.0), origin + size, origin + Vector2(0.0, size.y)])
 
 
-func _update_wind_visual(wind: int, view_center_x: float = -1.0) -> void:
+func _update_wind_visual(wind: int, view_center_x: float = -1.0, building_bottom: float = -1.0) -> void:
 	if not is_instance_valid(_wind_line):
 		return
 	if wind == 0:
@@ -351,9 +351,13 @@ func _update_wind_visual(wind: int, view_center_x: float = -1.0) -> void:
 		return
 	var scale_factor: float = _screen_size.x / 320.0
 	# The lowest head cell starts two cells below the shaft and is one cell tall.
-	var head_bottom_extent: float = 3.0 * scale_factor
+	var head_bottom_extent: float = 4.0 * scale_factor
 	var center_x: float = _screen_size.x * 0.5 if view_center_x < 0.0 else view_center_x
-	var start: Vector2 = Vector2(center_x, _screen_size.y - head_bottom_extent)
+	var start_y := _screen_size.y - head_bottom_extent
+	if building_bottom >= 0.0:
+		# Keep the full arrowhead one native arrow pixel below the facade baseline.
+		start_y = building_bottom + 3.0 * scale_factor
+	var start: Vector2 = Vector2(center_x, start_y)
 	var direction: float = signf(float(wind))
 	var tip: Vector2 = start + Vector2(float(wind * 3) * scale_factor, 0.0)
 	# Coordinates identify pixel cells; include both the anchor and tip cells.

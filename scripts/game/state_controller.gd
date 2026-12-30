@@ -1,41 +1,75 @@
-class_name StateController
 extends Node
 
-signal theme_changed(phase: int)
+signal snapshot_changed(revision: int)
 
-enum TimeOfDay { SUNRISE, DAY, SUNSET, NIGHT }
+const SNAPSHOT_VERSION := 1
 
-# Shared theme data. Keep phase values stable for future state replication.
-const SKY_PALETTES := [
-	["6844fc", "9878f8", "f8a4c0", "fce0a8", "d8b8f8", "f8d8f8"],
-	["0058f8", "0078f8", "3cbcfc", "a4e4fc", "a4e4fc", "fcfcfc"],
-	["4428bc", "940084", "e40058", "c84039", "f87858", "f8a4c0"],
-	["080e30", "101850", "202870", "4428bc", "6888fc", "b8b8f8"],
-]
-const WALL_TINTS := [Color("ffccda"), Color.WHITE, Color("ff9878"), Color("787cc0")]
-const SUN_TINTS := [Color("ffddcb"), Color.WHITE, Color("ffad77"), Color.WHITE]
-const WINDOW_BAND := 2
-
-var phase: int = TimeOfDay.DAY
+# JSON-safe canonical match state for save/transport adapters.
+var pending_match_setup := false
+var initial_seed := 1
+var round_count := 3
+var gravity := 9.8
+var player_names: Array = ["Player 1", "Player 2"]
+var revision: int = 0
+var snapshot_data: Dictionary = {}
 
 
-func set_phase(value: int) -> void:
-	assert(value >= 0 and value < SKY_PALETTES.size())
-	phase = value
-	theme_changed.emit(phase)
+func configure_match(seed_value: int, rounds: int, gravity_value: float, names: Array) -> void:
+	initial_seed = seed_value
+	round_count = rounds
+	gravity = gravity_value
+	assert(names.size() == 2)
+	player_names = [str(names[0]), str(names[1])]
+	pending_match_setup = true
 
 
-func sky_palette() -> Array:
-	return SKY_PALETTES[phase]
+func capture(game: GameController) -> void:
+	var projectile_position := Vector2.ZERO
+	if is_instance_valid(game._visuals) and is_instance_valid(game._visuals._banana):
+		projectile_position = game._visuals._banana.position
+	snapshot_data = {
+		"version": SNAPSHOT_VERSION,
+		"match_seed": game.match_seed,
+		"round_number": game.round_number,
+		"round_count": game.round_count,
+		"phase": int(game.phase),
+		"active_player_index": game.active_player_index,
+		"wind": game.wind,
+		"gravity": game.gravity,
+		"players": [
+			_player_data(game.player_one),
+			_player_data(game.player_two),
+		],
+		"projectile": {
+			"owner": game._projectile_owner,
+			"position": [projectile_position.x, projectile_position.y],
+			"velocity": [game._projectile_velocity.x, game._projectile_velocity.y],
+			"elapsed": game._projectile_elapsed,
+		},
+		"victory": {"winner": game._victory_winner, "step": game._victory_step},
+		"theme_phase": game.theme_controller.phase,
+	}
+	revision += 1
+	snapshot_changed.emit(revision)
 
 
-func window_color() -> Color:
-	return Color(SKY_PALETTES[phase][WINDOW_BAND])
+func apply_snapshot(value: Dictionary) -> bool:
+	if int(value.get("version", -1)) != SNAPSHOT_VERSION:
+		return false
+	if not value.has_all(["match_seed", "round_number", "round_count", "phase", "active_player_index", "wind", "gravity", "players", "projectile", "victory", "theme_phase"]):
+		return false
+	if not value.players is Array or value.players.size() != 2 or not value.projectile is Dictionary or not value.victory is Dictionary:
+		return false
+	snapshot_data = value.duplicate(true)
+	revision += 1
+	snapshot_changed.emit(revision)
+	return true
 
 
-func wall_tint() -> Color:
-	return WALL_TINTS[phase]
-
-
-func sun_tint() -> Color:
-	return SUN_TINTS[phase]
+func _player_data(player: PlayerState) -> Dictionary:
+	return {
+		"name": player.player_name,
+		"angle_degrees": player.angle_degrees,
+		"velocity": player.velocity,
+		"score": player.score,
+	}

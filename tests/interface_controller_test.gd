@@ -197,7 +197,7 @@ func _assert_centered(control: Control, screen: Vector2, check_y: bool) -> void:
 func _check_wind_geometry(mode: String, prototype: Node, controller: GameController) -> bool:
 	for wind_value: int in [-15, -5, -1, 0, 1, 5, 15]:
 		controller.wind = wind_value
-		controller._visuals._update_wind_visual(controller.wind)
+		controller._visuals._update_wind_visual(controller.wind, -1.0, controller._building_bottom())
 		assert(controller._visuals._wind_line.visible == (wind_value != 0))
 		assert(controller._visuals._wind_head.visible == (wind_value != 0))
 		if wind_value == 0:
@@ -206,7 +206,7 @@ func _check_wind_geometry(mode: String, prototype: Node, controller: GameControl
 		assert(scale_factor == (1.0 if mode == "CGA" else 2.0))
 		var viewport_height: float = float(prototype.get_node("GameViewportContainer/GameViewport").size.y)
 		assert(viewport_height == controller._screen_size.y)
-		var start: Vector2 = Vector2(controller._screen_size.x / 2.0, viewport_height - 3.0 * scale_factor)
+		var start: Vector2 = Vector2(controller._screen_size.x / 2.0, controller._building_bottom() + 3.0 * scale_factor)
 		var tip: Vector2 = start + Vector2(wind_value * 3.0 * scale_factor, 0.0)
 		var shaft: PackedVector2Array = controller._visuals._wind_line.polygon
 		var shaft_origin: Vector2 = Vector2(minf(start.x, tip.x), start.y)
@@ -229,7 +229,7 @@ func _check_wind_geometry(mode: String, prototype: Node, controller: GameControl
 			top = minf(top, pixel.polygon[0].y)
 			bottom = maxf(bottom, pixel.polygon[2].y)
 		assert(top >= 0.0 and top < viewport_height)
-		assert(bottom > 0.0 and bottom == viewport_height)
+		assert(bottom > 0.0 and bottom == start.y + 3.0 * scale_factor)
 		var upper: Polygon2D = controller._visuals._wind_head.get_child(2)
 		var lower: Polygon2D = controller._visuals._wind_head.get_child(3)
 		assert(lower.polygon[2].y - upper.polygon[0].y == 5.0 * scale_factor)

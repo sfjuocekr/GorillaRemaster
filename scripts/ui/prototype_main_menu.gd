@@ -334,16 +334,13 @@ func _on_play_pressed() -> void:
 	if not _has_only_ascii_digits(seed_text):
 		_show_error("Enter a seed from 0 to 2147483646.", seed_field)
 		return
+	(get_node("/root/StateController") as Node).configure_match(
+		seed_text.to_int(),
+		points_text.to_int(),
+		gravity_text.to_float(),
+		[player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
+	)
 	var game := _levels[level.selected].scene.instantiate()
-	var controller: GameController = game.get_node("GameController")
-	controller.player_one = PlayerState.new()
-	controller.player_two = PlayerState.new()
-	controller.player_one.player_name = player_one.text if not player_one.text.is_empty() else "Player 1"
-	controller.player_two.player_name = player_two.text if not player_two.text.is_empty() else "Player 2"
-	controller.round_count = points_text.to_int()
-	controller.gravity = gravity_text.to_float()
-	controller.initial_seed = seed_text.to_int()
-	controller.menu_settings_applied = true
 	_launching = true
 	call_deferred("_switch_scene", game)
 

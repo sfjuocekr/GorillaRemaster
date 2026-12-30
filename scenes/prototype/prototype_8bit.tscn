@@ -1,6 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/game/state_controller.gd" id="7_state"]
 
 [ext_resource type="PackedScene" path="res://scenes/skyline/skyline-8bit.tscn" id="1_level"]
 [ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="2_game"]
@@ -9,6 +8,8 @@
 [ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="5_audio"]
 [ext_resource type="Resource" path="res://resources/audio/8bit_gameplay_cues.tres" id="6_cues"]
 
+
+[ext_resource type="Script" path="res://scripts/game/theme_controller.gd" id="7_state"]
 
 [node name="Prototype8Bit" type="Node"]
 
@@ -35,7 +36,8 @@ script = ExtResource("2_game")
 building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 
-[node name="StateController" type="Node" parent="GameController"]
+
+[node name="ThemeController" type="Node" parent="GameController"]
 script = ExtResource("7_state")
 
 [node name="AudioController" type="Node" parent="GameController"]

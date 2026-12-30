@@ -11,6 +11,11 @@ func _initialize() -> void:
 
 func _observe(node: Node) -> void:
 	if node is GameController:
+		call_deferred("_capture_settings", node)
+
+
+func _capture_settings(node: GameController) -> void:
+	if is_instance_valid(node):
 		entered_settings = {"one": node.player_one.player_name, "two": node.player_two.player_name, "rounds": node.round_count, "gravity": node.gravity}
 
 func _assert_invalid_inputs(menu: Control, field: LineEdit, values: Array[String]) -> void:

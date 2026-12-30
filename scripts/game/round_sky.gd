@@ -1,13 +1,15 @@
 extends Node2D
 
-var state: StateController
+enum TimeOfDay { SUNRISE, DAY, SUNSET, NIGHT }
+
+var state: Node
 
 
 func apply_phase(city: BuildingSkylineGenerator, sun: Sprite2D) -> void:
 	city.building_fills.modulate = state.wall_tint()
 	city.outlines.modulate = state.wall_tint()
 	sun.self_modulate = state.sun_tint()
-	sun.region_rect = Rect2(0, 176 if state.phase == StateController.TimeOfDay.NIGHT else 48, 48, 48)
+	sun.region_rect = Rect2(0, 176 if state.phase == TimeOfDay.NIGHT else 48, 48, 48)
 	queue_redraw()
 
 
@@ -26,7 +28,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 466, 1280, 14), Color("080e30"))
 	var sky_rng := RandomNumberGenerator.new()
 	sky_rng.seed = 814
-	if state.phase == StateController.TimeOfDay.NIGHT:
+	if state.phase == TimeOfDay.NIGHT:
 		for i: int in range(145):
 			var point := Vector2(sky_rng.randi_range(1, 1278), sky_rng.randi_range(4, 260))
 			draw_rect(Rect2(point, Vector2.ONE * 2), Color(palette[4 + i % 2]))
