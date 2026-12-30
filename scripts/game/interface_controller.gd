@@ -7,6 +7,7 @@ const PANEL_HEIGHT: float = 120.0
 
 var _controller: GameController
 var _player_labels: Array[Label] = []
+var _bandana_label: Label
 var _round_label: Label
 var _score_label: Label
 var _match_label: Label
@@ -28,13 +29,14 @@ func _ready() -> void:
 
 func _position_sun(top: float, factor: int) -> void:
 	var sun := _controller._visuals._sun
-	var bounds := sun.get_rect()
 	var row := _score_label.get_line_height()
 	_score_label.offset_bottom = MARGIN + _score_label.get_combined_minimum_size().y
 	var clearance := _score_label.offset_bottom + row
+	if _controller.sixteen_bit:
+		clearance = 122.0
 	# Keep a full tile of sky even when the score fits in the window margin.
-	var inset := maxf(8.0, ceilf((clearance - top) / factor))
-	sun.position.y = inset - bounds.position.y
+	var inset := maxf(8.0, ceilf((clearance - top) / (factor * _controller._camera.zoom.y)))
+	sun.position.y = inset
 
 
 
@@ -48,7 +50,14 @@ func _build_hud() -> Control:
 		_make_label(canvas, "PlayerOneHud", false, false),
 		_make_label(canvas, "PlayerTwoHud", true, false),
 	]
+	_bandana_label = _make_label(canvas, "BandanaHud", true, true)
+	_bandana_label.anchor_left = 2.0 / 3.0
+	_bandana_label.hide()
 	_round_label = _make_label(canvas, "RoundHud", false, true)
+	if _controller.sixteen_bit:
+		for label: Label in [_round_label, _bandana_label]:
+			label.offset_bottom = -4
+			label.add_theme_font_size_override("font_size", 21)
 	_score_label = _make_label(canvas, "ScoreHud", false, false)
 	var top_labels: Array[Label] = [_player_labels[0], _score_label, _player_labels[1]]
 	for index: int in range(top_labels.size()):
@@ -126,6 +135,10 @@ func _refresh() -> void:
 		_player_labels[index].text = state.player_name.to_upper()
 		if index == _controller.active_player_index and _controller.phase != GameController.Phase.MATCH_OVER:
 			_player_labels[index].text += "\nANGLE %02.0f\nVELOCITY %03.0f" % [state.angle_degrees, state.velocity]
+	_bandana_label.visible = _controller._is_8bit and _controller.phase == GameController.Phase.AIMING and _controller.confirmation == GameController.Confirmation.NONE
+	if _bandana_label.visible:
+		var bandana := _controller._visuals.bandanas[_controller.active_player_index]
+		_bandana_label.text = "[B] BANDANA  " + bandana.NAMES[bandana.style]
 	_round_label.text = "ROUND %d/%d" % [_controller.round_number, _controller.round_count]
 	_score_label.text = "%d - %d" % [players[0].score, players[1].score]
 	_match_label.text = ""

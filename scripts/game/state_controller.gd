@@ -1,5 +1,7 @@
 extends Node
 
+const Defaults = preload("res://scripts/game/config/game_defaults.gd")
+
 signal snapshot_changed(revision: int)
 
 const SNAPSHOT_VERSION := 1
@@ -7,8 +9,8 @@ const SNAPSHOT_VERSION := 1
 # JSON-safe canonical match state for save/transport adapters.
 var pending_match_setup := false
 var initial_seed := 1
-var round_count := 3
-var gravity := 9.8
+var round_count: int = Defaults.ROUND_COUNT
+var gravity: float = Defaults.GRAVITY
 var player_names: Array = ["Player 1", "Player 2"]
 var revision: int = 0
 var snapshot_data: Dictionary = {}

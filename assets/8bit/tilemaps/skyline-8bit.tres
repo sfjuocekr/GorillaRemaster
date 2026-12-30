@@ -1,6 +1,6 @@
 [gd_resource type="TileSet" format=3 uid="uid://d3o6m1f0feveu"]
 
-[ext_resource type="Texture2D" uid="uid://bvm2acbh6ajfu" path="res://assets/8bit/nes-atlas.svg" id="1"]
+[ext_resource type="Texture2D" uid="uid://bvm2acbh6ajfu" path="res://assets/8bit/textures/nes-atlas.svg" id="1"]
 
 [sub_resource type="TileSetAtlasSource" id="Atlas"]
 texture = ExtResource("1")

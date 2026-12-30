@@ -1,18 +1,45 @@
 extends Control
 
+const Bandana := preload("res://scripts/game/bandana.gd")
+var _intro_bandanas: Array[Bandana] = []
+var _bandana_hint := Label.new()
+
+const LivingCity := preload("res://scripts/rivals/living_city.gd")
+var _city_intro := AudioStreamPlayer.new()
+var _intro_kind := -1
+var _title := preload("res://scripts/rivals/city_title.gd").new()
+const THEMES := [preload("res://assets/biomes/rivals.ogg"), preload("res://assets/biomes/neon.ogg"),
+	LivingCity.INTRO[0], LivingCity.INTRO[1], LivingCity.INTRO[2]]
+var _rgb_filter := preload("res://scenes/prototype/cga_rgb_filter.tscn").instantiate()
+const NEON := "16-bit · Neon Rain"
+const Defaults = preload("res://scripts/game/config/game_defaults.gd")
+
+enum Intro { CGA, EGA, NES, RIVALS, NEON_RAIN, GLASSGARDEN, EMBER, POLAR }
+
 class LevelData:
 	var label: String
 	var scene: PackedScene
+	var intro: Intro
+	var four_color: bool
 
-	func _init(level_label: String, level_scene: PackedScene) -> void:
+	func _init(level_label: String, level_scene: PackedScene, level_intro: Intro, use_cga := false) -> void:
 		label = level_label
 		scene = level_scene
+		intro = level_intro
+		four_color = use_cga
 
 
 var _levels: Array[LevelData] = [
-	LevelData.new("CGA", preload("res://scenes/prototype/prototype_CGA.tscn")),
-	LevelData.new("EGA", preload("res://scenes/prototype/prototype_EGA.tscn")),
-	LevelData.new("8-bit", preload("res://scenes/prototype/prototype_8bit.tscn")),
+	LevelData.new("CGA · Day", preload("res://scenes/prototype/prototype_CGA_RGB.tscn"), Intro.CGA, true),
+	LevelData.new("CGA · Night", preload("res://scenes/prototype/prototype_CGA.tscn"), Intro.CGA),
+	LevelData.new("EGA", preload("res://scenes/prototype/prototype_EGA.tscn"), Intro.EGA),
+	LevelData.new("EGA · CGA Palette", preload("res://scenes/prototype/prototype_EGA_CGA.tscn"), Intro.EGA, true),
+	LevelData.new("8-bit", preload("res://scenes/prototype/prototype_8bit.tscn"), Intro.NES),
+	LevelData.new("16-bit · Rooftop Rivals", preload("res://scenes/prototype/prototype_16bit.tscn"), Intro.RIVALS),
+	LevelData.new(NEON, preload("res://scenes/prototype/prototype_neon.tscn"), Intro.NEON_RAIN),
+	LevelData.new("16-bit · Glassgarden", preload("res://scenes/prototype/prototype_glassgarden.tscn"), Intro.GLASSGARDEN),
+	LevelData.new("16-bit · Ember Steps", preload("res://scenes/prototype/prototype_ember.tscn"), Intro.EMBER),
+	LevelData.new("16-bit · Polar Harbor", preload("res://scenes/prototype/prototype_polar.tscn"), Intro.POLAR),
 ]
 
 const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
@@ -46,13 +73,15 @@ func _ready() -> void:
 	_build_form()
 	_build_confirmation_modal()
 	_build_intro()
+	_city_intro.volume_db = -8
+	add_child(_city_intro)
 	level.item_selected.connect(_on_level_selected)
 	_audio.play_cue(689)
 
 
 func _on_level_selected(index: int) -> void:
 	var previous := _audio.cue_set
-	if _levels[index].label == "8-bit":
+	if _levels[index].intro >= Intro.NES:
 		_audio.select_cues(preload("res://resources/audio/8bit_menu_cues.tres"))
 	else:
 		_audio.select_cues(preload("res://resources/audio/classic_menu_cues.tres"))
@@ -100,8 +129,8 @@ func _build_form() -> void:
 	form.add_child(help)
 	player_one = _add_field(form, "Name of Player 1 (Default = 'Player 1')", "Player 1", 10)
 	player_two = _add_field(form, "Name of Player 2 (Default = 'Player 2')", "Player 2", 10)
-	points = _add_field(form, "Play to how many total points (Default = 3)", "3", 2)
-	gravity = _add_field(form, "Gravity in Meters/Sec (Earth = 9.8)", "9.8", 0)
+	points = _add_field(form, "Play to how many total points (Default = %d)" % Defaults.ROUND_COUNT, str(Defaults.ROUND_COUNT), 2)
+	gravity = _add_field(form, "Gravity in Meters/Sec (Earth = %s)" % str(Defaults.GRAVITY), str(Defaults.GRAVITY), 0)
 	var level_label := Label.new()
 	level_label.text = "Level"
 	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -170,6 +199,9 @@ func _build_intro() -> void:
 	_intro_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_intro_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_intro_panel)
+	_intro_panel.add_child(_title)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var content := VBoxContainer.new()
 	content.name = "IntroContent"
 	content.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -192,7 +224,18 @@ func _build_intro() -> void:
 		sprite.position = Vector2(270 + index * 160, 90)
 		sprite.scale = Vector2(4, 4)
 		stage.add_child(sprite)
+		var wrap := Node2D.new()
+		wrap.position = Vector2(-16, -16)
+		sprite.add_child(wrap)
+		var bandana := Bandana.new()
+		wrap.add_child(bandana)
+		bandana.setup(index)
+		_intro_bandanas.append(bandana)
 		_intro_sprites.append(sprite)
+	_bandana_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bandana_hint.text = "BANDANAS    [1] PLAYER 1    [2] PLAYER 2"
+	content.add_child(_bandana_hint)
+	_intro_panel.add_child(_rgb_filter)
 	_intro_panel.hide()
 
 
@@ -202,18 +245,36 @@ func _on_view_intro_pressed() -> void:
 	_audio.stop_all()
 	var heading: Label = _intro_panel.get_node("IntroContent/IntroHeading")
 	heading.text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\n%s AND %s" % [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
-	var is_8bit := _levels[level.selected].label == "8-bit"
-	var texture: Texture2D = preload("res://assets/8bit/nes-atlas.svg") if is_8bit else load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % _levels[level.selected].label.to_lower())
+	_rgb_filter.visible = _levels[level.selected].four_color
+	var mode := _levels[level.selected].intro
+	var is_8bit := mode >= Intro.NES
+	var texture: Texture2D = preload("res://assets/8bit/textures/nes-atlas.svg") if is_8bit else load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % ("cga" if mode == Intro.CGA else "ega"))
+	_intro_panel.color = Color.BLACK
+	if mode >= Intro.RIVALS:
+		_intro_panel.color = Color("241e43")
+		heading.text = heading.text.replace("Q B A S I C   G O R I L L A S", "N E O N   R A I N" if _levels[level.selected].label == NEON else "R O O F T O P   R I V A L S")
+		texture = preload("res://assets/16bit/rivals.png")
 	for index: int in range(_intro_sprites.size()):
 		var sprite: Sprite2D = _intro_sprites[index]
 		sprite.texture = texture
 		sprite.vframes = 1 if is_8bit else 2
 		sprite.hframes = 1 if is_8bit else 3
 		sprite.region_enabled = is_8bit
+		_intro_bandanas[index].visible = is_8bit
 		_set_intro_frame(sprite, 0)
+	_bandana_hint.visible = is_8bit
+	_intro_kind = mode - Intro.RIVALS
+	_title.show_city(_intro_kind)
+	heading.add_theme_font_size_override("font_size",24 if _intro_kind >= 0 else 16)
+	heading.add_theme_constant_override("outline_size",6 if _intro_kind >= 0 else 0)
+	if _intro_kind >= 2:
+		heading.text = heading.text.replace("R O O F T O P   R I V A L S",LivingCity.TITLES[_intro_kind-2].to_upper())
+	if _intro_kind >= 0:
+		_city_intro.stream = THEMES[_intro_kind]
+		_city_intro.play()
 	_intro_panel.show()
 	_intro_step = 0
-	_intro_remaining = INTRO_INITIAL_REST
+	_intro_remaining = _city_intro.stream.get_length() / (INTRO_LINES.size() + 1) if _intro_kind >= 0 else INTRO_INITIAL_REST
 
 
 func _process(delta: float) -> void:
@@ -222,6 +283,7 @@ func _process(delta: float) -> void:
 	_intro_remaining -= delta
 	while _intro_step >= 0 and _intro_remaining <= 0.0:
 		if _intro_step == INTRO_LINES.size():
+			_city_intro.stop()
 			_intro_step = -1
 			_intro_panel.hide()
 			view_intro.grab_focus()
@@ -229,15 +291,21 @@ func _process(delta: float) -> void:
 		var line: int = INTRO_LINES[_intro_step]
 		_set_intro_frame(_intro_sprites[0], 1 + _intro_step % 2)
 		_set_intro_frame(_intro_sprites[1], 2 - _intro_step % 2)
-		_audio.play_cue(line)
-		var cue: AudioCue = _audio._entries[line].cue
-		_intro_remaining += cue.stream.get_length() + (INTRO_MELODY_REST if _intro_step < 4 else INTRO_DANCE_REST)
+		if _intro_kind >= 0:
+			_intro_remaining += _city_intro.stream.get_length() / (INTRO_LINES.size() + 1)
+		else:
+			_audio.play_cue(line)
+			var cue: AudioCue = _audio._entries[line].cue
+			_intro_remaining += cue.stream.get_length() + (INTRO_MELODY_REST if _intro_step < 4 else INTRO_DANCE_REST)
 		_intro_step += 1
 
 
 func _set_intro_frame(sprite: Sprite2D, frame: int) -> void:
 	if sprite.region_enabled:
-		sprite.region_rect = Rect2([0, 2, 3][frame] * 32, 112 + _intro_sprites.find(sprite) * 32, 32, 32)
+		var index := _intro_sprites.find(sprite)
+		var column: int = [0, 2, 3][frame]
+		sprite.region_rect = Rect2(column * 32, 112 + index * 32, 32, 32)
+		_intro_bandanas[index].set_pose(column)
 	else:
 		sprite.frame_coords = Vector2i(frame, _intro_sprites.find(sprite))
 
@@ -286,9 +354,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if _confirming_exit or _intro_step >= 0:
+	if _confirming_exit or not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if _intro_step >= 0:
+		if _bandana_hint.visible and event.keycode in [KEY_1, KEY_2]:
+			_intro_bandanas[int(event.keycode == KEY_2)].cycle()
+			get_viewport().set_input_as_handled()
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
@@ -312,9 +383,9 @@ func _on_play_pressed() -> void:
 	var points_text := points.text.strip_edges()
 	var gravity_text := gravity.text.strip_edges()
 	if points_text.is_empty():
-		points_text = "3"
+		points_text = str(Defaults.ROUND_COUNT)
 	if gravity_text.is_empty():
-		gravity_text = "9.8"
+		gravity_text = str(Defaults.GRAVITY)
 	if points_text.length() > 2 or not points_text.is_valid_int():
 		_show_error("Enter a positive one- or two-digit point count.", points)
 		return

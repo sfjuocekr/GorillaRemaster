@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/prototype_CGA.tscn" id="1_base"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/cga_rgb_filter.tscn" id="2_filter"]
+
+[node name="PrototypeCGARGB" instance=ExtResource("1_base")]
+
+[node name="Palette" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="CgaRgbFilter" parent="Palette" instance=ExtResource("2_filter")]

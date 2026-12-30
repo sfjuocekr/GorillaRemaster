@@ -56,7 +56,7 @@ func _check_launch_camera(game: GameController) -> void:
 			game.active_player_index = player
 			# Test away from the level limits, where clamping cannot hide a reversal.
 			game.gorilla_positions[player] = Vector2(640, 100)
-			game._visuals.place_gorillas(game.gorilla_positions, Vector2(32, 32))
+			game._visuals.place_gorillas(game.gorilla_positions)
 			game._focus_active_player()
 			game._fire_shot()
 			var direction := 1.0 if player == 0 else -1.0
@@ -81,7 +81,7 @@ func _ready() -> void:
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
 	var game: GameController = scene.get_node("GameController")
 	var visuals: GameVisuals = game._visuals
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/8bit/nes-atlas.json"))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/8bit/textures/nes-atlas.json"))
 	var atlas_image: Image = GameVisuals.ATLAS_8BIT.get_image()
 	assert(_check_windows(atlas_image, manifest.sprites))
 	var pose_names: Array[String] = ["idle_a", "idle_b", "left_up", "right_up", "both_down"]
@@ -117,7 +117,6 @@ func _ready() -> void:
 	var backdrop := hud._message_label.get_theme_stylebox("normal") as StyleBoxFlat
 	assert(backdrop.bg_color == scene.get_node("Background").color)
 	assert(game._screen_size == Vector2(640, 480) and game._world_size == Vector2(1280, 480))
-	assert(game._gorilla_collision_size == Vector2(32, 32))
 	assert(is_equal_approx(game._gravity_scale, 480.0 / 350.0))
 	assert(world.destruction_image.get_size() == Vector2i(1280, 480))
 	assert(game._camera != null and game._camera.enabled and game._camera.get_parent() == world)
@@ -132,34 +131,36 @@ func _ready() -> void:
 	assert(is_equal_approx(visuals._wind_line.polygon[0].x, 960.0))
 	game.wind = saved_wind
 	game._set_camera_target(game.gorilla_positions[0].x)
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(0, 112, 32, 32))
-	assert(visuals._gorilla_sprites[1].region_rect == Rect2(0, 144, 32, 32))
-	assert(not visuals._gorilla_sprites[0].flip_h and not visuals._gorilla_sprites[1].flip_h)
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 0))
+	assert(visuals._gorilla_sprites[1].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 1))
 	game._process(0.49)
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(0, 112, 32, 32))
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 0))
 	game._process(0.02)
 	for index: int in range(2):
-		assert(visuals._gorilla_sprites[index].region_rect == Rect2(32, 112 + index * 32, 32, 32))
+		assert(visuals._gorilla_sprites[index].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(1, index))
 	game.confirmation = GameController.Confirmation.RESTART
 	game._process(1.0)
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(32, 112, 32, 32))
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(1, 0))
 	game.confirmation = GameController.Confirmation.NONE
 	game._process(0.49)
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(0, 112, 32, 32))
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 0))
 	visuals.hide_gorilla(1)
 	game._process(0.5)
-	assert(not visuals._gorilla_sprites[1].visible and visuals._gorilla_sprites[1].region_rect == Rect2(0, 144, 32, 32))
+	assert(not visuals._gorilla_sprites[1].visible and visuals._gorilla_sprites[1].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 1))
 	game.start_match(12345)
+	var roof_center: Vector2 = game._gorilla_position_for_building(Rect2i(0, 100, 40, 100), Rect2i(40, 100, 40, 100))
+	assert(roof_center.y + visuals.gorilla_frame_size().y * 0.5 == 100.0)
 	for index: int in range(2):
+		var planted_position: Vector2 = visuals._gorilla_sprites[index].position
 		game.active_player_index = index
 		visuals.advance_idle(0.5)
 		game._fire_shot()
-		assert(visuals._gorilla_sprites[1 - index].region_rect.position.x == 0)
+		assert(visuals._gorilla_sprites[1 - index].get_cell_atlas_coords(Vector2i.ZERO).x == 0)
 		assert(game.phase == GameController.Phase.PROJECTILE)
 		# The outside arm rises without changing the idle facing row.
-		assert(visuals._gorilla_sprites[index].region_rect == Rect2(64, 112 + index * 32, 32, 32))
-		assert(not visuals._gorilla_sprites[index].flip_h)
-		assert(visuals._banana.position == game.gorilla_positions[index] + visuals._gorilla_sprites[index].offset + Vector2(-13 if index == 0 else 13, -9))
+		assert(visuals._gorilla_sprites[index].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2, index))
+		assert(visuals._gorilla_sprites[index].position == planted_position)
+		assert(visuals._banana.position == visuals._gorilla_sprites[index].position + Vector2(16, 16) + Vector2(-13 if index == 0 else 13, -9))
 	visuals._banana.position = Vector2(320, -1000)
 	game._projectile_velocity = Vector2.ZERO
 	game._process(0.6)
@@ -168,31 +169,25 @@ func _ready() -> void:
 		game._phase_timer = 5.0
 		game._process(0.6)
 		for index: int in range(2):
-			assert(visuals._gorilla_sprites[index].region_rect == Rect2(64 if index == 1 else 0, 112 + index * 32, 32, 32))
-			assert(not visuals._gorilla_sprites[index].flip_h)
+			assert(visuals._gorilla_sprites[index].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2 if index == 1 else 0, index))
 	game.start_match(12345)
-	assert(not visuals._gorilla_sprites[0].flip_h and not visuals._gorilla_sprites[1].flip_h)
 	var sky_y := 176 if (game.get_node("ThemeController") as ThemeController).phase == 3 else 48
-	assert(visuals._sun.texture == GameVisuals.ATLAS_8BIT)
-	assert(visuals._sun.region_enabled and visuals._sun.centered)
-	assert(visuals._sun.region_rect == Rect2(0, sky_y, 48, 48))
-	assert(visuals._sun.offset == Vector2.ZERO and visuals._sun.position.x == 640 and visuals._sun.position.y >= 32)
-	assert(visuals._sun.position == visuals._sun.position.round())
-	assert(visuals._sun.scale == Vector2.ONE and visuals._sun.get_transform().get_scale() == Vector2.ONE)
-	assert(visuals._sun.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
-	var sun_image: Image = visuals._sun.texture.get_image()
-	for y: int in range(48):
-		for x: int in range(48):
-			var point: Vector2 = visuals._sun.position - Vector2(24, 24) + Vector2(x + 0.5, y + 0.5)
-			assert(visuals._point_is_sun_color(point) == (sun_image.get_pixel(x, y + sky_y).a > 0.5))
-	assert(not visuals._point_is_sun_color(visuals._sun.position + Vector2(24, 0)))
+	assert((visuals._sun.tile_set.get_source(0) as TileSetAtlasSource).texture == GameVisuals.ATLAS_8BIT)
+	assert(visuals._sun.tile_set.tile_size == Vector2i(48, 48))
+	assert(visuals._sun.position.x == 616 and visuals._sun.position.y >= 8)
+	var sun_image: Image = GameVisuals.ATLAS_8BIT.get_image()
+	for frame: int in range(2):
+		visuals.set_sun_reacting(frame == 1)
+		assert(visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame, 0))
+		for y: int in range(48):
+			for x: int in range(48):
+				var point := visuals._sun.position + Vector2(x + 0.5, y + 0.5)
+				assert(visuals._point_is_sun_color(point) == (sun_image.get_pixel(x + frame * 48, y + sky_y).a > 0.5))
+		assert(not visuals._point_is_sun_color(visuals._sun.position + Vector2(48, 24)))
 	assert(visuals._banana.region_rect == Rect2(120, 0, 8, 8))
 	assert(visuals._banana.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
-	visuals.set_sun_reacting(true)
-	assert(visuals._sun.region_rect == Rect2(48, sky_y, 48, 48))
-	assert(visuals._point_is_sun_color(visuals._sun.position) == (sun_image.get_pixel(24, sky_y + 24).a > 0.5))
 	visuals.set_sun_reacting(false)
-	assert(visuals._sun.region_rect == Rect2(0, sky_y, 48, 48))
+	assert(visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
 	game.start_match(12345)
 	var buildings: Array[Rect2i] = world.generated_buildings.duplicate()
 	var positions: Array[Vector2] = game.gorilla_positions.duplicate()
@@ -227,7 +222,7 @@ func _ready() -> void:
 	game._impact_elapsed = 1.0 / 48.0
 	game._apply_impact_camera_shake()
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE and game.active_player_index == 0)
-	assert(game._camera.position.x == 642.0, "Impact shake should move the camera a couple of pixels horizontally")
+	assert(game._camera.offset.x == 2.0, "Impact shake should offset the camera a couple of pixels horizontally")
 	game._process(0.25)
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE and game.active_player_index == 0)
 	game._process(0.25)
@@ -236,33 +231,32 @@ func _ready() -> void:
 	assert(world.contains_solid_at(center))
 	game._projectile_owner = 0
 	game._owner_was_cleared = true
-	assert(game._gorilla_at_sample(positions[1] + Vector2(15, 15)) == 1)
-	assert(game._gorilla_at_sample(positions[1] + Vector2(17, 0)) == -1)
+	assert(game._gorilla_at_sample(game._visuals.gorilla_collision_bounds(1).get_center()) == 1)
+	assert(game._gorilla_at_sample(game._visuals.gorilla_collision_bounds(1).end + Vector2.ONE) == -1)
 	game._fire_shot()
 	assert(game.phase == GameController.Phase.PROJECTILE)
 	var roof := positions[1] + Vector2.DOWN * 17
 	assert(world.contains_solid_at(roof))
+	var hit_center: Vector2 = visuals.gorilla_collision_bounds(1).get_center()
 	game._resolve_gorilla_hit(1)
 	assert(not world.contains_solid_at(roof))
 	assert(world.contains_solid_at(positions[1] + Vector2.DOWN * 41))
 	assert(game.player_one.score == 1 and game.active_player_index == 0)
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE)
-	assert(game._camera.position.x == game._camera_center_for(positions[1].x))
-	assert(visuals._hit_burst.visible and visuals._hit_burst.position == positions[1].round())
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(64, 112, 32, 32))
-	assert(not visuals._gorilla_sprites[0].flip_h)
+	assert(game._camera.position.x == game._camera_center_for(hit_center.x))
+	assert(visuals._hit_burst.visible and visuals._hit_burst.position == hit_center)
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2, 0))
 	game._process(0.25)
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE and game.active_player_index == 0)
 	game._process(0.25)
 	assert(game.phase == GameController.Phase.VICTORY_DANCE and game.active_player_index == 1)
 	assert(not visuals._hit_burst.visible and not visuals._impact_sprite.visible)
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(64, 112, 32, 32))
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2, 0))
 	game._advance_victory_dance(0.2)
-	assert(visuals._gorilla_sprites[0].region_rect == Rect2(96, 112, 32, 32))
+	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(3, 0))
 	game._start_victory_dance(1)
 	for frame: int in [64, 96, 128]:
-		assert(visuals._gorilla_sprites[1].region_rect == Rect2(frame, 144, 32, 32))
-		assert(not visuals._gorilla_sprites[1].flip_h)
+		assert(visuals._gorilla_sprites[1].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame / 32, 1))
 		game._advance_victory_dance(0.2)
 	game.start_match(12345)
 	assert(game.player_one.score == 0 and game.active_player_index == 0)
@@ -284,12 +278,12 @@ func _ready() -> void:
 		assert((game.get_node("ThemeController") as ThemeController).phase == expected)
 		var band := (game.get_node("ThemeController") as ThemeController).window_color()
 		assert(scene.get_node("Background").color == band and backdrop.bg_color == band)
-		var row := 176 if expected == 3 else 48
-		assert(visuals._sun.region_rect == Rect2(0, row, 48, 48))
-		game._check_sun_sample(visuals._sun.position)
-		assert(visuals._sun.region_rect == Rect2(48, row, 48, 48))
+		var source := 1 if expected == 3 else 0
+		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
+		game._check_sun_sample(visuals._sun.position + Vector2(24, 24))
+		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(1, 0))
 		game._reset_sun_after_shot()
-		assert(visuals._sun.region_rect == Rect2(0, row, 48, 48))
+		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
 		colors[world.building_fills.modulate] = true
 		var title := music.stream.resource_path.get_file().get_basename()
 		assert(music.playing and title in game.PLAYLISTS[expected])

@@ -404,9 +404,9 @@ func _check_8bit() -> bool:
 	assert(generator != null and generator.name == "GameWorld")
 	assert(scene.find_children("*", "SubViewport", true, false).is_empty())
 	assert(scene.find_children("*", "SubViewportContainer", true, false).is_empty())
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/8bit/nes-atlas.json"))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/8bit/textures/nes-atlas.json"))
 	var atlas_source: TileSetAtlasSource = generator.building_fills.tile_set.get_source(0) as TileSetAtlasSource
-	assert(atlas_source.texture.resource_path == "res://assets/8bit/nes-atlas.svg")
+	assert(atlas_source.texture.resource_path == "res://assets/8bit/textures/nes-atlas.svg")
 	for family: String in ["teal", "brick", "blue"]:
 		for part: String in ["fill", "roof", "edge_l", "edge_r", "corner_l", "corner_r", "window_small", "window_wide", "window_small_dark", "window_wide_dark", "door", "chimney"]:
 			var sprite: Dictionary = manifest.sprites[family + "_" + part]

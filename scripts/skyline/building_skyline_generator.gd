@@ -2,6 +2,9 @@
 class_name BuildingSkylineGenerator
 extends Node2D
 
+## Reserve the bottom three 32-pixel tile rows for Neon Rain street traffic.
+@export var neon_street := false
+
 @export_group("Layers")
 ## Fill TileMapLayer. Per-building fill layers are generated beneath this node.
 @export var building_fills: TileMapLayer
@@ -41,7 +44,7 @@ var destruction_image: Image
 var destruction_texture: ImageTexture
 const DESTRUCTION_SHADER: Shader = preload("res://shaders/skyline_destruction.gdshader")
 const DOUBLE_DRAIN_COLUMNS := 22
-const LIGHT_INTERVAL := 5.0
+var window_light_interval: float = 5.0
 var _light_elapsed := 0.0
 # Widths in tiles, with one tile of masonry between openings.
 const APARTMENTS := [[2, 1, 1], [2], [1, 2], [1, 1, 2], [1], [2, 1], [1, 2, 1], [2, 2, 1]]
@@ -76,21 +79,22 @@ func regenerate() -> void:
 	clear_skyline()
 	var is_8bit: bool = source_mode == 2
 	var is_ega: bool = source_mode != 0
-	var expected_tile_size: Vector2i = Vector2i(8, 8) if is_8bit else (Vector2i(10, 15) if is_ega else Vector2i(4, 5))
+	var mode: GDScript = preload("res://scripts/game/config/eight_bit.gd") if is_8bit else (preload("res://scripts/game/config/ega.gd") if is_ega else preload("res://scripts/game/config/cga.gd"))
+	var expected_tile_size: Vector2i = mode.TILE_SIZE
 	if not _has_valid_tile_sets(expected_tile_size):
 		return
 
-	var screen_width: int = 1280 if is_8bit else (640 if is_ega else 320)
-	var screen_height: int = 480 if is_8bit else (350 if is_ega else 200)
+	var screen_width: int = int(mode.WORLD_SIZE.x)
+	var screen_height: int = int(mode.WORLD_SIZE.y)
 	destruction_image = Image.create(screen_width, screen_height, false, Image.FORMAT_RGBA8)
 	destruction_image.fill(Color(0, 0, 0, 0) if is_8bit else Color(0, 0, 0, 1))
-	var bottom_line: int = 465 if is_8bit else (335 if is_ega else 190)
-	var height_increment: int = 10 if is_ega else 6
-	var default_building_width: int = 96 if is_8bit else (37 if is_ega else 18)
-	var random_height: int = 120 if is_ega else 54
-	var gorilla_height: int = 25 if is_ega else 12
-	var window_width_step: int = 10 if is_ega else 4
-	var window_height_step: int = 15 if is_ega else 5
+	var bottom_line: int = 383 if neon_street else mode.BOTTOM_LINE
+	var height_increment: int = mode.HEIGHT_INCREMENT
+	var default_building_width: int = mode.BUILDING_WIDTH
+	var random_height: int = mode.RANDOM_HEIGHT
+	var gorilla_height: int = mode.GORILLA_HEIGHT
+	var window_width_step: int = mode.WINDOW_STEP.x
+	var window_height_step: int = mode.WINDOW_STEP.y
 	var max_height: int = 0
 
 	_source_rng.seed = random_seed
@@ -126,6 +130,8 @@ func regenerate() -> void:
 		if bottom_line - building_height <= max_height + gorilla_height:
 			building_height = max_height + gorilla_height - 5
 
+		if neon_street:
+			building_height = clampi(building_height + 68, 96, 235)
 		var bounds: Rect2i = Rect2i(x, bottom_line - building_height, building_width + 1, building_height + 1)
 		var color_attribute: int = _fn_ran(3) + 4 if is_ega else 2
 		var is_final: bool = x + building_width + 2 > screen_width - height_increment
@@ -462,8 +468,8 @@ func advance_window_lighting(delta: float) -> void:
 	if _window_light_states.is_empty():
 		return
 	_light_elapsed += delta
-	if _light_elapsed >= LIGHT_INTERVAL:
-		_light_elapsed = fmod(_light_elapsed, LIGHT_INTERVAL)
+	if _light_elapsed >= window_light_interval:
+		_light_elapsed = fmod(_light_elapsed, window_light_interval)
 		var state: Dictionary = _window_light_states[_lighting_rng.randi_range(0, _window_light_states.size() - 1)]
 		state.lit = not bool(state.lit)
 		_write_8bit_window_tiles(state)

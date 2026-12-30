@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/skyline/building_skyline_generator.gd" id="1"]
-[ext_resource type="TileSet" path="res://assets/8bit/skyline-8bit.tres" id="2"]
+[ext_resource type="TileSet" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="2"]
 
 [node name="GameWorld" type="Node2D" node_paths=PackedStringArray("building_fills", "outlines", "windows")]
 texture_filter = 1

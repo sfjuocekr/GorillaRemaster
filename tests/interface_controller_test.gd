@@ -1,6 +1,15 @@
 extends SceneTree
 
 
+func _assert_sun_layout(controller: GameController, interface: InterfaceController) -> void:
+	var container: Control = controller.get_node("../GameViewportContainer")
+	var sun: TileMapLayer = controller._visuals._sun
+	var clearance: float = interface._score_label.offset_bottom + interface._score_label.get_line_height()
+	var expected_y: float = maxf(8.0, ceilf((clearance - container.position.y) / container.scale.y))
+	assert(is_equal_approx(sun.position.y, expected_y))
+	assert(is_equal_approx(sun.position.x + float(sun.tile_set.tile_size.x) * 0.5, controller._world_size.x * 0.5))
+
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -52,6 +61,7 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	assert(labels[1].position.x > screen.x / 2.0 and labels[1].position.y < screen.y / 2.0)
 	assert(round_label.text == "ROUND 1/3")
 	assert(score.text == "0 - 0")
+	_assert_sun_layout(controller, interface)
 	assert(interface.get_node_or_null("WindowHUD/ControlsHud") == null)
 	var prompt_key: InputEventKey = InputEventKey.new()
 	prompt_key.pressed = true
@@ -164,9 +174,9 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		assert(score.position.x + score.size.x <= labels[1].position.x)
 		var container: Control = controller.get_node("../GameViewportContainer")
 		var sun := controller._visuals._sun
-		var bounds := sun.get_rect()
-		var top := container.position.y + (sun.position.y + bounds.position.y) * container.scale.y
-		assert(sun.position.y + bounds.position.y >= 8.0)
+		_assert_sun_layout(controller, interface)
+		var top := container.position.y + sun.position.y * container.scale.y
+		assert(sun.position.y >= 8.0)
 		assert(top - score.get_rect().end.y >= score.get_line_height())
 		assert(score.position.y == labels[0].position.y and score.position.y == labels[1].position.y)
 		assert(round_label.position.x < screen.x / 2.0 and round_label.position.y > screen.y / 2.0)

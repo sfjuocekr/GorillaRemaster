@@ -70,7 +70,7 @@ func _run() -> void:
 		game.start_match()
 		cues.clear()
 		game._fire_shot()
-		var hit_index: int = game._gorilla_at_sample(game.gorilla_positions[1])
+		var hit_index: int = game._gorilla_at_sample(game._visuals.gorilla_collision_bounds(1).get_center())
 		assert(hit_index == 1, "%s cue 475: gorilla hit target" % mode)
 		game._resolve_gorilla_hit(hit_index)
 		assert(audio._entries[475].player.playing and cues == [931, 475])

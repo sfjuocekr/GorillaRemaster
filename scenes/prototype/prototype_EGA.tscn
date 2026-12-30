@@ -6,8 +6,7 @@
 [ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="4_interface"]
 [ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="5_audio"]
 [ext_resource type="Resource" uid="uid://bscmsqq71tm24" path="res://resources/audio/classic_gameplay_cues.tres" id="6_cues"]
-
-[ext_resource type="Script" path="res://scripts/game/theme_controller.gd" id="7_state"]
+[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="7_state"]
 
 [node name="PrototypeEGA" type="Node" unique_id=596880732]
 
@@ -34,9 +33,7 @@ script = ExtResource("2_game")
 building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 
-
-
-[node name="ThemeController" type="Node" parent="GameController"]
+[node name="ThemeController" type="Node" parent="GameController" unique_id=180818488]
 script = ExtResource("7_state")
 
 [node name="AudioController" type="Node" parent="GameController" unique_id=158152131]

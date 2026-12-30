@@ -7,7 +7,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://scenes/prototype/prototype_main_menu.tscn"))
-	var prototype: Node = (load("res://scenes/prototype/prototype_CGA.tscn") as PackedScene).instantiate()
+	for mode in ["CGA", "CGA_RGB"]:
+		_check_mode(mode)
+	print("Both CGA prototype checks passed")
+	quit()
+
+
+func _check_mode(mode: String) -> void:
+	var prototype: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 	root.add_child(prototype)
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
@@ -23,8 +30,7 @@ func _run() -> void:
 	_check_scoring(controller)
 	_check_reset(world, controller, buildings, center)
 	prototype.free()
-	print("CGA prototype checks passed")
-	quit()
+
 
 
 func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: BuildingSkylineGenerator, controller: GameController) -> void:
@@ -34,7 +40,7 @@ func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: Building
 	assert(not prototype.get_node("GameViewportContainer").is_ancestor_of(controller))
 	assert(controller.building_generator == world and world.source_mode == 0)
 	assert(world.get_parent() == viewport)
-	assert(prototype.find_children("*", "Camera2D", true, false).is_empty())
+	assert(prototype.find_children("*", "Camera2D", true, false).size() == 1)
 	for layer: TileMapLayer in [world.building_fills, world.outlines, world.windows]:
 		assert(layer.tile_set.tile_size == Vector2i(4, 5))
 		assert(world.is_ancestor_of(layer))
@@ -43,9 +49,9 @@ func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: Building
 			assert(child is TileMapLayer and child.get_parent() == layer)
 	assert(world.building_fills.tile_set.resource_path == "res://assets/gorilla-bas-extract/tilemaps/skyline-cga.tres")
 	assert(controller._visuals.get_parent() == world)
-	assert(controller._visuals._gorilla_sprites[0].texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png"))
+	assert((controller._visuals._gorilla_sprites[0].tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png"))
 	assert(controller._visuals._banana.texture == load("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png"))
-	assert(controller._visuals._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
+	assert((controller._visuals._sun.tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
 	assert(controller._screen_size == Vector2(320, 200))
 
 
@@ -70,6 +76,8 @@ func _check_projectile(controller: GameController) -> void:
 	while controller.phase == GameController.Phase.PROJECTILE and steps < 1200:
 		controller._advance_projectile(1.0 / 60.0)
 		steps += 1
+	if controller.phase == GameController.Phase.IMPACT_PAUSE:
+		controller._advance_impact_pause(controller.impact_hold)
 	assert(steps < 1200 and controller.active_player_index == 1)
 	controller._process(0.5)
 	assert(controller.phase == GameController.Phase.AIMING)

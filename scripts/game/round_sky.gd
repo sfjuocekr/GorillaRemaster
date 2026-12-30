@@ -5,11 +5,11 @@ enum TimeOfDay { SUNRISE, DAY, SUNSET, NIGHT }
 var state: Node
 
 
-func apply_phase(city: BuildingSkylineGenerator, sun: Sprite2D) -> void:
+func apply_phase(city: BuildingSkylineGenerator, visuals: GameVisuals) -> void:
 	city.building_fills.modulate = state.wall_tint()
 	city.outlines.modulate = state.wall_tint()
-	sun.self_modulate = state.sun_tint()
-	sun.region_rect = Rect2(0, 176 if state.phase == TimeOfDay.NIGHT else 48, 48, 48)
+	visuals._sun.self_modulate = state.sun_tint()
+	visuals.set_sun_night(state.phase == TimeOfDay.NIGHT)
 	queue_redraw()
 
 
