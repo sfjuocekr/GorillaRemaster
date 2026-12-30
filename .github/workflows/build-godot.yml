@@ -39,6 +39,7 @@ jobs:
         with:
           version: 4.8.0
           use-dotnet: true
+          include-templates: true
 
       - name: Restore dependencies
         run: dotnet restore GorillaBasReassembled.csproj
