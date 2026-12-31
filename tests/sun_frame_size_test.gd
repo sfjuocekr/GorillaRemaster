@@ -11,7 +11,7 @@ func _run() -> void:
 		var tile_set: TileSet = load(path) as TileSet
 		var original_size: Vector2i = tile_set.tile_size
 		tile_set.tile_size = Vector2i(24, 24)
-		var scene: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals

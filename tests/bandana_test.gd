@@ -16,8 +16,9 @@ func _key(code: Key) -> InputEventKey:
 
 func _run() -> void:
 	Bandana.settings_path = "user://test-bandanas-%s.cfg" % OS.get_process_id()
-	var menu: Control = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
-	root.add_child(menu)
+	var shell := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(shell)
+	var menu: Control = shell.get_node("MainMenu")
 	assert(menu.level.selected == 0)
 	assert(menu.accent_selectors[0].visible and menu.accent_selectors[1].visible)
 	assert(menu.accent_selectors[0].selected == 1 and menu.accent_selectors[1].selected == 2)
@@ -36,13 +37,14 @@ func _run() -> void:
 	assert(menu._intro_bandanas[1].style == 3 and menu.accent_selectors[1].selected == 3)
 	menu.accent_selectors[0].select(1)
 	menu.accent_selectors[0].item_selected.emit(1)
-	menu.free()
-	menu = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
-	root.add_child(menu)
+	shell.free()
+	shell = preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(shell)
+	menu = shell.get_node("MainMenu")
 	assert(menu.accent_selectors[0].selected == 1 and menu.accent_selectors[1].selected == 3)
-	menu.free()
+	shell.free()
 	for mode: String in ["8bit", "8bit", "CGA", "EGA"]:
-		var scene: Node = load("res://scenes/prototype/prototype_%s.tscn" % mode).instantiate()
+		var scene: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals := game._visuals

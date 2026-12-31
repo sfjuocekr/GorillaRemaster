@@ -2,6 +2,9 @@
 class_name BuildingSkylineGenerator
 extends Node2D
 
+## Reusable 8-bit facade patterns and optional fixed-size baked layers.
+@export var building_style: BuildingStyle = preload("res://resources/skyline/default_building_style.tres")
+
 ## Reserve the bottom three 32-pixel tile rows for Neon Rain street traffic.
 @export var neon_street := false
 
@@ -41,14 +44,18 @@ var _used_window_layouts: Dictionary = {}
 var _generated_tile_layers: Array[TileMapLayer] = []
 var _window_light_states: Array[Dictionary] = []
 # Red stores fill occupancy; alpha stores visibility for all three visual layers.
-var destruction_image: Image
-var destruction_texture: ImageTexture
+const DestructionMask = preload("res://scripts/skyline/destruction_mask.gd")
+var _destruction_mask = DestructionMask.new()
+var destruction_image: Image:
+	get: return _destruction_mask.destruction_image
+	set(value): _destruction_mask.destruction_image = value
+var destruction_texture: ImageTexture:
+	get: return _destruction_mask.destruction_texture
+	set(value): _destruction_mask.destruction_texture = value
 const DESTRUCTION_SHADER: Shader = preload("res://shaders/skyline_destruction.gdshader")
 const DOUBLE_DRAIN_COLUMNS := 22
 var window_light_interval: float = 5.0
 var _light_elapsed := 0.0
-# Widths in tiles, with one tile of masonry between openings.
-const APARTMENTS := [[2, 1, 1], [2], [1, 2], [1, 1, 2], [1], [2, 1], [1, 2, 1], [2, 2, 1]]
 
 
 ## Clear generated child TileMapLayers from the three template layers.
@@ -80,6 +87,9 @@ func regenerate() -> void:
 	clear_skyline()
 	var is_8bit: bool = source_mode == 2
 	var is_ega: bool = source_mode != 0
+	if is_8bit and not _has_valid_building_style():
+		push_error("8-bit skyline requires apartment patterns with widths of one or two tiles.")
+		return
 	var mode: GDScript = preload("res://scripts/game/config/eight_bit.gd") if is_8bit else (preload("res://scripts/game/config/ega.gd") if is_ega else preload("res://scripts/game/config/cga.gd"))
 	var expected_tile_size: Vector2i = mode.TILE_SIZE
 	if not _has_valid_tile_sets(expected_tile_size):
@@ -166,6 +176,18 @@ func regenerate() -> void:
 	_setup_destruction_materials()
 
 
+func _has_valid_building_style() -> bool:
+	if building_style == null or building_style.apartments == null or building_style.apartments.patterns.is_empty():
+		return false
+	for pattern: SkylineWindowPattern in building_style.apartments.patterns:
+		if pattern == null or pattern.widths.is_empty():
+			return false
+		for width: int in pattern.widths:
+			if width != 1 and width != 2:
+				return false
+	return true
+
+
 func _has_template_layers() -> bool:
 	if building_fills == null or outlines == null or windows == null:
 		push_warning("BuildingSkylineGenerator requires fill, outline, and window TileMapLayer references.")
@@ -185,17 +207,13 @@ func _has_valid_tile_sets(expected_tile_size: Vector2i) -> bool:
 
 func _setup_destruction_materials() -> void:
 	destruction_texture = ImageTexture.create_from_image(destruction_image)
-	var mask_size: Vector2 = Vector2(destruction_image.get_size())
-	var transform_to_source: Transform2D = global_transform.affine_inverse()
+	var shared_material: ShaderMaterial = create_destruction_material()
 	for layer: TileMapLayer in _generated_tile_layers:
-		var _material: ShaderMaterial = ShaderMaterial.new()
-		_material.shader = DESTRUCTION_SHADER
-		_material.set_shader_parameter("destruction_mask", destruction_texture)
-		_material.set_shader_parameter("mask_size", mask_size)
-		_material.set_shader_parameter("source_origin", transform_to_source.origin)
-		_material.set_shader_parameter("source_axis_x", transform_to_source.x)
-		_material.set_shader_parameter("source_axis_y", transform_to_source.y)
-		layer.material = _material
+		layer.material = shared_material
+
+
+func create_destruction_material() -> ShaderMaterial:
+	return _destruction_mask.create_material(global_transform.affine_inverse())
 
 
 ## Return the next FnRan(maximum) value so gorilla placement continues the source RNG stream.
@@ -203,68 +221,17 @@ func next_source_random(maximum: int) -> int:
 	return _fn_ran(maximum)
 
 
-## Sample source-space fill occupancy from the current destruction image.
+## Terrain coordinates are in the generator's source space.
 func contains_solid_at(point: Vector2) -> bool:
-	if destruction_image == null:
-		return false
-	var pixel: Vector2i = Vector2i(floori(point.x), floori(point.y))
-	if not Rect2i(Vector2i.ZERO, destruction_image.get_size()).has_point(pixel):
-		return false
-	return destruction_image.get_pixelv(pixel).r > 0.5
+	return _destruction_mask.contains_solid_at(point)
 
 
-## Return the center of the first occupied pixel crossed by a source-space segment.
 func first_solid_on_segment(start: Vector2, end: Vector2) -> Variant:
-	var pixel: Vector2i = Vector2i(floori(start.x), floori(start.y))
-	var direction: Vector2 = end - start
-	var step: Vector2i = Vector2i(signi(int(signf(direction.x))), signi(int(signf(direction.y))))
-	var next_x: float = INF
-	var next_y: float = INF
-	var delta_x: float = INF
-	var delta_y: float = INF
-	if step.x != 0:
-		next_x = (float(pixel.x + (1 if step.x > 0 else 0)) - start.x) / direction.x
-		delta_x = absf(1.0 / direction.x)
-	if step.y != 0:
-		next_y = (float(pixel.y + (1 if step.y > 0 else 0)) - start.y) / direction.y
-		delta_y = absf(1.0 / direction.y)
-	while true:
-		var center: Vector2 = Vector2(pixel) + Vector2(0.5, 0.5)
-		if contains_solid_at(center):
-			return center
-		if minf(next_x, next_y) >= 1.0:
-			# At the endpoint, use floor() ownership instead of stepping past a
-			# boundary when travelling in a negative direction.
-			var end_pixel: Vector2i = Vector2i(floori(end.x), floori(end.y))
-			var end_center: Vector2 = Vector2(end_pixel) + Vector2(0.5, 0.5)
-			return end_center if contains_solid_at(end_center) else null
-		if next_x < next_y:
-			pixel.x += step.x
-			next_x += delta_x
-		elif next_y < next_x:
-			pixel.y += step.y
-			next_y += delta_y
-		else:
-			pixel += step
-			next_x += delta_x
-			next_y += delta_y
-	return null
+	return _destruction_mask.first_solid_on_segment(start, end)
 
 
-## Erase source pixels whose centers lie within the impact circle.
 func clear_radius(center: Vector2, radius: float) -> void:
-	if destruction_image == null or radius < 0.0:
-		return
-	var size: Vector2i = destruction_image.get_size()
-	var left: int = maxi(0, ceili(center.x - radius - 0.5))
-	var right: int = mini(size.x - 1, floori(center.x + radius - 0.5))
-	var top: int = maxi(0, ceili(center.y - radius - 0.5))
-	var bottom: int = mini(size.y - 1, floori(center.y + radius - 0.5))
-	for y: int in range(top, bottom + 1):
-		for x: int in range(left, right + 1):
-			if (Vector2(x, y) + Vector2(0.5, 0.5)).distance_squared_to(center) <= radius * radius:
-				destruction_image.set_pixel(x, y, Color(0, 0, 0, 0))
-	destruction_texture.update(destruction_image)
+	_destruction_mask.clear_radius(center, radius)
 
 
 func _create_building_layers(bounds: Rect2i, color_attribute: int, building_index: int, window_width_step: int, window_height_step: int, source_width: int = -1) -> Vector2i:
@@ -288,13 +255,12 @@ func _create_8bit_building(bounds: Rect2i, color_attribute: int, building_index:
 	fill.position = Vector2(bounds.position)
 	var edge: TileMapLayer = _make_layer(outlines, "BuildingOutline_%02d" % building_index)
 	edge.position = fill.position
-	for y: int in range(rows):
-		for x: int in range(columns):
-			fill.set_cell(Vector2i(x, y), 0, Vector2i(0, family_row))
-			if y == 0:
-				edge.set_cell(Vector2i(x, y), 0, Vector2i(5 if x == 0 else (6 if x == columns - 1 else 2), family_row))
-			elif x == 0 or x == columns - 1:
-				edge.set_cell(Vector2i(x, y), 0, Vector2i(3 if x == 0 else 4, family_row))
+	var template: SkylineBuildingLayerTemplate = building_style.find_template(columns, rows, family_row) if building_style != null else null
+	if template != null:
+		fill.tile_map_data = template.fill_cells
+		edge.tile_map_data = template.outline_cells
+	else:
+		populate_8bit_facade(fill, edge, columns, rows, family_row)
 	var detail: TileMapLayer = _make_layer(windows, "BuildingWindows_%02d" % building_index)
 	detail.position = Vector2(bounds.position)
 	var paired := columns >= DOUBLE_DRAIN_COLUMNS
@@ -408,9 +374,10 @@ func _create_8bit_building(bounds: Rect2i, color_attribute: int, building_index:
 func _make_8bit_window_layout(start: int, span: int, building_index: int) -> Array[Vector2i]:
 	# Each pair records the left column and width of a complete opening.
 	var layout: Array[Vector2i] = []
-	var first := posmod(random_seed + building_index, APARTMENTS.size())
-	for attempt: int in range(APARTMENTS.size()):
-		var unit: Array = APARTMENTS[(first + attempt) % APARTMENTS.size()]
+	var patterns: Array[SkylineWindowPattern] = building_style.apartments.patterns
+	var first := posmod(random_seed + building_index, patterns.size())
+	for attempt: int in range(patterns.size()):
+		var unit: Array[int] = patterns[(first + attempt) % patterns.size()].widths
 		var pitch := 0
 		for width: int in unit:
 			pitch += width + 1
@@ -589,3 +556,14 @@ func _generate_source_wind() -> int:
 
 func _fn_ran(maximum: int) -> int:
 	return _source_rng.randi_range(1, maximum)
+
+
+## Shared by procedural generation and the fixed-layout baker.
+static func populate_8bit_facade(fill: TileMapLayer, edge: TileMapLayer, columns: int, rows: int, family_row: int) -> void:
+	for y: int in range(rows):
+		for x: int in range(columns):
+			fill.set_cell(Vector2i(x, y), 0, Vector2i(0, family_row))
+			if y == 0:
+				edge.set_cell(Vector2i(x, y), 0, Vector2i(5 if x == 0 else (6 if x == columns - 1 else 2), family_row))
+			elif x == 0 or x == columns - 1:
+				edge.set_cell(Vector2i(x, y), 0, Vector2i(3 if x == 0 else 4, family_row))

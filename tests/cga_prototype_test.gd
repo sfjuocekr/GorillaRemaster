@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://scenes/prototype/prototype_main_menu.tscn"))
+	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://scenes/prototype/prototype_gorilla_game.tscn"))
 	for mode in ["CGA", "CGA_RGB"]:
 		_check_mode(mode)
 	print("Both CGA prototype checks passed")
@@ -14,7 +14,7 @@ func _run() -> void:
 
 
 func _check_mode(mode: String) -> void:
-	var prototype: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+	var prototype: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 	root.add_child(prototype)
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")

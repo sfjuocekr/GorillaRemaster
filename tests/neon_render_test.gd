@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Optional environment-only turntable. Supply an existing empty capture directory.
-const SCENE := preload("res://scenes/prototype/prototype_neon.tscn")
+const SCENE := preload("res://scenes/prototype/modes/prototype_neon.tscn")
 const FRAMES := 120
 
 
@@ -24,6 +24,9 @@ func _run() -> void:
 	assert(district.season == 3)
 	assert(neon.signs.tile_set.tile_size == Vector2i(16,16))
 	assert(neon.cornice.tile_set.tile_size == Vector2i(8,8))
+	var mask: ShaderMaterial = neon.cornice.material
+	var crater: Vector2i = game.building_generator.generated_buildings[0].position + Vector2i(8, 8)
+	game.building_generator.clear_radius(Vector2(crater), 4.0)
 	assert(game._visuals._sun.tile_set.tile_size == Vector2i(32,32))
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -35,8 +38,15 @@ func _run() -> void:
 	game.set_process(false)
 	district.set_process(false)
 	for phase in 4:
-		district.handle(KEY_S)
+		var event := InputEventAction.new()
+		event.action = &"season"
+		event.pressed = true
+		district.handle(event)
 		assert(district.season == phase)
+		assert(district.walls.city == null)
+		assert(neon.cornice.material == mask and neon.signs.material == mask and neon.planes[4].material == mask)
+		assert(not game.building_generator.contains_solid_at(Vector2(crater)))
+		assert(game.building_generator.destruction_image.get_pixelv(crater).a == 0.0)
 		for layer in neon.planes:
 			assert(layer.tile_set.tile_size == Vector2i(32,32))
 			assert(layer.get_used_cells().size() > 0)
@@ -46,7 +56,9 @@ func _run() -> void:
 			if phase%2: pan = 1.0-pan
 			game._set_camera_target(lerpf(game._camera_half_view().x,1280-game._camera_half_view().x,pan))
 			game._camera.force_update_scroll()
+			district.update_camera_view()
 			neon.advance(1.0/30, roundf(game._camera.position.x-game._camera_half_view().x),true,true)
+			await process_frame
 			await RenderingServer.frame_post_draw
 			var img := viewport.get_texture().get_image()
 			assert(img.get_size() == Vector2i(1280,720))

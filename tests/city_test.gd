@@ -6,8 +6,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var menu: Control = preload("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
-	root.add_child(menu)
+	var menu_scene := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(menu_scene)
+	var menu: Control = menu_scene.get_node("MainMenu")
 	var tracks := []
 	for i in range(5,10):
 		menu.level.select(i)
@@ -19,7 +20,7 @@ func _run() -> void:
 		assert(not menu._city_intro.playing and not menu._intro_panel.visible)
 	for i in range(7,10):
 		_check_city(menu._levels[i].scene.instantiate())
-	menu.free()
+	menu_scene.free()
 	print("Five title tracks, three living districts, damage, lighting, shots and scoring passed")
 	quit()
 
@@ -43,12 +44,12 @@ func _check_city(scene: Node) -> void:
 		var hit := Vector2(city.generated_buildings[2].get_center())
 		city.clear_radius(hit,10.5)
 		for index in 4:
-			district.handle(KEY_S)
+			district.handle(_action("season"))
 			assert(neon.phase == (initial+index+1)%4 and city.generated_buildings == skyline)
 			assert(not city.contains_solid_at(hit))
 			assert(neon.planes[4].material.get_shader_parameter("destruction_mask") == city.destruction_texture)
 			assert(neon.planes[4].material == neon.cornice.material)
-			assert(game._visuals._sun_source == int(neon.phase == 3))
+			assert(game._visuals._sun._source == int(neon.phase == 3))
 		neon.advance(.1,400,true,true)
 		var time := neon.clock
 		assert(neon.planes[1].position.x > neon.planes[2].position.x)
@@ -62,13 +63,20 @@ func _check_city(scene: Node) -> void:
 			if game.phase == game.Phase.AIMING:
 				break
 		assert(game.phase == game.Phase.AIMING)
-		district.handle(KEY_M)
-		district.handle(KEY_N)
-		assert(district.music.volume_db < -50 and not district.sound)
-		district.handle(KEY_M)
-		district.handle(KEY_N)
+		district.handle(_action("music"))
+		district.handle(_action("sound"))
+		assert(game._audio.get_node("Music").volume_db < -50 and not game._audio.sound_enabled)
+		district.handle(_action("music"))
+		district.handle(_action("sound"))
 		district.check_bell(district.bell-Vector2(20,0),district.bell+Vector2(20,0))
 		assert(district.bell_hit and neon.reaction > 0)
 		game._resolve_gorilla_hit(1)
 		assert(game.player_one.score == 1)
 	scene.free()
+
+
+func _action(action: StringName) -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event

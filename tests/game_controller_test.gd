@@ -189,22 +189,22 @@ func _check_side_impacts(controller: GameController) -> void:
 
 func _check_orientation(controller: GameController) -> void:
 	for index: int in range(2):
-		var sprite: TileMapLayer = controller._visuals._gorilla_sprites[index]
-		if sprite.get_cell_atlas_coords(Vector2i.ZERO).y != index + (2 if controller._is_cga and controller.classic_night else 0):
+		var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[index]
+		if sprite.atlas_coords.y != index + (2 if controller._is_cga and controller.classic_night else 0):
 			_fail_check()
 			return
 
 
 func _check_ega_player_one_idle(controller: GameController, stage: String) -> void:
-	var sprite: TileMapLayer = controller._visuals._gorilla_sprites[0]
-	if controller._is_cga or controller._is_8bit or (sprite.tile_set.get_source(0) as TileSetAtlasSource).texture != GameVisuals.GORILLA_EGA_TEXTURE or sprite.get_cell_atlas_coords(Vector2i.ZERO) != Vector2i.ZERO or not sprite.visible:
+	var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[0]
+	if controller._is_cga or controller._is_8bit or (sprite.tile_set.get_source(0) as TileSetAtlasSource).texture != GameVisuals.GORILLA_EGA_TEXTURE or sprite.atlas_coords != Vector2i.ZERO or not sprite.visible:
 		push_error("EGA Player 1 idle should be right-facing and visible after %s." % stage)
 		_fail_check()
 
 
 func _check_ega_idle_after_missed_shot(controller: GameController) -> void:
 	controller._fire_shot()
-	if controller.phase != GameController.Phase.PROJECTILE or controller._visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO).x != 1:
+	if controller.phase != GameController.Phase.PROJECTILE or controller._visuals._gorilla_sprites[0].atlas_coords.x != 1:
 		_fail_check()
 		return
 	# Resolve an out-of-bounds shot through the normal projectile path.
@@ -299,7 +299,7 @@ func _check_toss_orientation(controller: GameController) -> void:
 			var positions: Array[Vector2] = controller.gorilla_positions.duplicate()
 			var offsets: Array[Vector2] = []
 			for index: int in range(2):
-				var sprite: TileMapLayer = controller._visuals._gorilla_sprites[index]
+				var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[index]
 				var expected_texture: Texture2D = GameVisuals.GORILLA_CGA_TEXTURE if controller._is_cga else GameVisuals.GORILLA_EGA_TEXTURE
 				if not ((sprite.tile_set.get_source(0) as TileSetAtlasSource).texture == expected_texture and sprite.tile_set.tile_size == Vector2i(32, 32)):
 					_fail_check()
@@ -322,7 +322,7 @@ func _check_toss_orientation(controller: GameController) -> void:
 			if controller._visuals._banana.position != origin + hand:
 				_fail_check()
 				return
-			if not (controller._visuals._gorilla_sprites[player].get_cell_atlas_coords(Vector2i.ZERO).x == 1):
+			if not (controller._visuals._gorilla_sprites[player].atlas_coords.x == 1):
 				_fail_check()
 				return
 			_check_orientation(controller)
@@ -334,17 +334,17 @@ func _check_toss_orientation(controller: GameController) -> void:
 				return
 		controller.start_match()
 		_check_orientation(controller)
-		if not (controller._visuals._gorilla_sprites[player].get_cell_atlas_coords(Vector2i.ZERO).x == 0):
+		if not (controller._visuals._gorilla_sprites[player].atlas_coords.x == 0):
 			_fail_check()
 			return
 		controller.active_player_index = player
 		controller._fire_shot()
-		if not (controller._visuals._gorilla_sprites[player].get_cell_atlas_coords(Vector2i.ZERO).x == 1):
+		if not (controller._visuals._gorilla_sprites[player].atlas_coords.x == 1):
 			_fail_check()
 			return
 		_check_orientation(controller)
 		controller._handoff_turn()
-		if not (controller._visuals._gorilla_sprites[player].get_cell_atlas_coords(Vector2i.ZERO).x == 0):
+		if not (controller._visuals._gorilla_sprites[player].atlas_coords.x == 0):
 			_fail_check()
 			return
 		_check_orientation(controller)
@@ -435,7 +435,7 @@ func _check_projectile_sample_order(controller: GameController) -> void:
 	var finish: Vector2 = Vector2(100.5, 100.5)
 	# The first sample is both inside the gorilla and solid: gorilla wins that sample.
 	image.set_pixel(84, 100, Color(1, 0, 0, 1))
-	controller.gorilla_positions[1] = Vector2(84.5, 100.5) + Vector2(16, 16) - controller._visuals._gorilla_rest_bounds[1].get_center()
+	controller.gorilla_positions[1] = Vector2(84.5, 100.5) + Vector2(16, 16) - controller._visuals._gorilla_sprites[1].rest_bounds.get_center()
 	controller._visuals.place_gorillas(controller.gorilla_positions)
 	var collision: GameController.ProjectileCollision = controller._sample_projectile_segment(start, finish)
 	if not (collision.gorilla_index == 1 and collision.building_impact == null):
@@ -448,7 +448,7 @@ func _check_projectile_sample_order(controller: GameController) -> void:
 		_fail_check()
 		return
 	# An earlier building sample stops the segment before a later gorilla sample.
-	controller.gorilla_positions[1] = Vector2(100.5, 100.5) + Vector2(16, 16) - controller._visuals._gorilla_rest_bounds[1].get_center()
+	controller.gorilla_positions[1] = Vector2(100.5, 100.5) + Vector2(16, 16) - controller._visuals._gorilla_sprites[1].rest_bounds.get_center()
 	controller._visuals.place_gorillas(controller.gorilla_positions)
 	if not (controller._gorilla_at_sample(Vector2(84.5, 100.5)) == -1 and controller._gorilla_at_sample(finish) == 1):
 		_fail_check()
@@ -505,7 +505,7 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 		if not (victory_events[step] == Vector2i(winner, step)):
 			_fail_check()
 			return
-		if not (controller._visuals._gorilla_sprites[winner].get_cell_atlas_coords(Vector2i.ZERO).x == 1 + step % 2):
+		if not (controller._visuals._gorilla_sprites[winner].atlas_coords.x == 1 + step % 2):
 			_fail_check()
 			return
 		_check_orientation(controller)
@@ -523,7 +523,7 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 	if not (controller.phase == GameController.Phase.ROUND_PAUSE):
 		_fail_check()
 		return
-	if not (controller._visuals._gorilla_sprites[winner].get_cell_atlas_coords(Vector2i.ZERO).x == 2):
+	if not (controller._visuals._gorilla_sprites[winner].atlas_coords.x == 2):
 		_fail_check()
 		return
 	_check_orientation(controller)
@@ -544,6 +544,12 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 		_check_ega_player_one_idle(controller, "the next round")
 
 
+func _key_press(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
+
 func _tap(controller: GameController, key: InputEventKey) -> void:
 	controller._unhandled_input(key)
 	var release: InputEventKey = InputEventKey.new()
@@ -561,7 +567,7 @@ func _fail_check() -> void:
 
 
 func _check_configurable_settings() -> void:
-	var scene: Node = load("res://scenes/prototype/prototype_EGA.tscn").instantiate()
+	var scene: Node = load("res://scenes/prototype/modes/prototype_EGA.tscn").instantiate()
 	var game: GameController = scene.get_node("GameController")
 	game.aim_min = 20.0
 	game.aim_max = 70.0
@@ -576,10 +582,10 @@ func _check_configurable_settings() -> void:
 	root.add_child(scene)
 	assert(game.player_one.angle_degrees == 30.0 and game.player_two.velocity == 40.0)
 	game.player_one.angle_degrees = 20.0
-	game._adjust_aim(KEY_RIGHT)
+	_tap(game, _key_press(KEY_RIGHT))
 	assert(game.player_one.angle_degrees == 20.0)
 	game.player_one.velocity = 80.0
-	game._adjust_aim(KEY_UP)
+	_tap(game, _key_press(KEY_UP))
 	assert(game.player_one.velocity == 80.0)
 	assert(game._visuals.banana_frame_duration == 0.3)
 	assert(game._visuals.idle_frame_duration == 0.7)
@@ -622,7 +628,7 @@ func _run() -> void:
 
 func _check_ega_setup_and_scenarios() -> void:
 
-	var scene: PackedScene = load("res://scenes/prototype/prototype_EGA.tscn")
+	var scene: PackedScene = load("res://scenes/prototype/modes/prototype_EGA.tscn")
 	var prototype: Node = scene.instantiate()
 	root.add_child(prototype)
 	var viewport_container: SubViewportContainer = prototype.get_node("GameViewportContainer")
@@ -643,7 +649,7 @@ func _check_ega_setup_and_scenarios() -> void:
 	if not (controller._visuals.get_node("BuildingImpact").z_index == 7):
 		_fail_check()
 		return
-	if not (controller._visuals.get_node("Sun").z_index == -1):
+	if not (world.get_node("DayNight").z_index == -1):
 		_fail_check()
 		return
 	if not (controller._visuals.get_node("Player1Gorilla").z_index == 4):
@@ -709,6 +715,9 @@ func _check_ega_setup_and_scenarios() -> void:
 	if _failed:
 		return
 	_check_input_repeat(controller)
+	if _failed:
+		return
+	_check_shot_requests(controller)
 	if _failed:
 		return
 	_check_projectile_behavior(controller, generator)
@@ -838,6 +847,38 @@ func _check_restart_confirmation(controller: GameController, generator: Building
 	if not (controller.gorilla_positions.size() == 2):
 		_fail_check()
 		return
+
+
+func _check_shot_requests(controller: GameController) -> void:
+	for player_index: int in range(2):
+		controller.start_match(123)
+		controller.active_player_index = player_index
+		var state: PlayerState = controller._player(player_index)
+		var angle: float = state.angle_degrees
+		for blocked_phase: GameController.Phase in [GameController.Phase.PROJECTILE, GameController.Phase.IMPACT_PAUSE, GameController.Phase.TURN_PAUSE, GameController.Phase.VICTORY_DANCE, GameController.Phase.ROUND_PAUSE, GameController.Phase.MATCH_OVER]:
+			controller.phase = blocked_phase
+			controller._unhandled_input(_key_press(KEY_LEFT))
+			controller._unhandled_input(_key_press(KEY_SPACE))
+			controller._aim.shot_requested.emit(player_index)
+			if controller.phase != blocked_phase or state.angle_degrees != angle:
+				_fail_check()
+				return
+		controller.phase = GameController.Phase.AIMING
+		controller._aim.shot_requested.emit(1 - player_index)
+		if controller.phase != GameController.Phase.AIMING:
+			_fail_check()
+			return
+		controller.confirmation = GameController.Confirmation.RESTART
+		controller._aim.shot_requested.emit(player_index)
+		if controller.phase != GameController.Phase.AIMING:
+			_fail_check()
+			return
+		controller.confirmation = GameController.Confirmation.NONE
+		controller._unhandled_input(_key_press(KEY_SPACE))
+		if controller.phase != GameController.Phase.PROJECTILE or controller._projectile_owner != player_index:
+			_fail_check()
+			return
+	controller.start_match(123)
 
 
 func _check_input_repeat(controller: GameController) -> void:
@@ -1135,7 +1176,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 
 func _check_cga_scenarios() -> void:
 
-	var cga_prototype: Node = load("res://scenes/prototype/prototype_CGA.tscn").instantiate()
+	var cga_prototype: Node = load("res://scenes/prototype/modes/prototype_CGA.tscn").instantiate()
 	root.add_child(cga_prototype)
 	var cga_container: SubViewportContainer = cga_prototype.get_node("GameViewportContainer")
 	var cga_viewport: SubViewport = cga_prototype.get_node("GameViewportContainer/GameViewport")

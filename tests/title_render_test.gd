@@ -8,8 +8,9 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = Vector2i(1280,720)
 	var output := OS.get_environment("TITLE_CAPTURE_DIR")
-	var menu: Control = preload("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
-	root.add_child(menu)
+	var shell: Node = preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(shell)
+	var menu: Control = shell.get_node("MainMenu")
 	menu.set_process(false)
 	menu._title.set_process(false)
 	var frame := 0
@@ -30,6 +31,6 @@ func _run() -> void:
 			frame += 1
 		menu._process(.01)
 		assert(not menu._intro_panel.visible)
-	menu.free()
+	shell.free()
 	print("Five title cards rendered")
 	quit()

@@ -1,0 +1,56 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/gorilla_actor.gd" id="1_actor"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/bandana.tscn" id="2_bandana"]
+
+[sub_resource type="Animation" id="idle"]
+resource_name = "idle"
+length = 1.0
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:clip_column")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0, 0.5), "transitions": PackedFloat32Array(1, 1), "update": 1, "values": [0, 1]}
+
+[sub_resource type="Animation" id="throw"]
+resource_name = "throw"
+length = 0.1
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:clip_column")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [2]}
+
+[sub_resource type="Animation" id="victory"]
+resource_name = "victory"
+length = 0.6
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:clip_column")
+tracks/0/interp = 1
+tracks/0/keys = {"times": PackedFloat32Array(0, 0.2, 0.4), "transitions": PackedFloat32Array(1, 1, 1), "update": 1, "values": [2, 3, 4]}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {&"idle": SubResource("idle"), &"throw": SubResource("throw"), &"victory": SubResource("victory")}
+
+[node name="Gorilla" type="Sprite2D"]
+z_index = 4
+texture_filter = 1
+centered = false
+region_enabled = true
+script = ExtResource("1_actor")
+
+[node name="Bandana" parent="." instance=ExtResource("2_bandana")]
+visible = false
+
+[node name="ThrowOrigins" type="Node2D" parent="."]
+[node name="IdleA" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="IdleB" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="Throw" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="VictoryB" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="VictoryC" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("library")}

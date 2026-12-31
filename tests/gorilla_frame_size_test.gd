@@ -7,11 +7,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var scene: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
-		for layer: TileMapLayer in visuals._gorilla_sprites:
+		for layer: GameVisuals.GorillaActor in visuals._gorilla_sprites:
 			layer.tile_set = layer.tile_set.duplicate() as TileSet
 			layer.tile_set.tile_size = Vector2i(40, 24)
 		var center: Vector2 = game._gorilla_position_for_building(Rect2i(0, 100, 41, 100), Rect2i(41, 100, 40, 100))

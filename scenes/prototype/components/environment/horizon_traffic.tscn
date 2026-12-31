@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/environment/horizon_traffic.gd" id="script"]
+
+[node name="HorizonTraffic" type="Node2D"]
+script = ExtResource("script")

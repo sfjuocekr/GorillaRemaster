@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for mode: String in ["CGA", "EGA"]:
-		var prototype: Node = load("res://scenes/prototype/prototype_%s.tscn" % mode).instantiate()
+		var prototype: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode).instantiate()
 		root.add_child(prototype)
 		var background: ColorRect = prototype.get_node("Background")
 		var container: SubViewportContainer = prototype.get_node("GameViewportContainer")

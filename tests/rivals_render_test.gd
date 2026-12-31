@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var scene := preload("res://scenes/prototype/prototype_16bit.tscn").instantiate()
+	var scene := preload("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
 	root.size = Vector2i(1280,720)
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
@@ -27,9 +27,12 @@ func _run() -> void:
 		assert(not colors.has(frame.get_pixel(10,12)))
 		colors.append(frame.get_pixel(10,12))
 		assert(district.pennants.size() == 2)
-		assert(district.info.get_global_rect().get_center().x == root.size.x * .5)
+		assert(is_equal_approx(district.hud.info.get_global_rect().get_center().x, root.size.x * .5), "HUD %s root %s window %s" % [district.hud.info.get_global_rect(), root.size, district.hud.info.get_parent().get_global_rect()])
 		sheet.blit_rect(frame,Rect2i(0,0,1280,720),Vector2i(i%2*1280,720 if i>=2 else 0))
-		district.handle(KEY_S)
+		var event := InputEventAction.new()
+		event.action = &"season"
+		event.pressed = true
+		district.handle(event)
 	var out := OS.get_environment("RIVALS_CAPTURE_DIR")
 	if not out.is_empty():
 		assert(sheet.save_png(out.path_join("districts.png")) == OK)
@@ -42,6 +45,13 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	assert(not city.contains_solid_at(pixel))
 	assert(before != viewport.get_texture().get_image().get_pixelv(view_pixel))
+	var mask: ShaderMaterial = district.walls.material
+	for i in 4:
+		district.season = i
+		district.load_district()
+		assert(district.walls.material == mask)
+		assert(not city.contains_solid_at(pixel))
+		assert(city.destruction_image.get_pixelv(pixel).a == 0.0)
 	scene.free()
 	await _wide_sky_coverage()
 	print("Rendered four 16-bit districts and verified crater transparency")
@@ -50,7 +60,7 @@ func _run() -> void:
 
 func _wide_sky_coverage() -> void:
 	for scene_name in ["16bit", "neon", "glassgarden", "ember", "polar"]:
-		var scene := (load("res://scenes/prototype/prototype_%s.tscn" % scene_name) as PackedScene).instantiate()
+		var scene := (load("res://scenes/prototype/modes/prototype_%s.tscn" % scene_name) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
@@ -67,10 +77,10 @@ func _wide_sky_coverage() -> void:
 					await process_frame
 					await RenderingServer.frame_post_draw
 					var frame := viewport.get_texture().get_image()
-					for part: Polygon2D in [game._visuals._wind_line, game._visuals._wind_head.get_child(0)]:
+					for part: Polygon2D in [game._visuals.wind_indicator.shaft, game._visuals.wind_indicator.arrow.get_child(0)]:
 						var center := (part.polygon[0] + part.polygon[2]) * 0.5
 						var pixel := Vector2i(part.get_global_transform_with_canvas() * center)
-						assert(pixel.y >= 680 and pixel.y < frame.get_height())
+						assert(pixel.y >= 680 and pixel.y < frame.get_height(), "%s zoom %s motion %s edge %s wind pixel %s frame %s" % [scene_name, zoom, moving, edge, pixel, frame.get_size()])
 						var color := frame.get_pixelv(pixel)
 						assert(color.r > 0.9 and color.g > 0.9 and color.b < 0.5, "%s zoom %s motion %s edge %s wind pixel %s: %s" % [scene_name, zoom, moving, edge, pixel, color])
 					var y := roundi((20.0 - game._camera.position.y) * zoom + 360.0)

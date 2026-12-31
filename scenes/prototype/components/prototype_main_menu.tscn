@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bjom8jj3aodlo"]
 
 [ext_resource type="Script" uid="uid://c440j0u77pw66" path="res://scripts/ui/prototype_main_menu.gd" id="1_ja5go"]
-[ext_resource type="Script" uid="uid://d3tveh1f8dmbx" path="res://scripts/rivals/city_title.gd" id="2_r65on"]
-[ext_resource type="Script" uid="uid://0pf71s1sa3k6" path="res://scripts/game/bandana.gd" id="3_l7ete"]
-[ext_resource type="PackedScene" uid="uid://bstf3ymi7ghat" path="res://scenes/prototype/modes/ega_night_filter.tscn" id="4_yqsc4"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/introduction.tscn" id="intro_scene"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/confirmation_panel.tscn" id="5_confirm"]
 
 [sub_resource type="SystemFont" id="SystemFont_17epl"]
 font_names = PackedStringArray("DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace")
@@ -102,6 +102,8 @@ popup/item_5/id = 5
 custom_minimum_size = Vector2(26, 22)
 layout_mode = 2
 mouse_filter = 2
+color = Color(0.4117647, 0.4117647, 0.4117647, 1)
+tooltip_text = "OFF"
 
 [node name="PlayerTwoLabel" type="Label" parent="Scroll/Center/Form" unique_id=786215714]
 layout_mode = 2
@@ -147,6 +149,8 @@ popup/item_5/id = 5
 custom_minimum_size = Vector2(26, 22)
 layout_mode = 2
 mouse_filter = 2
+color = Color(0.4117647, 0.4117647, 0.4117647, 1)
+tooltip_text = "OFF"
 
 [node name="AccentHelp" type="Label" parent="Scroll/Center/Form" unique_id=78941377]
 layout_mode = 2
@@ -268,89 +272,21 @@ anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="ConfirmationPanel" type="ColorRect" parent="ModalBackdrop" unique_id=174932585]
+[node name="ConfirmationPanel" parent="ModalBackdrop" instance=ExtResource("5_confirm")]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0, 0, 0, 1)
 
-[node name="ConfirmationLabel" type="Label" parent="ModalBackdrop/ConfirmationPanel" unique_id=101038858]
+[node name="ConfirmationText" parent="ModalBackdrop/ConfirmationPanel" index="0"]
+text = "Exit Game?\nY / N"
+
+[node name="IntroPanel" parent="." instance=ExtResource("intro_scene")]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-text = "Exit Game?
-Y / N"
-horizontal_alignment = 1
-vertical_alignment = 1
 
-[node name="IntroPanel" type="ColorRect" parent="." unique_id=1430665321]
-visible = false
-layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0, 0, 0, 1)
-
-[node name="CityTitle" type="Control" parent="IntroPanel" unique_id=460410522]
-anchors_preset = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("2_r65on")
-
-[node name="IntroContent" type="VBoxContainer" parent="IntroPanel" unique_id=2042388969]
-layout_mode = 0
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -350.0
-offset_top = -150.0
-offset_right = 350.0
-offset_bottom = 150.0
-
-[node name="IntroHeading" type="Label" parent="IntroPanel/IntroContent" unique_id=1809774747]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Stage" type="Control" parent="IntroPanel/IntroContent" unique_id=1372712640]
-custom_minimum_size = Vector2(700, 180)
-layout_mode = 2
-
-[node name="Player1Sprite" type="Sprite2D" parent="IntroPanel/IntroContent/Stage" unique_id=693113824]
-texture_filter = 1
-position = Vector2(270, 90)
-scale = Vector2(4, 4)
-hframes = 3
-
-[node name="Wrap" type="Node2D" parent="IntroPanel/IntroContent/Stage/Player1Sprite" unique_id=545576496]
-position = Vector2(-16, -16)
-
-[node name="Bandana" type="Node2D" parent="IntroPanel/IntroContent/Stage/Player1Sprite/Wrap" unique_id=173267272]
-script = ExtResource("3_l7ete")
-
-[node name="Player2Sprite" type="Sprite2D" parent="IntroPanel/IntroContent/Stage" unique_id=1931879530]
-texture_filter = 1
-position = Vector2(430, 90)
-scale = Vector2(4, 4)
-hframes = 3
-
-[node name="Wrap" type="Node2D" parent="IntroPanel/IntroContent/Stage/Player2Sprite" unique_id=917442482]
-position = Vector2(-16, -16)
-
-[node name="Bandana" type="Node2D" parent="IntroPanel/IntroContent/Stage/Player2Sprite/Wrap" unique_id=173492794]
-position = Vector2(32, 0)
-scale = Vector2(-1, 1)
-script = ExtResource("3_l7ete")
-
-[node name="BandanaHint" type="Label" parent="IntroPanel/IntroContent" unique_id=480403031]
-layout_mode = 2
-text = "BANDANAS    [1] PLAYER 1    [2] PLAYER 2"
-horizontal_alignment = 1
-
-[node name="EgaNightFilter" parent="IntroPanel" unique_id=543118647 instance=ExtResource("4_yqsc4")]
-layout_mode = 0
-anchors_preset = 0
-anchor_right = 0.0
-anchor_bottom = 0.0
-grow_horizontal = 1
-grow_vertical = 1
+[connection signal="item_selected" from="Scroll/Center/Form/PlayerOneAccentRow/Player1Accent" to="." method="_on_accent_selected" binds= [0]]
+[connection signal="item_selected" from="Scroll/Center/Form/PlayerTwoAccentRow/Player2Accent" to="." method="_on_accent_selected" binds= [1]]
+[connection signal="item_selected" from="Scroll/Center/Form/Level" to="." method="_on_level_selected"]
+[connection signal="pressed" from="Scroll/Center/Form/ViewIntro" to="." method="_on_view_intro_pressed"]
+[connection signal="pressed" from="Scroll/Center/Form/Play" to="." method="_on_play_pressed"]

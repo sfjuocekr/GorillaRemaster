@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/game/wind_indicator.gd" id="1_script"]
+
+[node name="WindIndicator" type="Node2D"]
+visible = false
+script = ExtResource("1_script")
+
+[node name="Shaft" type="Polygon2D" parent="."]
+
+[node name="Arrow" type="Node2D" parent="."]
+
+[node name="Pixel1" type="Polygon2D" parent="Arrow"]
+
+[node name="Pixel2" type="Polygon2D" parent="Arrow"]
+
+[node name="Pixel3" type="Polygon2D" parent="Arrow"]
+
+[node name="Pixel4" type="Polygon2D" parent="Arrow"]

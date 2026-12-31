@@ -4,42 +4,14 @@ const Bandana := preload("res://scripts/game/bandana.gd")
 
 const LivingCity := preload("res://scripts/rivals/living_city.gd")
 var _intro_kind := -1
-const THEMES := [preload("res://assets/biomes/rivals.ogg"), preload("res://assets/biomes/neon.ogg"),
-	LivingCity.INTRO[0], LivingCity.INTRO[1], LivingCity.INTRO[2]]
 const Defaults = preload("res://scripts/game/config/game_defaults.gd")
 
 enum Intro { CGA, EGA, NES, RIVALS, NEON_RAIN, GLASSGARDEN, EMBER, POLAR }
 
-class LevelData:
-	var label: String
-	var scene: PackedScene
-	var intro: Intro
-	var night: bool
-
-	func _init(level_label: String, level_scene: PackedScene, level_intro: Intro, is_night := false) -> void:
-		label = level_label
-		scene = level_scene
-		intro = level_intro
-		night = is_night
-
-
-var _levels: Array[LevelData] = [
-	LevelData.new("CGA · Day", preload("res://scenes/prototype/modes/prototype_CGA_RGB.tscn"), Intro.CGA),
-	LevelData.new("CGA · Night", preload("res://scenes/prototype/modes/prototype_CGA.tscn"), Intro.CGA, true),
-	LevelData.new("EGA · Day", preload("res://scenes/prototype/modes/prototype_EGA.tscn"), Intro.EGA),
-	LevelData.new("EGA · Night", preload("res://scenes/prototype/modes/prototype_EGA_Night.tscn"), Intro.EGA, true),
-	LevelData.new("8-bit", preload("res://scenes/prototype/modes/prototype_8bit.tscn"), Intro.NES),
-	LevelData.new("16-bit · Rooftop Rivals", preload("res://scenes/prototype/modes/prototype_16bit.tscn"), Intro.RIVALS),
-	LevelData.new("16-bit · Neon Rain", preload("res://scenes/prototype/modes/prototype_neon.tscn"), Intro.NEON_RAIN),
-	LevelData.new("16-bit · Glassgarden", preload("res://scenes/prototype/modes/prototype_glassgarden.tscn"), Intro.GLASSGARDEN),
-	LevelData.new("16-bit · Ember Steps", preload("res://scenes/prototype/modes/prototype_ember.tscn"), Intro.EMBER),
-	LevelData.new("16-bit · Polar Harbor", preload("res://scenes/prototype/modes/prototype_polar.tscn"), Intro.POLAR),
-]
+@export var mode_catalog: GameModeCatalog = preload("res://resources/game_modes/catalog.tres")
+var _levels: Array[GameMode] = []
 
 const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
-const INTRO_INITIAL_REST: float = 1.0
-const INTRO_MELODY_REST: float = 0.3
-const INTRO_DANCE_REST: float = 0.1
 
 @onready var _audio: AudioController = $"../AudioController"
 @onready var _city_intro: AudioStreamPlayer = $"../AudioController/Music"
@@ -68,11 +40,26 @@ var _confirming_exit: bool = false
 var _launching: bool = false
 
 
-func _ready() -> void:
+func _refresh_accents() -> void:
 	for index in range(2):
 		_intro_bandanas[index].setup(index)
-		accent_selectors[index].item_selected.connect(_on_accent_selected.bind(index))
 		_sync_accent(index)
+
+
+func _ready() -> void:
+	var catalog_error: String = mode_catalog.validation_error() if mode_catalog != null else "Missing mode catalog."
+	if not catalog_error.is_empty():
+		push_error(catalog_error)
+		play.disabled = true
+		view_intro.disabled = true
+		set_process_unhandled_key_input(false)
+		return
+	_levels = mode_catalog.modes
+	level.clear()
+	for game_mode: GameMode in _levels:
+		level.add_item(game_mode.label)
+	_intro_panel.pose_changed.connect(_on_intro_pose_changed)
+	_refresh_accents()
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	seed_field.text = str(rng.randi_range(0, 2147483646))
@@ -81,20 +68,12 @@ func _ready() -> void:
 		field.custom_minimum_size.x = ceilf(field.get_theme_font("font").get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x + margins + 8.0)
 	for spacer: Control in [$Scroll/Center/Form/PlaySpacerAbove, $Scroll/Center/Form/PlaySpacerBelow]:
 		spacer.custom_minimum_size.y = get_theme_default_font().get_height(get_theme_default_font_size())
-	level.item_selected.connect(_on_level_selected)
-	view_intro.pressed.connect(_on_view_intro_pressed)
-	play.pressed.connect(_on_play_pressed)
 	_audio.play_cue(689)
 
 
 func _on_level_selected(index: int) -> void:
 	var previous := _audio.cue_set
-	if _levels[index].intro >= Intro.RIVALS:
-		_audio.select_cues(preload("res://resources/audio/16bit_menu_cues.tres"))
-	elif _levels[index].intro == Intro.NES:
-		_audio.select_cues(preload("res://resources/audio/8bit_menu_cues.tres"))
-	else:
-		_audio.select_cues(preload("res://resources/audio/classic_menu_cues.tres"))
+	_audio.select_cues(_levels[index].menu_cues)
 	if previous != _audio.cue_set:
 		_audio.play_cue(689)
 
@@ -107,7 +86,7 @@ func _on_accent_selected(style: int, index: int) -> void:
 func _sync_accent(index: int) -> void:
 	var style: int = _intro_bandanas[index].style
 	accent_selectors[index].select(style)
-	_accent_swatches[index].color = Bandana.COLORS[style] if style != 0 else Color.DIM_GRAY
+	_accent_swatches[index].color = _intro_bandanas[index].palette.colors[style] if style != 0 else Color.DIM_GRAY
 	_accent_swatches[index].tooltip_text = Bandana.NAMES[style]
 
 
@@ -130,7 +109,7 @@ func _on_view_intro_pressed() -> void:
 		heading.remove_theme_font_override("font")
 	if mode >= Intro.RIVALS:
 		_intro_panel.color = Color("241e43")
-		heading.text = heading.text.replace("Q B A S I C   G O R I L L A S", "N E O N   R A I N" if _levels[level.selected].label == "16-bit · Neon Rain" else "R O O F T O P   R I V A L S")
+		heading.text = heading.text.replace("Q B A S I C   G O R I L L A S", "N E O N   R A I N" if mode == Intro.NEON_RAIN else "R O O F T O P   R I V A L S")
 		texture = preload("res://assets/16bit/rivals.png")
 	for index: int in range(_intro_sprites.size()):
 		var sprite: Sprite2D = _intro_sprites[index]
@@ -148,11 +127,11 @@ func _on_view_intro_pressed() -> void:
 	if _intro_kind >= 2:
 		heading.text = heading.text.replace("R O O F T O P   R I V A L S",LivingCity.TITLES[_intro_kind-2].to_upper())
 	if _intro_kind >= 0:
-		_city_intro.stream = THEMES[_intro_kind]
+		_city_intro.stream = _levels[level.selected].intro_theme
 		_city_intro.play()
 	_intro_panel.show()
 	_intro_step = 0
-	_intro_remaining = _city_intro.stream.get_length() / (INTRO_LINES.size() + 1) if _intro_kind >= 0 else INTRO_INITIAL_REST
+	_intro_remaining = _city_intro.stream.get_length() / (INTRO_LINES.size() + 1) if _intro_kind >= 0 else _intro_panel.initial_rest
 
 
 func _process(delta: float) -> void:
@@ -161,21 +140,30 @@ func _process(delta: float) -> void:
 	_intro_remaining -= delta
 	while _intro_step >= 0 and _intro_remaining <= 0.0:
 		if _intro_step == INTRO_LINES.size():
-			_city_intro.stop()
-			_intro_step = -1
-			_intro_panel.hide()
-			view_intro.grab_focus()
+			_finish_intro()
 			return
 		var line: int = INTRO_LINES[_intro_step]
-		_set_intro_frame(_intro_sprites[0], 1 + _intro_step % 2)
-		_set_intro_frame(_intro_sprites[1], 2 - _intro_step % 2)
+		_intro_panel.show_pose(_intro_step)
 		if _intro_kind >= 0:
 			_intro_remaining += _city_intro.stream.get_length() / (INTRO_LINES.size() + 1)
 		else:
 			_audio.play_cue(line)
 			var cue: AudioCue = _audio._entries[line].cue
-			_intro_remaining += cue.stream.get_length() + (INTRO_MELODY_REST if _intro_step < 4 else INTRO_DANCE_REST)
+			_intro_remaining += cue.stream.get_length() + (_intro_panel.melody_rest if _intro_step < 4 else _intro_panel.dance_rest)
 		_intro_step += 1
+
+
+func _finish_intro() -> void:
+	_city_intro.stop()
+	_audio.stop_all()
+	_intro_step = -1
+	_intro_panel.hide()
+	view_intro.grab_focus()
+
+
+func _on_intro_pose_changed(index: int) -> void:
+	_set_intro_frame(_intro_sprites[0], 1 + index)
+	_set_intro_frame(_intro_sprites[1], 2 - index)
 
 
 func _set_intro_frame(sprite: Sprite2D, frame: int) -> void:
@@ -192,10 +180,10 @@ func _input(event: InputEvent) -> void:
 	if not _confirming_exit or not event is InputEventKey or not event.pressed:
 		return
 	if not event.echo:
-		if event.keycode == KEY_N:
+		if event.is_action_pressed("confirm_no"):
 			_confirming_exit = false
 			_modal_backdrop.hide()
-		elif event.keycode == KEY_Y:
+		elif event.is_action_pressed("confirm_yes"):
 			get_tree().quit()
 	get_viewport().set_input_as_handled()
 
@@ -204,24 +192,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if _confirming_exit or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _intro_step >= 0:
-		if _bandana_hint.visible and event.keycode in [KEY_1, KEY_2]:
-			var index := int(event.keycode == KEY_2)
+		if event.is_action_pressed("ui_cancel"):
+			_finish_intro()
+			get_viewport().set_input_as_handled()
+			return
+		if _bandana_hint.visible and (event.is_action_pressed("appearance_player_one") or event.is_action_pressed("appearance_player_two")):
+			var index := int(event.is_action_pressed("appearance_player_two"))
 			_intro_bandanas[index].cycle()
 			_sync_accent(index)
 			get_viewport().set_input_as_handled()
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if event.keycode == KEY_E:
+	if event.is_action_pressed("menu_exit"):
 		_confirming_exit = true
 		_modal_backdrop.show()
 		get_viewport().set_input_as_handled()
 		return
-	if event.keycode == KEY_V:
+	if event.is_action_pressed("menu_intro"):
 		_on_view_intro_pressed()
 		get_viewport().set_input_as_handled()
 		return
-	if event.keycode == KEY_P:
+	if event.is_action_pressed("menu_play"):
 		_on_play_pressed()
 		get_viewport().set_input_as_handled()
 
@@ -254,13 +246,15 @@ func _on_play_pressed() -> void:
 	if not _has_only_ascii_digits(seed_text):
 		_show_error("Enter a seed from 0 to 2147483646.", seed_field)
 		return
-	(get_node("/root/StateController") as Node).configure_match(
+	var state: Node = $"../StateController"
+	state.configure_match(
 		seed_text.to_int(),
 		points_text.to_int(),
 		gravity_text.to_float(),
 		[player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
 	)
-	var game := _levels[level.selected].scene.instantiate()
+	var selected_mode: GameMode = _levels[level.selected]
+	var game: Node = selected_mode.scene.instantiate()
 	_launching = true
 	call_deferred("_switch_scene", game)
 
@@ -280,7 +274,26 @@ func _show_error(message: String, field: Control) -> void:
 
 
 func _switch_scene(game: Node) -> void:
-	var tree := get_tree()
-	tree.root.add_child(game)
-	tree.current_scene = game
-	queue_free()
+	var controller := game.get_node("GameController")
+	controller.state_controller = $"../StateController"
+	controller.shared_audio = _audio
+	controller.get_node("AudioController").free()
+	_audio.cue_bus = &"SFX"
+	controller.exit_requested.connect(_restore_menu.bind(game), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	get_parent().add_child(game)
+
+
+func _restore_menu(game: Node) -> void:
+	_refresh_accents()
+	_audio.get_node("Music").stop()
+	_audio.clear_district()
+	_audio.get_node("Music").volume_db = -10.0
+	_audio.cue_bus = &"UI"
+	_audio.select_cues(_levels[level.selected].menu_cues)
+	game.queue_free()
+	_launching = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+	player_one.grab_focus()

@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var scene: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
@@ -22,15 +22,16 @@ func _run() -> void:
 			visuals.place_gorillas(positions)
 			for player: int in range(2):
 				visuals.start_projectile(player)
-				var layer: TileMapLayer = visuals._gorilla_sprites[player]
+				var layer: GameVisuals.GorillaActor = visuals._gorilla_sprites[player]
 				var expected_origin: Vector2 = (positions[player] - Vector2(16, 16)).round()
 				var expected_hand: Vector2 = hand if player == 0 else Vector2(32 - hand.x, hand.y)
 				assert(layer.position == expected_origin, mode)
 				assert(visuals._banana.position == expected_origin + expected_hand, mode)
 				var atlas: TileSetAtlasSource = layer.tile_set.get_source(0) as TileSetAtlasSource
-				var coords: Vector2i = layer.get_cell_atlas_coords(Vector2i.ZERO)
+				var coords: Vector2i = layer.atlas_coords
 				assert(coords == Vector2i(2 if mode == "8bit" else 1, player + (2 if mode == "CGA" else 0)), mode)
 				var region: Rect2i = atlas.get_tile_texture_region(coords)
+				assert(layer.region_rect == Rect2(region) and layer.texture == atlas.texture, mode)
 				var pixel: Vector2i = region.position + Vector2i(floori(expected_hand.x), floori(expected_hand.y))
 				assert(atlas.texture.get_image().get_pixelv(pixel).is_equal_approx(hand_color), mode)
 		scene.free()

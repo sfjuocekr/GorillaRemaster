@@ -7,14 +7,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for mode: String in ["CGA", "CGA_RGB", "EGA", "EGA_Night", "8bit"]:
-		var scene: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
 		var sun: TileMapLayer = visuals._sun
 		assert(sun.z_index == -1)
-		if mode != "8bit":
-			assert(sun.has_node("SunRays") == (mode in ["CGA_RGB", "EGA"]))
+		assert(sun.has_node("SunRays"))
+		assert((sun.get_node("SunRays") as TileMapLayer).visible == (mode in ["CGA_RGB", "EGA"]))
 		for night: bool in ([false, true] if mode == "8bit" else [false]):
 			visuals.set_sun_night(night)
 			for reacting: bool in [false, true]:

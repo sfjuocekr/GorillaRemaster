@@ -12,13 +12,16 @@ func _run() -> void:
 	var output := OS.get_environment("CITY_CAPTURE_DIR")
 	var sheet := Image.create(1280,1080,false,Image.FORMAT_RGBA8)
 	for i in 3:
-		var scene: Node = load("res://scenes/prototype/prototype_%s.tscn" % City.SLUGS[i]).instantiate()
+		var scene: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % City.SLUGS[i]).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 		game.start_match(18)
 		var district := game.district
 		var city := district.living
+		var mask: ShaderMaterial = city.cornice.material
+		var crater: Vector2i = game.building_generator.generated_buildings[0].position + Vector2i(8, 8)
+		game.building_generator.clear_radius(Vector2(crater), 4.0)
 		await process_frame
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -28,6 +31,9 @@ func _run() -> void:
 		for phase in 4:
 			district.season = phase
 			district.load_district()
+			assert(district.walls.city == null)
+			assert(city.cornice.material == mask and city.signs.material == mask and city.planes[4].material == mask)
+			assert(game.building_generator.destruction_image.get_pixelv(crater).a == 0.0)
 			for side in [0,1280]:
 				# Keep the sky sample in the sky with the bottom-biased camera.
 				game._set_camera_target(side, 0)

@@ -1,7 +1,7 @@
 extends SceneTree
 
-const SCENE := preload("res://scenes/prototype/prototype_16bit.tscn")
-const BASE := preload("res://scenes/prototype/prototype_8bit.tscn")
+const SCENE := preload("res://scenes/prototype/modes/prototype_16bit.tscn")
+const BASE := preload("res://scenes/prototype/modes/prototype_8bit.tscn")
 
 
 func _initialize() -> void:
@@ -25,7 +25,7 @@ func finish_round(game: GameController, loser: int, owner: int) -> void:
 
 func _run() -> void:
 	for path in ["prototype_CGA", "prototype_CGA_RGB", "prototype_EGA", "prototype_EGA_Night", "prototype_8bit"]:
-		var level: Node = load("res://scenes/prototype/%s.tscn" % path).instantiate()
+		var level: Node = load("res://scenes/prototype/modes/%s.tscn" % path).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		controller.round_count = 2
@@ -48,12 +48,26 @@ func _run() -> void:
 		assert(controller.active_player_index == 1 and controller.match_seed != 18 and controller.replay_available, path)
 		level.free()
 	for path in ["prototype_16bit", "prototype_neon", "prototype_glassgarden", "prototype_ember", "prototype_polar"]:
-		var level: Node = load("res://scenes/prototype/%s.tscn" % path).instantiate()
+		var level: Node = load("res://scenes/prototype/modes/%s.tscn" % path).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		assert(controller.sixteen_bit and controller.district != null, path)
 		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.camera_zoom), path)
 		controller.start_match(0)
+		var hud = controller.district.hud
+		assert(hud.info.get_parent() == controller.get_node("InterfaceController/WindowHUD"), path)
+		assert(hud.margins.z_index == 100, path)
+		for zoom in [1.0, 2.0]:
+			controller.camera_zoom = zoom
+			for edge in [0.0, 1280.0]:
+				controller._set_camera_target(edge)
+				controller.district.update_camera_view()
+				assert(hud.camera_center.is_equal_approx(controller._camera.position + controller._camera.offset), path)
+				assert(hud.half_view.is_equal_approx(controller._camera_half_view()), path)
+				press(controller, KEY_H)
+				assert(hud.help.visible, path)
+				press(controller, KEY_H)
+				assert(not hud.help.visible, path)
 		controller.camera_zoom = 2.0
 		assert(controller._camera.limit_top == 0)
 		controller.camera_follow_y = true
@@ -64,6 +78,7 @@ func _run() -> void:
 			controller._advance_projectile(1.0 / 60.0)
 			assert(controller._camera.position.y >= controller._camera_half_view().y, path)
 		assert(controller.phase == GameController.Phase.PROJECTILE, path)
+		assert(not hud.help.visible and hud.last[0] != "", path)
 		assert(controller._camera.position.y < 480.0 - controller._camera_half_view().y, path)
 		controller.round_count = 2
 		controller.start_match(18)
@@ -73,12 +88,13 @@ func _run() -> void:
 		finish_round(controller, 0, 1)
 		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
 		assert(controller.match_loser() == 0, path)
-		assert(controller.district.info.text.contains("[T]") and controller.district.info.text.contains("[R]"), path)
+		assert(controller.district.hud.info.text.contains("[T]") and controller.district.hud.info.text.contains("[R]"), path)
 		press(controller, KEY_T)
 		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == first_roofs, path)
+		assert(hud.last == ["", ""], path)
 		finish_round(controller, 1, 0)
 		finish_round(controller, 0, 1)
-		assert(not controller.district.info.text.contains("[T]") and controller.district.info.text.contains("[R]"), path)
+		assert(not controller.district.hud.info.text.contains("[T]") and controller.district.hud.info.text.contains("[R]"), path)
 		press(controller, KEY_T)
 		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
 		level.free()
@@ -140,7 +156,7 @@ func _run() -> void:
 		assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(game._camera_target.y)))
 		if zoom < 1.5:
 			assert(is_equal_approx(game._camera.position.y, 240.0))
-		assert(is_equal_approx(game._visuals._wind_line.polygon[0].y, game._camera.position.y + half.y - 8.0))
+		assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, game._camera.position.y + half.y - 8.0))
 	game.camera_zoom = 2.0
 	game._set_camera_target(600, 400)
 	assert(is_equal_approx(game._camera.position.y, 480.0 - game._camera_half_view().y))
@@ -215,13 +231,33 @@ func _run() -> void:
 	assert(is_equal_approx(game._camera.position.y, 240.0))
 	game.camera_zoom = 2.0
 	assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(18)))
-	game.impact_shake_y_enabled = true
+	game._camera.impact_shake_y_enabled = true
 	game._impact_elapsed = 1.0 / 48.0
 	game._apply_impact_camera_shake()
 	var visible_bottom: float = game._camera.position.y + game._camera.offset.y + game._camera_half_view().y
-	assert(is_equal_approx(game._visuals._wind_line.polygon[0].y, visible_bottom - 8.0))
+	assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, visible_bottom - 8.0))
+	assert(game._camera.offset == Vector2(2, 2))
+	district.motion = false
+	game._apply_impact_camera_shake()
+	assert(game._camera.offset == Vector2.ZERO)
+	assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, game._camera.position.y + game._camera_half_view().y - 8.0))
+	district.motion = true
 	game._advance_impact_pause(game.impact_hold + 0.1)
-	game.impact_shake_y_enabled = false
+	game._camera.impact_shake_y_enabled = false
+	# Camera presets are editable, including immediate transitions at zero blend.
+	game._camera.subject_headroom = 40.0
+	game.gorilla_positions[game.active_player_index].y = 120.0
+	game._focus_active_player()
+	assert(is_equal_approx(game._camera.position.y - game._camera_half_view().y, 80.0))
+	game._camera.subject_headroom = 32.0
+	game._camera.blend_radius = 0.0
+	game._camera.vertical_blend_duration = 0.0
+	game._camera.begin_flight()
+	game._camera.follow(Vector2(650, 50), 1.0, 0.1, true, true)
+	assert(is_equal_approx(game._camera.position.x, game._camera.center_x(650)))
+	assert(is_equal_approx(game._camera.position.y, game._camera.center_y(50)))
+	game._camera.blend_radius = 12.0
+	game._camera.vertical_blend_duration = 0.1
 	game.camera_follow_x = true
 	game.camera_follow_y = true
 	original.free()
@@ -233,18 +269,18 @@ func _run() -> void:
 	for i in 4:
 		assert(district.season == i)
 		assert(district.layers[0].texture.resource_path.ends_with("sky%d.png" % i))
-		assert(game._visuals._sun_source == int(i == 3))
+		assert(game._visuals._sun.get_cell_source_id(Vector2i.ZERO) == int(i == 3))
 		assert(not city.contains_solid_at(point))
-		assert(district.music.playing)
+		assert(game._audio.get_node("Music").playing)
 		press(game,KEY_S)
 	assert(city.generated_buildings == roofs)
 	press(game,KEY_H)
-	assert(district.help.visible)
+	assert(district.hud.help.visible)
 	press(game,KEY_M)
 	press(game,KEY_N)
 	press(game,KEY_F)
 	press(game,KEY_P)
-	assert(not district.sound and not district.particles and not district.motion and district.music.volume_db < -50)
+	assert(not game._audio.sound_enabled and not district.particles and not district.motion and game._audio.get_node("Music").volume_db < -50)
 	game._set_camera_target(800)
 	district._process(.01)
 	assert(district.layers[3].position.x == roundf(game._camera.position.x - game._camera_half_view().x))
@@ -253,7 +289,7 @@ func _run() -> void:
 	var left := roundf(game._camera.position.x - game._camera_half_view().x)
 	assert(district.layers[3].position.x == left - roundf(left * 0.6))
 	press(game,KEY_SPACE)
-	assert(not district.help.visible and district.last[0].contains("45"))
+	assert(not district.hud.help.visible and district.hud.last[0].contains("45"))
 	press(game,KEY_S)
 	assert(district.season == 0)
 	game._visuals._banana.position = district.bell - Vector2(24,0)
@@ -289,7 +325,7 @@ func _run() -> void:
 	sequence.append(city.generated_buildings.duplicate(true))
 	finish_round(game, 0, 1)
 	assert(game.phase == game.Phase.MATCH_OVER and game.last_round_loser == 0)
-	assert(district.info.text.contains("[T]") and district.info.text.contains("[R]"))
+	assert(district.hud.info.text.contains("[T]") and district.hud.info.text.contains("[R]"))
 	press(game, KEY_T)
 	assert(game.active_player_index == 1 and game.match_seed == 123456)
 	assert(city.generated_buildings == sequence[0] and not game.replay_available)
@@ -300,7 +336,7 @@ func _run() -> void:
 	finish_round(game, 1, 0)
 	assert(game.phase == game.Phase.MATCH_OVER)
 	assert(game.last_round_loser == 1 and game.match_loser() == 0)
-	assert(not district.info.text.contains("[T]") and district.info.text.contains("[R]"))
+	assert(not district.hud.info.text.contains("[T]") and district.hud.info.text.contains("[R]"))
 	press(game, KEY_T)
 	assert(game.phase == game.Phase.MATCH_OVER and game.match_seed == 123456)
 	press(game, KEY_R)

@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var scene := preload("res://scenes/prototype/prototype_neon.tscn").instantiate()
+	var scene := preload("res://scenes/prototype/modes/prototype_neon.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator
@@ -25,12 +25,12 @@ func _run() -> void:
 		var hit := Vector2(city.generated_buildings[2].get_center())
 		city.clear_radius(hit,10.5)
 		for index in 4:
-			district.handle(KEY_S)
+			district.handle(_action("season"))
 			assert(neon.phase == index and city.generated_buildings == skyline)
 			assert(not city.contains_solid_at(hit))
 			assert(neon.planes[4].material.get_shader_parameter("destruction_mask") == city.destruction_texture)
 			assert(neon.signs.material == neon.cornice.material)
-			assert(game._visuals._sun_source == int(index == 3))
+			assert(game._visuals._sun._source == int(index == 3))
 		neon.advance(.1,400,true,true)
 		var time := neon.clock
 		assert(neon.planes[1].position.x > neon.planes[2].position.x)
@@ -47,3 +47,10 @@ func _run() -> void:
 	scene.free()
 	print("Neon Rain geometry, phase switches, damage, parallax, controls and shots passed")
 	quit()
+
+
+func _action(action: StringName) -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event

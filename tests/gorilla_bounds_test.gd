@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var scene: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
@@ -24,9 +24,9 @@ func _run() -> void:
 		visuals.place_gorillas(positions)
 		for player: int in range(2):
 			visuals._set_gorilla_frame(player, 0)
-			var layer: TileMapLayer = visuals._gorilla_sprites[player]
+			var layer: GameVisuals.GorillaActor = visuals._gorilla_sprites[player]
 			var source: TileSetAtlasSource = layer.tile_set.get_source(0) as TileSetAtlasSource
-			var region: Rect2i = source.get_tile_texture_region(layer.get_cell_atlas_coords(Vector2i.ZERO))
+			var region: Rect2i = source.get_tile_texture_region(layer.atlas_coords)
 			var image: Image = source.texture.get_image()
 			var bounds: Rect2 = visuals.gorilla_collision_bounds(player)
 			if mode == "EGA":
@@ -83,7 +83,8 @@ func _run() -> void:
 			var before: Image = game.building_generator.destruction_image.duplicate()
 			game._resolve_gorilla_hit(player)
 			assert(visuals._hit_burst.position == center, mode)
-			assert(game._impact_camera_x == game._camera_center_for(center.x), mode)
+			assert(game._impact_camera_x == center.x, mode)
+			assert(game._camera.position.x == game._camera_center_for(center.x), mode)
 			assert(game._player(1 - player).score == 1, mode)
 			var changed: int = 0
 			var after: Image = game.building_generator.destruction_image

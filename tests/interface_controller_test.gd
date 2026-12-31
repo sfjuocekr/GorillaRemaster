@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = Vector2i(1920, 1080)
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var scene: PackedScene = load("res://scenes/prototype/prototype_%s.tscn" % mode)
+		var scene: PackedScene = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode)
 		var prototype: Node = scene.instantiate()
 		root.add_child(prototype)
 		var controller: GameController = prototype.get_node("GameController")
@@ -41,6 +41,24 @@ func _run() -> void:
 
 		prototype.free()
 		root.size = Vector2i(1920, 1080)
+	# Exercise the fourth theme without imposing classic wind geometry on 16-bit.
+	var modern: Node = load("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
+	root.add_child(modern)
+	await process_frame
+	var modern_controller: GameController = modern.get_node("GameController")
+	var modern_ui: InterfaceController = modern_controller.get_node("InterfaceController")
+	assert(modern_ui.get_node("WindowHUD").theme.resource_path.is_empty()) # Per-instance copy.
+	assert(modern_ui._round_label.get_theme_font_size("font_size") == 21)
+	assert(modern_ui._confirmation_panel.scene_file_path.ends_with("confirmation_panel.tscn"))
+	var confirm := InputEventKey.new()
+	confirm.pressed = true
+	confirm.keycode = KEY_R
+	modern_controller._unhandled_input(confirm)
+	assert(modern_ui._confirmation_panel.visible)
+	confirm.keycode = KEY_N
+	modern_controller._unhandled_input(confirm)
+	assert(not modern_ui._confirmation_panel.visible)
+	modern.free()
 	print("Interface controller checks passed")
 	quit()
 
@@ -222,9 +240,8 @@ func _assert_centered(control: Control, screen: Vector2, check_y: bool) -> void:
 func _check_wind_geometry(mode: String, prototype: Node, controller: GameController) -> bool:
 	for wind_value: int in [-15, -5, -1, 0, 1, 5, 15]:
 		controller.wind = wind_value
-		controller._visuals._update_wind_visual(controller.wind, -1.0, controller._building_bottom())
-		assert(controller._visuals._wind_line.visible == (wind_value != 0))
-		assert(controller._visuals._wind_head.visible == (wind_value != 0))
+		controller._visuals.wind_indicator.update_wind(controller.wind, -1.0, controller._building_bottom())
+		assert(controller._visuals.wind_indicator.visible == (wind_value != 0))
 		if wind_value == 0:
 			continue
 		var scale_factor: float = controller._screen_size.x / 320.0
@@ -233,7 +250,7 @@ func _check_wind_geometry(mode: String, prototype: Node, controller: GameControl
 		assert(viewport_height == controller._screen_size.y)
 		var start: Vector2 = Vector2(controller._screen_size.x / 2.0, controller._building_bottom() + 3.0 * scale_factor)
 		var tip: Vector2 = start + Vector2(wind_value * 3.0 * scale_factor, 0.0)
-		var shaft: PackedVector2Array = controller._visuals._wind_line.polygon
+		var shaft: PackedVector2Array = controller._visuals.wind_indicator.shaft.polygon
 		var shaft_origin: Vector2 = Vector2(minf(start.x, tip.x), start.y)
 		assert(shaft.size() == 4 and shaft[0] == shaft_origin)
 		assert(shaft[1] == Vector2(maxf(start.x, tip.x) + scale_factor, start.y))
@@ -241,12 +258,12 @@ func _check_wind_geometry(mode: String, prototype: Node, controller: GameControl
 		assert(shaft[3] == shaft[0] + Vector2(0.0, scale_factor))
 		var top: float = shaft[0].y
 		var bottom: float = shaft[2].y
-		assert(controller._visuals._wind_head.get_child_count() == 4)
+		assert(controller._visuals.wind_indicator.arrow.get_child_count() == 4)
 		for index: int in range(4):
 			var distance: float = float(index / 2 + 1)
 			var side: float = -1.0 if index % 2 == 0 else 1.0
 			var origin: Vector2 = tip + Vector2(-signf(float(wind_value)) * distance, side * distance) * scale_factor
-			var pixel: Polygon2D = controller._visuals._wind_head.get_child(index)
+			var pixel: Polygon2D = controller._visuals.wind_indicator.arrow.get_child(index)
 			assert(pixel.polygon.size() == 4 and pixel.polygon[0] == origin)
 			assert(pixel.polygon[1] == origin + Vector2(scale_factor, 0.0))
 			assert(pixel.polygon[2] == origin + Vector2.ONE * scale_factor)
@@ -255,8 +272,8 @@ func _check_wind_geometry(mode: String, prototype: Node, controller: GameControl
 			bottom = maxf(bottom, pixel.polygon[2].y)
 		assert(top >= 0.0 and top < viewport_height)
 		assert(bottom > 0.0 and bottom == start.y + 3.0 * scale_factor)
-		var upper: Polygon2D = controller._visuals._wind_head.get_child(2)
-		var lower: Polygon2D = controller._visuals._wind_head.get_child(3)
+		var upper: Polygon2D = controller._visuals.wind_indicator.arrow.get_child(2)
+		var lower: Polygon2D = controller._visuals.wind_indicator.arrow.get_child(3)
 		assert(lower.polygon[2].y - upper.polygon[0].y == 5.0 * scale_factor)
 		assert((upper.polygon[0] + lower.polygon[0]) / 2.0 == tip - Vector2(signf(float(wind_value)) * 2.0 * scale_factor, 0.0))
 	return true

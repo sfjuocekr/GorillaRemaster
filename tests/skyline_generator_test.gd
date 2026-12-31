@@ -643,15 +643,44 @@ func _check_8bit() -> bool:
 	return true
 
 
+func _check_independent_worlds() -> void:
+	var packed := load("res://scenes/prototype/modes/EGA.tscn") as PackedScene
+	var first := packed.instantiate() as BuildingSkylineGenerator
+	var second := packed.instantiate() as BuildingSkylineGenerator
+	root.add_child(first)
+	root.add_child(second)
+	first.position = Vector2(23, 17)
+	first.scale = Vector2(2, 1.5)
+	first.regenerate()
+	second.regenerate()
+	assert(first.destruction_image != second.destruction_image)
+	assert(first.destruction_texture != second.destruction_texture)
+	var a := first.create_destruction_material()
+	var b := second.create_destruction_material()
+	assert(a != b and a.get_shader_parameter("destruction_mask") == first.destruction_texture)
+	assert(b.get_shader_parameter("destruction_mask") == second.destruction_texture)
+	assert(a.get_shader_parameter("source_origin").is_equal_approx(first.global_transform.affine_inverse().origin))
+	var point := Vector2(first.generated_buildings[0].get_center())
+	assert(first.contains_solid_at(point) and second.contains_solid_at(point))
+	first.clear_radius(point, 5.0)
+	assert(not first.contains_solid_at(point) and second.contains_solid_at(point))
+	first.regenerate()
+	assert(first.destruction_texture != b.get_shader_parameter("destruction_mask"))
+	assert(second.contains_solid_at(point))
+	first.free()
+	second.free()
+
+
 func _run() -> void:
-	var scene: PackedScene = load("res://scenes/prototype/prototype_EGA.tscn")
+	_check_independent_worlds()
+	var scene: PackedScene = load("res://scenes/prototype/modes/prototype_EGA.tscn")
 	var prototype: Node = scene.instantiate()
 	root.add_child(prototype)
 	var passed: bool = _check_ega(prototype)
 	if passed:
 		passed = _check_8bit()
 	if passed:
-		var cga_prototype: Node = (load("res://scenes/prototype/prototype_CGA.tscn") as PackedScene).instantiate()
+		var cga_prototype: Node = (load("res://scenes/prototype/modes/prototype_CGA.tscn") as PackedScene).instantiate()
 		passed = _check_cga_prototype(cga_prototype)
 		cga_prototype.free()
 	var cga_scene: Node2D = null

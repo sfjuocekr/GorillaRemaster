@@ -1,152 +1,83 @@
 extends Node2D
 
 const LivingCity := preload("res://scripts/rivals/living_city.gd")
+const LIVING_SCENE := preload("res://scenes/prototype/components/cities/living_city.tscn")
+const NEON_SCENE := preload("res://scenes/prototype/components/cities/neon_rain.tscn")
+const CITY_DEFINITIONS := [preload("res://resources/cities/glassgarden.tres"), preload("res://resources/cities/ember.tres"), preload("res://resources/cities/polar.tres")]
 var living: LivingCity
 const NeonRain := preload("res://scripts/rivals/neon_rain.gd")
 var neon: NeonRain
 const Facades := preload("res://scripts/rivals/facades.gd")
-const ROOT := "res://assets/16bit/"
+const SeasonalData := preload("res://scripts/rivals/seasonal_data.gd")
 const NAMES := ["SPRING   /   CANAL ROW", "SUMMER   /   SUNSET BEACH", "AUTUMN   /   IRON WHARF", "WINTER   /   CLOCK HILL"]
-const TINT := [Color("ffabc4"), Color("70ebec"), Color("ffab61"), Color("c4e7ff")]
+@export var seasonal_data: SeasonalData
 const INK := Color("241e43")
-const THEMES := [
-	preload("res://assets/16bit/audio/canal.ogg"),
-	preload("res://assets/16bit/audio/summer.ogg"),
-	preload("res://assets/16bit/audio/autumn.ogg"),
-	preload("res://assets/16bit/audio/winter.ogg")
-]
-const CUES := {
-	"victory": preload("res://assets/16bit/audio/victory.wav"),
-	"snap": preload("res://assets/16bit/audio/snap.wav"),
-	"apex": preload("res://assets/16bit/audio/apex.wav"),
-	"brick": preload("res://assets/16bit/audio/brick.wav"),
-	"bell": preload("res://assets/16bit/audio/bell.wav")
-}
+const HUD_SCENE := preload("res://scenes/prototype/components/rivals/match_hud.tscn")
+var hud: Node2D
 var game: GameController
 var season := 0
 var motion := true
 var particles := true
-var sound := true
-var music: AudioStreamPlayer
-var layers: Array[Sprite2D] = []
-var walls := Facades.new()
-var roofs := Node2D.new()
-var overlay := Node2D.new()
-var margins := Node2D.new()
+@onready var layers: Array[Sprite2D] = [$Sky, $Cloud, $Town, $Bridge]
+@onready var walls: Facades = $Facades
+@onready var roofs: Node2D = $Roofs
+@onready var overlay: Node2D = $Overlay
 var clock := 0.0
 const WEATHER_WIND_SPEED := 3.0
 var weather_drift := 0.0
 var burst_time := 2.0
 var burst_pos := Vector2.ZERO
-var last := ["", ""]
 var bell_hit := false
 var chime_time := 2.0
 var bell := Vector2.ZERO
 var trail: Array[Vector2] = []
 var start_season := 0
-var info := Label.new()
-var help := Label.new()
-var tram := Node2D.new()
+var city_mask: ShaderMaterial
+@onready var tram: Path2D = $Tram
+@onready var tram_car: PathFollow2D = $Tram/Car
 var pennants: Array[Vector2] = []
 
 
 func setup(controller: GameController) -> void:
 	game = controller
+	start_season = game.initial_season
 	if game.building_generator.neon_street:
 		if game.biome > 0:
-			living = LivingCity.new()
+			living = LIVING_SCENE.instantiate()
+			living.definition = game.city_definition if game.city_definition != null else CITY_DEFINITIONS[game.biome - 1]
 			living.kind = game.biome - 1
 			neon = living
-			start_season = [2,2,3][living.kind]
 		else:
-			neon = NeonRain.new()
-			start_season = 3
+			neon = NEON_SCENE.instantiate()
+		if game.city_definition != null:
+			neon.definition = game.city_definition
 		add_child(neon)
-		game._visuals._sun.tile_set = preload("res://assets/neon/beacons.tres")
 		game._visuals._sun.position.x = game._world_size.x * .5 - 16
 		walls.hide()
 		roofs.hide()
-	game._visuals._wind_line.z_index = 101
-	game._visuals._wind_head.z_index = 101
-	for i in 4:
-		var layer := Sprite2D.new()
-		layer.centered = false
-		layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		layer.region_enabled = true
-		layer.z_index = -9 + i
-		add_child(layer)
-		layers.append(layer)
-	tram.z_index = -7
-	add_child(tram)
-	tram.draw.connect(_draw_tram)
-	walls.z_index = 1
-	add_child(walls)
-	roofs.z_index = 2
-	add_child(roofs)
+		for layer in layers:
+			layer.hide()
+	game._visuals.wind_indicator.z_index = 101
 	roofs.draw.connect(_draw_roofs)
-	overlay.z_index = 5
-	add_child(overlay)
 	overlay.draw.connect(_draw_effects)
-	margins.z_index = 100
-	add_child(margins)
-	margins.draw.connect(_draw_margins)
-	music = game.get_node("AudioController/Music")
-	music.volume_db = -15
-	var hud: Control = game.get_node("InterfaceController/WindowHUD")
-	for label in [info,help]:
-		hud.add_child(label)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_size_override("font_size",18)
-		label.add_theme_color_override("font_outline_color",INK)
-		label.add_theme_constant_override("outline_size",5)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	info.offset_left = -192
-	info.offset_right = 192
-	info.offset_top = 62
-	info.offset_bottom = 112
-	help.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	help.offset_left = -320
-	help.offset_right = 320
-	help.offset_top = -170
-	help.offset_bottom = -68
-	help.add_theme_stylebox_override("normal", _panel())
-	help.hide()
+	game._audio.configure_district(game.audio_config, [1.32, 1.08, .72][living.kind] if living else 1.0)
+	hud = HUD_SCENE.instantiate()
+	game.world_root.add_child(hud)
+	hud.attach_window(game.get_node("InterfaceController/WindowHUD"))
 	game.state_changed.connect(refresh)
 
 
-func _panel() -> StyleBoxFlat:
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("171634ed")
-	panel.set_content_margin_all(10)
-	return panel
-
-
 func refresh() -> void:
-	var aiming := game.phase == game.Phase.AIMING
-	info.visible = game.confirmation == game.Confirmation.NONE
 	var title: String = LivingCity.TITLES[living.kind].to_upper() if living else "NEON RAIN"
-	info.text = (title + "   /   " + neon.PHASES[season] if neon else NAMES[season]) + "    [H] KEYS"
-	if aiming and last[game.active_player_index] != "":
-		info.text += "\n" + last[game.active_player_index]
-	if game.phase == game.Phase.MATCH_OVER:
-		info.text = "[T] SAME ROOFS  /  [R] RESTART" if game.replay_available else "[R] RESTART"
-	info.add_theme_color_override("font_color",TINT[season])
-	if not aiming or not info.visible:
-		help.hide()
-	help.text = "[S] SEASON    [B] BANDANA    [K] KNOT    [P] MOTION %s\n[F] PARTICLES %s    [M] MUSIC %s    [N] FX %s\nARROWS  AIM / POWER     SPACE  THROW     [E] EXIT" % [
-		_on(motion),_on(particles),_on(music.volume_db > -50),_on(sound)]
-	if neon:
-		help.text = help.text.replace("SEASON","TIME").replace("PARTICLES","WEATHER" if living else "RAIN")
-
-
-func _on(value: bool) -> String:
-	return "ON" if value else "OFF"
+	var location: String = title + "   /   " + neon.PHASES[season] if neon else NAMES[season]
+	hud.refresh(location, seasonal_data.tints[season], game.phase == game.Phase.AIMING,
+		game.confirmation == game.Confirmation.NONE, game.phase == game.Phase.MATCH_OVER,
+		game.replay_available, game.active_player_index, motion, particles,
+		game._audio.music_enabled, game._audio.sound_enabled, neon != null, living != null)
 
 
 func begin_round() -> void:
-	last = ["", ""]
+	hud.clear_shots()
 	trail.clear()
 	burst_time = 2.0
 	bell_hit = false
@@ -159,66 +90,58 @@ func begin_round() -> void:
 
 func load_district() -> void:
 	var city := game.building_generator
-	var stream := THEMES[season].duplicate() as AudioStreamOggVorbis
-	stream.loop = true
-	music.stream = stream
-	music.play()
+	game._audio.play_district_theme(season)
 	for i in range(0 if neon else 4):
-		layers[i].texture = load(ROOT + ["sky","cloud","town","bridge"][i] + str(season) + ".png")
+		layers[i].texture = seasonal_data.textures[season * 4 + i]
 	game._visuals.set_sun_night(season == 3)
 	game.get_node("../ViewportController").set_background_color(INK)
-	walls.rebuild(city,season)
+	for layer: TileMapLayer in [city.building_fills, city.outlines, city.windows]:
+		layer.hide()
+	if city_mask == null or city_mask.get_shader_parameter("destruction_mask") != city.destruction_texture:
+		city_mask = city.create_destruction_material()
+	if not neon:
+		walls.rebuild(city, season, city_mask)
 	bell = Vector2(460, 92)
 	pennants.clear()
 	roofs.queue_redraw()
 	tram.visible = not neon and season != 1
 	if neon:
-		neon.rebuild(season,city,walls.material as ShaderMaterial)
+		neon.rebuild(season, city, city_mask)
 	refresh()
 
 
-func handle(key: Key) -> bool:
+func handle(event: InputEvent) -> bool:
 	if game.phase != game.Phase.AIMING:
 		return false
-	match key:
-		KEY_H: help.visible = not help.visible
-		KEY_S:
-			season = (season + 1) % 4
-			start_season = posmod(season - game.round_number + 1, 4)
-			load_district()
-		KEY_P: motion = not motion
-		KEY_F: particles = not particles
-		KEY_K:
-			var band := game._visuals.bandanas[game.active_player_index]
-			band.toggle_knot()
-		KEY_M: music.volume_db = -80 if music.volume_db > -50 else -15
-		KEY_N:
-			sound = not sound
-			if not sound:
-				game._audio.stop_all()
-				for child in get_children():
-					if child is AudioStreamPlayer:
-						child.queue_free()
-		_: return false
+	if event.is_action_pressed("help"):
+		hud.toggle_help()
+	elif event.is_action_pressed("season"):
+		season = (season + 1) % 4
+		start_season = posmod(season - game.round_number + 1, 4)
+		load_district()
+	elif event.is_action_pressed("motion"):
+		motion = not motion
+	elif event.is_action_pressed("weather"):
+		particles = not particles
+	elif event.is_action_pressed("appearance_knot"):
+		var band := game._visuals.bandanas[game.active_player_index]
+		band.toggle_knot()
+	elif event.is_action_pressed("music"):
+		game._audio.set_music_enabled(not game._audio.music_enabled)
+	elif event.is_action_pressed("sound"):
+		game._audio.set_sound_enabled(not game._audio.sound_enabled)
+	else:
+		return false
 	refresh()
 	return true
 
 
 func cue(id: String) -> void:
-	if not sound:
-		return
-	var player := AudioStreamPlayer.new()
-	player.stream = CUES[id]
-	if living and id == "bell":
-		player.pitch_scale = [1.32,1.08,.72][living.kind]
-	player.volume_db = -5
-	add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
+	game._audio.play_district_cue(id)
 
 
 func launch(state: PlayerState) -> void:
-	last[game.active_player_index] = "LAST    %d°    /    %d POWER" % [state.angle_degrees, state.velocity]
+	hud.record_shot(game.active_player_index, state.angle_degrees, state.velocity)
 	trail.clear()
 	bell_hit = false
 	cue("snap")
@@ -273,30 +196,10 @@ func update_camera_view() -> void:
 		if layers[i].texture:
 			var needed := game._camera_half_view().x * 2.0 + x - layers[i].position.x + 4.0
 			layers[i].region_rect = Rect2(0, 0, maxf(layers[i].texture.get_width(), needed), layers[i].texture.get_height())
-	tram.position = Vector2(layers[3].position.x + (floorf(fmod(clock*23,1200))-90 if motion else 260.0),256)
+	tram.position = Vector2(layers[3].position.x, 256)
+	tram_car.progress = floorf(fmod(clock * 23, 1200)) if motion else 350.0
 	overlay.queue_redraw()
-	margins.queue_redraw()
-
-
-func _draw_margins() -> void:
-	var half := game._camera_half_view()
-	var center := game._camera.position + game._camera.offset
-	var left := center.x - half.x
-	var top := center.y - half.y
-	var bottom := center.y + half.y
-	if top < 0:
-		margins.draw_rect(Rect2(left, top, half.x * 2.0, -top), INK)
-	if bottom > game._world_size.y:
-		margins.draw_rect(Rect2(left, game._world_size.y, half.x * 2.0, bottom - game._world_size.y), INK)
-
-
-func _draw_tram() -> void:
-	tram.draw_rect(Rect2(0,0,78,19),INK)
-	tram.draw_rect(Rect2(2,2,74,14),Color("e35048"))
-	for i in 9:
-		tram.draw_rect(Rect2(4+i*8,3,6,8),Color("ffe391"))
-	tram.draw_rect(Rect2(1,13,76,2),Color("ffbc70"))
-	tram.draw_polyline(PackedVector2Array([Vector2(29,0),Vector2(36,-8),Vector2(43,0)]),INK,2)
+	hud.update_margins(game._camera.position + game._camera.offset, game._camera_half_view(), game._world_size.y)
 
 
 func _draw_roofs() -> void:
@@ -336,10 +239,10 @@ func _draw_roofs() -> void:
 				roofs.draw_rect(Rect2(x,-20,2,20),INK)
 			roofs.draw_line(Vector2(0,-17),Vector2(width,-17),INK)
 			for x in range(3,width-6,9):
-				roofs.draw_rect(Rect2(x,-17,7,9),TINT[(x+i)%4])
+				roofs.draw_rect(Rect2(x,-17,7,9),seasonal_data.tints[(x+i)%4])
 		else:
 			roofs.draw_rect(Rect2(-4,-12,16,12),INK)
-			roofs.draw_rect(Rect2(-6,-14,20,3),TINT[season])
+			roofs.draw_rect(Rect2(-6,-14,20,3),seasonal_data.tints[season])
 			for j in 3:
 				roofs.draw_rect(Rect2(-2,-9+j*3,11,1),Color("846080"))
 
@@ -385,7 +288,7 @@ func _draw_effects() -> void:
 			var px := weather_particle_x(i,half_view.x * 2.0)
 			var py := fposmod(i*43+clock*(8+i%17),448)
 			if season == 1: py = 336+sin(clock+i)*44
-			overlay.draw_rect(Rect2(x+floorf(px),floorf(py),3 if season!=3 else 2,2),TINT[season])
+			overlay.draw_rect(Rect2(x+floorf(px),floorf(py),3 if season!=3 else 2,2),seasonal_data.tints[season])
 	for i in trail.size():
 		overlay.draw_rect(Rect2(trail[i].round(),Vector2(2,2)), Color(1,.86,.27,(i+1)*.065))
 	if burst_time < .6 and motion:

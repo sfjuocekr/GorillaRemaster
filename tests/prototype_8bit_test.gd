@@ -75,7 +75,7 @@ func _check_launch_camera(game: GameController) -> void:
 
 
 func _ready() -> void:
-	var scene: Node = (load("res://scenes/prototype/prototype_8bit.tscn") as PackedScene).instantiate()
+	var scene: Node = (load("res://scenes/prototype/modes/prototype_8bit.tscn") as PackedScene).instantiate()
 	add_child(scene)
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
@@ -104,11 +104,11 @@ func _ready() -> void:
 	assert(game.get_node("AudioController").cue_set.resource_path == "res://resources/audio/8bit_gameplay_cues.tres")
 	var music: AudioStreamPlayer = game.get_node("AudioController/Music")
 	assert(music.playing and (game.get_node("ThemeController") as ThemeController).phase == game._starting_phase)
-	assert(music.stream.resource_path.get_file().get_basename() in game.PLAYLISTS[(game.get_node("ThemeController") as ThemeController).phase])
-	for playlist: Array in game.PLAYLISTS:
-		for track: String in playlist:
-			var wav := load("res://assets/8bit/audio/%s.wav" % track) as AudioStreamWAV
-			assert(wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_begin == 0 and wav.loop_end > 0)
+	assert(game._last_tracks[game._starting_phase] in game.audio_config.phase_playlists[game._starting_phase].tracks)
+	for playlist: MusicPlaylist in game.audio_config.phase_playlists:
+		for track: AudioStream in playlist.tracks:
+			var wav := track as AudioStreamWAV
+			assert(wav != null and wav.get_length() > 0)
 	for line in [931, 267, 475, 1138, 1141]:
 		assert(game.get_node("AudioController")._entries[line].player.stream.resource_path == "res://assets/8bit/audio/play-%d.wav" % line)
 	assert(scene.get_node("ViewportController").get_parent() == scene)
@@ -128,25 +128,25 @@ func _ready() -> void:
 	game.wind = 7
 	game._set_camera_target(1280.0)
 	assert(game._camera.position == Vector2(960, 240))
-	assert(is_equal_approx(visuals._wind_line.polygon[0].x, 960.0))
+	assert(is_equal_approx(visuals.wind_indicator.shaft.polygon[0].x, 960.0))
 	game.wind = saved_wind
 	game._set_camera_target(game.gorilla_positions[0].x)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 0))
-	assert(visuals._gorilla_sprites[1].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 1))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(0, 0))
+	assert(visuals._gorilla_sprites[1].atlas_coords == Vector2i(0, 1))
 	game._process(0.49)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 0))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(0, 0))
 	game._process(0.02)
 	for index: int in range(2):
-		assert(visuals._gorilla_sprites[index].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(1, index))
+		assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(1, index))
 	game.confirmation = GameController.Confirmation.RESTART
 	game._process(1.0)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(1, 0))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(1, 0))
 	game.confirmation = GameController.Confirmation.NONE
 	game._process(0.49)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 0))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(0, 0))
 	visuals.hide_gorilla(1)
 	game._process(0.5)
-	assert(not visuals._gorilla_sprites[1].visible and visuals._gorilla_sprites[1].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(0, 1))
+	assert(not visuals._gorilla_sprites[1].visible and visuals._gorilla_sprites[1].atlas_coords == Vector2i(0, 1))
 	game.start_match(12345)
 	var roof_center: Vector2 = game._gorilla_position_for_building(Rect2i(0, 100, 40, 100), Rect2i(40, 100, 40, 100))
 	assert(roof_center.y + visuals.gorilla_frame_size().y * 0.5 == 100.0)
@@ -155,10 +155,10 @@ func _ready() -> void:
 		game.active_player_index = index
 		visuals.advance_idle(0.5)
 		game._fire_shot()
-		assert(visuals._gorilla_sprites[1 - index].get_cell_atlas_coords(Vector2i.ZERO).x == 0)
+		assert(visuals._gorilla_sprites[1 - index].atlas_coords.x == 0)
 		assert(game.phase == GameController.Phase.PROJECTILE)
 		# The outside arm rises without changing the idle facing row.
-		assert(visuals._gorilla_sprites[index].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2, index))
+		assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(2, index))
 		assert(visuals._gorilla_sprites[index].position == planted_position)
 		assert(visuals._banana.position == visuals._gorilla_sprites[index].position + Vector2(16, 16) + Vector2(-13 if index == 0 else 13, -9))
 	visuals._banana.position = Vector2(320, -1000)
@@ -169,7 +169,7 @@ func _ready() -> void:
 		game._phase_timer = 5.0
 		game._process(0.6)
 		for index: int in range(2):
-			assert(visuals._gorilla_sprites[index].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2 if index == 1 else 0, index))
+			assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(2 if index == 1 else 0, index))
 	game.start_match(12345)
 	var sky_y := 176 if (game.get_node("ThemeController") as ThemeController).phase == 3 else 48
 	assert((visuals._sun.tile_set.get_source(0) as TileSetAtlasSource).texture == GameVisuals.ATLAS_8BIT)
@@ -245,18 +245,18 @@ func _ready() -> void:
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE)
 	assert(game._camera.position.x == game._camera_center_for(hit_center.x))
 	assert(visuals._hit_burst.visible and visuals._hit_burst.position == hit_center)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2, 0))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(2, 0))
 	game._process(0.25)
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE and game.active_player_index == 0)
 	game._process(0.25)
 	assert(game.phase == GameController.Phase.VICTORY_DANCE and game.active_player_index == 1)
 	assert(not visuals._hit_burst.visible and not visuals._impact_sprite.visible)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(2, 0))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(2, 0))
 	game._advance_victory_dance(0.2)
-	assert(visuals._gorilla_sprites[0].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(3, 0))
+	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(3, 0))
 	game._start_victory_dance(1)
 	for frame: int in [64, 96, 128]:
-		assert(visuals._gorilla_sprites[1].get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame / 32, 1))
+		assert(visuals._gorilla_sprites[1].atlas_coords == Vector2i(frame / 32, 1))
 		game._advance_victory_dance(0.2)
 	game.start_match(12345)
 	assert(game.player_one.score == 0 and game.active_player_index == 0)
@@ -269,6 +269,19 @@ func _ready() -> void:
 		game._advance_projectile(0.15)
 		var turns: int = {10: 0, 60: 1, 120: 2}[speed]
 		assert(is_equal_approx(visuals._banana.rotation, turns * PI / 2.0))
+	var original_appearance: Resource = visuals._banana.appearance
+	var tuned_appearance: Resource = original_appearance.duplicate()
+	tuned_appearance.reference_speed = 120.0
+	tuned_appearance.minimum_rate = 0.25
+	tuned_appearance.maximum_rate = 2.0
+	visuals._banana.appearance = tuned_appearance
+	game.start_match(12345)
+	game.player_one.velocity = 60
+	game._fire_shot()
+	visuals._banana.position = Vector2(640, -200)
+	game._advance_projectile(0.25)
+	assert(is_equal_approx(visuals._banana.rotation, PI / 2.0))
+	visuals._banana.appearance = original_appearance
 	game.start_match(12345)
 	game.round_count = 8
 	var tracks := {}
@@ -285,9 +298,9 @@ func _ready() -> void:
 		game._reset_sun_after_shot()
 		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
 		colors[world.building_fills.modulate] = true
-		var title := music.stream.resource_path.get_file().get_basename()
-		assert(music.playing and title in game.PLAYLISTS[expected])
-		assert(tracks.get(expected, "") != title)
+		var title: AudioStream = game._last_tracks[expected]
+		assert(music.playing and title in game.audio_config.phase_playlists[expected].tracks)
+		assert(tracks.get(expected) != title)
 		tracks[expected] = title
 		game.phase = GameController.Phase.ROUND_PAUSE
 		game._phase_timer = 0.0

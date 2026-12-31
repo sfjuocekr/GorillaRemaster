@@ -1,52 +1,8 @@
 [gd_scene format=3 uid="uid://d0dc4uq65xy3n"]
 
-[ext_resource type="PackedScene" uid="uid://dh5jnxsdrknv3" path="res://scenes/prototype/modes/EGA.tscn" id="1_level"]
-[ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="2_game"]
-[ext_resource type="Script" uid="uid://bxny4tpnx4q6" path="res://scripts/game/viewport_controller.gd" id="3_viewport"]
-[ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="4_interface"]
-[ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="5_audio"]
-[ext_resource type="Resource" uid="uid://bscmsqq71tm24" path="res://resources/audio/classic_gameplay_cues.tres" id="6_cues"]
-[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="7_state"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/prototype_unified.tscn" id="1_base"]
 
-[node name="PrototypeEGA" type="Node" unique_id=596880732]
+[ext_resource type="Resource" path="res://resources/world_profiles/ega.tres" id="profile"]
 
-[node name="Background" type="ColorRect" parent="." unique_id=340312419]
-mouse_filter = 2
-color = Color(0, 0, 0.666667, 1)
-
-[node name="GameViewportContainer" type="SubViewportContainer" parent="." unique_id=1732116836]
-texture_filter = 1
-offset_right = 640.0
-offset_bottom = 350.0
-
-[node name="GameViewport" type="SubViewport" parent="GameViewportContainer" unique_id=809787274]
-transparent_bg = true
-handle_input_locally = false
-size = Vector2i(640, 350)
-render_target_update_mode = 4
-
-[node name="GameWorld" parent="GameViewportContainer/GameViewport" unique_id=1040357123 instance=ExtResource("1_level")]
-texture_filter = 1
-
-[node name="GameController" type="Node" parent="." unique_id=1671727052 node_paths=PackedStringArray("building_generator", "world_root")]
-script = ExtResource("2_game")
-building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
-world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
-camera_zoom = 1.0
-
-[node name="ThemeController" type="Node" parent="GameController" unique_id=180818488]
-script = ExtResource("7_state")
-
-[node name="AudioController" type="Node" parent="GameController" unique_id=158152131]
-script = ExtResource("5_audio")
-cue_set = ExtResource("6_cues")
-
-[node name="InterfaceController" type="CanvasLayer" parent="GameController" unique_id=1906902751]
-script = ExtResource("4_interface")
-
-[node name="ViewportController" type="Node" parent="." unique_id=1745940805 node_paths=PackedStringArray("background", "viewport_container", "game_viewport")]
-script = ExtResource("3_viewport")
-background = NodePath("../Background")
-background_color = Color(0, 0, 0.666667, 1)
-viewport_container = NodePath("../GameViewportContainer")
-game_viewport = NodePath("../GameViewportContainer/GameViewport")
+[node name="PrototypeEGA" instance=ExtResource("1_base")]
+world_profile = ExtResource("profile")

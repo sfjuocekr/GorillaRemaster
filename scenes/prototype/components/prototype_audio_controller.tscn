@@ -9,3 +9,4 @@ cue_set = ExtResource("2_kug5a")
 
 [node name="Music" type="AudioStreamPlayer" parent="." unique_id=1774291918]
 volume_db = -10.0
+bus = &"Music"

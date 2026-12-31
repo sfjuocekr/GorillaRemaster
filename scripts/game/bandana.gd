@@ -6,6 +6,8 @@ const COLORS := [
 	Color.TRANSPARENT, Color("ff384c"), Color("299cff"),
 	Color("22e6ac"), Color("ffbe27"), Color("ba70ff")
 ]
+@export var palette: Resource = preload("res://resources/appearance/bandana_palette.tres")
+
 static var settings_path := "user://bandanas.cfg"
 
 var player: int
@@ -71,7 +73,7 @@ func set_pose(column: int) -> void:
 func _draw() -> void:
 	if style == 0:
 		return
-	var cloth: Color = COLORS[style]
+	var cloth: Color = palette.colors[style]
 	var shade := cloth.darkened(0.42)
 	var gleam := cloth.lightened(0.58)
 	var ink := Color("180f26")

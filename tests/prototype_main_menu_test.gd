@@ -33,33 +33,51 @@ func _key_for_test(code: Key) -> InputEventKey:
 	return event
 
 func _run() -> void:
+	var catalog: GameModeCatalog = load("res://resources/game_modes/catalog.tres")
+	assert(catalog.validation_error().is_empty() and catalog.modes.size() == 10)
+	var invalid: GameModeCatalog = catalog.duplicate(true) as GameModeCatalog
+	invalid.modes[1].label = invalid.modes[0].label
+	assert(not invalid.validation_error().is_empty())
+	invalid.modes[1].label = "Distinct"
+	invalid.modes[1].scene = null
+	assert(not invalid.validation_error().is_empty())
 	Bandana.settings_path = "user://menu-test-bandanas-%s.cfg" % OS.get_process_id()
-	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_main_menu.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
+	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_gorilla_game.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
+	# The menu itself must expose useful authored content without entering the tree.
+	var menu_preview: Control = load("res://scenes/prototype/components/prototype_main_menu.tscn").instantiate()
+	assert(menu_preview.get_node("Scroll/Center/Form/PlayerOne").text == "Player 1")
+	assert(menu_preview.get_node("Scroll/Center/Form/Level").item_count == 10)
+	assert(menu_preview.get_node("IntroPanel/IntroContent/Stage/Player1Sprite").texture != null)
+	assert(not menu_preview.get_node("IntroPanel/IntroContent/IntroHeading").text.is_empty())
+	menu_preview.free()
 	# The editor and other scene consumers must see the UI before _ready runs.
-	var preview: Node = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
-	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel", "IntroPanel/CityTitle", "IntroPanel/IntroContent/Stage/Player1Sprite/Wrap/Bandana", "IntroPanel/IntroContent/Stage/Player2Sprite/Wrap/Bandana", "IntroPanel/EgaNightFilter", "AudioController", "CityIntroAudio"]:
+	var shell: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var preview := shell.get_node("MainMenu")
+	assert(shell.has_node("AudioController/Music"))
+	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel", "IntroPanel/CityTitle", "IntroPanel/IntroContent/Stage/Player1Sprite/Wrap/Bandana", "IntroPanel/IntroContent/Stage/Player2Sprite/Wrap/Bandana", "IntroPanel/EgaNightFilter"]:
 		assert(preview.has_node(path))
 	assert(preview.get_node("Scroll/Center/Form/Level").item_count == 10)
 	for row: String in ["PlayerOneAccentRow/Player1Accent", "PlayerTwoAccentRow/Player2Accent"]:
 		assert(preview.get_node("Scroll/Center/Form/" + row).item_count == Bandana.NAMES.size())
-	preview.free()
+	shell.free()
 	node_added.connect(_observe)
 	var labels := ["CGA · Day", "CGA · Night", "EGA · Day", "EGA · Night", "8-bit", "16-bit · Rooftop Rivals",
 		"16-bit · Neon Rain", "16-bit · Glassgarden", "16-bit · Ember Steps", "16-bit · Polar Harbor"]
 	for mode in labels.size():
-		var menu: Control = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
+		var app: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+		var menu: Control = app.get_node("MainMenu")
 		menu_cues.clear()
-		menu.get_node("AudioController").cue_started.connect(_record_cue)
-		root.add_child(menu)
+		app.get_node("AudioController").cue_started.connect(_record_cue)
+		root.add_child(app)
 		assert(menu_cues == [689])
 		assert(menu.points.text == str(GameController.Defaults.ROUND_COUNT))
 		assert(menu.gravity.text == str(GameController.Defaults.GRAVITY))
-		var audio: AudioController = menu.get_node("AudioController")
+		var audio: AudioController = app.get_node("AudioController")
 		assert(audio._entries.size() == 8)
 		for line: int in [689, 638, 643, 648, 653, 659, 663, 572]:
 			var filename := "beep-572.wav" if line == 572 else "play-%d.wav" % line
 			assert(audio._entries[line].player.stream == load("res://assets/gorilla-bas-extract/audio/" + filename))
-		current_scene = menu
+		current_scene = app
 		await process_frame
 		await process_frame
 		assert(get_root().gui_get_focus_owner() == null)
@@ -111,7 +129,7 @@ func _run() -> void:
 		if mode >= 4:
 			assert(menu_cues == [689, 689])
 			var expected_count := 8 if mode == 4 else 2
-			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count)
+			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count + 1)
 			assert(audio._entries[689].player.playing)
 			for line in audio._entries:
 				var era := "16bit" if mode >= 5 and line == 689 else "8bit"
@@ -236,8 +254,9 @@ func _run() -> void:
 		menu._unhandled_key_input(key)
 		await process_frame
 		await process_frame
-		var game: Node = current_scene
-		assert(game.name == ["PrototypeCGARGB", "PrototypeCGA", "PrototypeEGA", "PrototypeEGANight", "Prototype8Bit", "Prototype16Bit", "PrototypeNeon", "Glassgarden", "EmberSteps", "PolarHarbor"][mode])
+		assert(not menu.visible)
+		var game: Node = app.get_child(-1)
+		assert(game.scene_file_path == catalog.modes[mode].scene.resource_path)
 		var controller: GameController = game.get_node("GameController")
 		assert(entered_settings.one == ("Player" if mode == 0 else "Alice"))
 		assert(entered_settings.two == ("Player 2" if mode == 0 else "Bob"))
@@ -260,13 +279,12 @@ func _run() -> void:
 		controller._unhandled_input(return_key)
 		await process_frame
 		await process_frame
-		var new_menu: Control = current_scene
-		assert(new_menu != menu and new_menu.scene_file_path == "res://scenes/prototype/prototype_main_menu.tscn")
-		assert(new_menu.seed_field.text.is_valid_int())
-		assert(new_menu.player_one.text == "Player 1")
+		assert(current_scene == app and menu.visible and not menu._launching)
+		assert(menu.player_one.has_focus() and menu.player_one.text == entered_settings.one)
+		assert(menu.seed_field.text == ("123456" if mode == 0 else "0"))
 		if mode == 4:
-			assert(new_menu.accent_selectors[0].selected == 5)
-		new_menu.queue_free()
+			assert(menu.accent_selectors[0].selected == 5)
+		app.queue_free()
 		await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Bandana.settings_path))
 	print("prototype_main_menu_test: PASS")

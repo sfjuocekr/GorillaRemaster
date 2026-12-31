@@ -9,18 +9,10 @@ var city: BuildingSkylineGenerator
 var season := 0
 
 
-func rebuild(generator: BuildingSkylineGenerator, district: int) -> void:
+func rebuild(generator: BuildingSkylineGenerator, district: int, mask: ShaderMaterial) -> void:
 	city = generator
 	season = district
-	for layer in [city.building_fills, city.outlines, city.windows]:
-		layer.hide()
-	var cutout := ShaderMaterial.new()
-	cutout.shader = city.DESTRUCTION_SHADER
-	cutout.set_shader_parameter("destruction_mask", city.destruction_texture)
-	cutout.set_shader_parameter("mask_size", Vector2(city.destruction_image.get_size()))
-	cutout.set_shader_parameter("source_axis_x", Vector2.RIGHT)
-	cutout.set_shader_parameter("source_axis_y", Vector2.DOWN)
-	material = cutout
+	material = mask
 	queue_redraw()
 
 

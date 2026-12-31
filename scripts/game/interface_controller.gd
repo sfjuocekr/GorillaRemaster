@@ -1,9 +1,10 @@
 class_name InterfaceController
 extends CanvasLayer
 
-const FONT_SIZE: int = 24
-const MARGIN: float = 24.0
-const PANEL_HEIGHT: float = 120.0
+const CONFIRMATION_PANEL := preload("res://scenes/prototype/components/confirmation_panel.tscn")
+const MODE_THEMES := [preload("res://resources/ui/cga.tres"), preload("res://resources/ui/ega.tres"), preload("res://resources/ui/8bit.tres"), preload("res://resources/ui/16bit.tres")]
+var _margin: float
+var _panel_height: float
 
 var _controller: GameController
 var _player_labels: Array[Label] = []
@@ -22,16 +23,20 @@ func _ready() -> void:
 	if _controller == null:
 		push_error("InterfaceController requires a GameController parent.")
 		return
+	var theme_index: int = 3 if _controller.sixteen_bit else _controller.building_generator.source_mode
+	$WindowHUD.theme = MODE_THEMES[theme_index].duplicate(true)
+	if theme_index == 0 and _controller.classic_night:
+		$WindowHUD.theme.set_color("font_color", "HudLabel", preload("res://scripts/game/config/cga.gd").NIGHT_INK)
+	_margin = $WindowHUD.theme.get_constant("margin", "HudLabel")
+	_panel_height = $WindowHUD.theme.get_constant("panel_height", "HudLabel")
 	var canvas: Control = _build_hud()
 	_build_confirmation_modal(canvas)
-	_controller.state_changed.connect(_refresh)
-	_controller.get_node("../ViewportController").playfield_scaled.connect(_position_sun)
 
 
 func _position_sun(top: float, factor: int) -> void:
 	var sun := _controller._visuals._sun
 	var row := _score_label.get_line_height()
-	_score_label.offset_bottom = MARGIN + _score_label.get_combined_minimum_size().y
+	_score_label.offset_bottom = _margin + _score_label.get_combined_minimum_size().y
 	var clearance := _score_label.offset_bottom + row
 	if _controller.sixteen_bit:
 		clearance = 122.0
@@ -42,11 +47,9 @@ func _position_sun(top: float, factor: int) -> void:
 
 
 func _build_hud() -> Control:
-	var canvas: Control = Control.new()
-	canvas.name = "WindowHUD"
+	var canvas: Control = $WindowHUD
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(canvas)
 	_player_labels = [
 		_make_label(canvas, "PlayerOneHud", false, false),
 		_make_label(canvas, "PlayerTwoHud", true, false),
@@ -58,7 +61,7 @@ func _build_hud() -> Control:
 	if _controller.sixteen_bit:
 		for label: Label in [_round_label, _bandana_label]:
 			label.offset_bottom = -4
-			label.add_theme_font_size_override("font_size", 21)
+			label.theme_type_variation = "HudSmallLabel"
 	_score_label = _make_label(canvas, "ScoreHud", false, false)
 	var top_labels: Array[Label] = [_player_labels[0], _score_label, _player_labels[1]]
 	for index: int in range(top_labels.size()):
@@ -76,66 +79,51 @@ func _build_hud() -> Control:
 	_replay_label.anchor_left = 1.0 / 3.0
 	_replay_label.anchor_right = 2.0 / 3.0
 	_replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if _controller.building_generator.source_mode == 0:
-		for label: Label in [_round_label, _match_label, _replay_label]:
-			label.add_theme_color_override("font_shadow_color", Color.BLACK)
-			label.add_theme_constant_override("shadow_offset_x", 0)
-			label.add_theme_constant_override("shadow_offset_y", 0)
-			label.add_theme_constant_override("shadow_outline_size", 4)
+	for label: Label in [_round_label, _match_label, _replay_label]:
+		label.theme_type_variation = "HudSmallLabel" if _controller.sixteen_bit and label == _round_label else "HudBottomLabel"
 	_message_label = _make_label(canvas, "MessageOverlay", false, false)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_message_label.text = "GORILLA HIT!"
-	var backdrop := StyleBoxFlat.new()
-	backdrop.content_margin_left = 16
-	backdrop.content_margin_right = 16
-	backdrop.content_margin_top = 8
-	backdrop.content_margin_bottom = 8
-	_message_label.add_theme_stylebox_override("normal", backdrop)
+	_message_label.theme_type_variation = "HudMessage"
+	_message_label.add_theme_stylebox_override("normal", _message_label.get_theme_stylebox("normal").duplicate())
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_message_label.hide()
 	return canvas
 
 
 func _build_confirmation_modal(canvas: Control) -> void:
-	_confirmation_panel = ColorRect.new()
-	_confirmation_panel.name = "ConfirmationPanel"
-	_confirmation_panel.color = Color.BLACK if _controller.building_generator.source_mode == 0 else Color(0.0, 0.0, 0.0, 0.94)
-	_confirmation_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirmation_panel = CONFIRMATION_PANEL.instantiate()
 	canvas.add_child(_confirmation_panel)
+	_confirmation_panel.color = canvas.theme.get_stylebox("panel", "ConfirmationPanel").bg_color
 	_confirmation_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_confirmation_panel.offset_left = -240.0
 	_confirmation_panel.offset_right = 240.0
 	_confirmation_panel.offset_top = -80.0
 	_confirmation_panel.offset_bottom = 80.0
-	_confirmation_label = _make_label(_confirmation_panel, "ConfirmationText", false, false)
-	_confirmation_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_confirmation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_confirmation_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_confirmation_label = _confirmation_panel.get_node("ConfirmationText")
+	_confirmation_label.theme_type_variation = "HudLabel"
 	_confirmation_panel.hide()
 
 
 func _make_label(canvas: Control, label_name: String, right: bool, bottom: bool) -> Label:
-	var label: Label = Label.new()
-	label.name = label_name
+	var label: Label = canvas.get_node_or_null(label_name) as Label
+	if label == null:
+		label = Label.new()
+		label.name = label_name
+		canvas.add_child(label)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(label)
 	label.anchor_left = 0.5 if right else 0.0
 	label.anchor_right = 1.0 if right else 0.5
 	label.anchor_top = 1.0 if bottom else 0.0
 	label.anchor_bottom = 1.0 if bottom else 0.0
-	label.offset_left = MARGIN
-	label.offset_right = -MARGIN
-	label.offset_top = -MARGIN - PANEL_HEIGHT if bottom else MARGIN
-	label.offset_bottom = -MARGIN if bottom else MARGIN + PANEL_HEIGHT
+	label.offset_left = _margin
+	label.offset_right = -_margin
+	label.offset_top = -_margin - _panel_height if bottom else _margin
+	label.offset_bottom = -_margin if bottom else _margin + _panel_height
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if bottom else VERTICAL_ALIGNMENT_TOP
-	label.add_theme_font_size_override("font_size", FONT_SIZE)
-	if _controller.building_generator.source_mode == 0:
-		label.add_theme_font_override("font", preload("res://scripts/game/config/cga.gd").pixel_font())
-	label.add_theme_color_override("font_color", preload("res://scripts/game/config/cga.gd").ink(_controller.classic_night) if _controller.building_generator.source_mode == 0 else Color.WHITE)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 2)
+	label.theme_type_variation = "HudLabel"
 	return label
 
 
@@ -156,7 +144,7 @@ func _refresh() -> void:
 	_score_label.text = "%d - %d" % [players[0].score, players[1].score]
 	_match_label.text = ""
 	var backdrop := _message_label.get_theme_stylebox("normal") as StyleBoxFlat
-	backdrop.bg_color = _controller.get_node("../Background").color
+	backdrop.bg_color = _controller.get_node("../ViewportController").background.color
 	_message_label.visible = _controller.phase == GameController.Phase.VICTORY_DANCE or _controller.phase == GameController.Phase.ROUND_PAUSE
 	if _controller.phase == GameController.Phase.MATCH_OVER:
 		if players[0].score == players[1].score:

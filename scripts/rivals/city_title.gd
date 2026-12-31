@@ -2,6 +2,8 @@ extends Control
 
 const Neon := preload("res://scripts/rivals/neon_rain.gd")
 const City := preload("res://scripts/rivals/living_city.gd")
+@export_range(0.0, 30.0, 0.1) var scroll_speed := 3.0
+
 var kind := -1
 var elapsed := 0.0
 var atlas: Texture2D
@@ -37,15 +39,26 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2.ZERO,0,size/Vector2(854,480))
 	for i in 4:
-		var offset := -roundf(elapsed*i*3)
 		if kind == 0:
-			draw_texture(layers[i],Vector2(offset,0))
+			var width: float = layers[i].get_width()
+			var offset := -fposmod(elapsed * i * scroll_speed, width)
+			var x := offset
+			while x < 854.0:
+				draw_texture(layers[i], Vector2(roundf(x), 0))
+				x += width
 			continue
 		var grid: Array = layers[i]
-		for y in grid.size():
-			for x in grid[y].size():
-				var tile: int = grid[y][x]
-				draw_texture_rect_region(atlas,Rect2(x*32+offset,y*32,32,32),Rect2(tile%48*32,tile/48*32,32,32))
+		if grid.is_empty() or grid[0].is_empty():
+			continue
+		var width := float(grid[0].size() * 32)
+		var offset := -fposmod(elapsed * i * scroll_speed, width)
+		var repeat_x := offset
+		while repeat_x < 854.0:
+			for y in grid.size():
+				for x in grid[y].size():
+					var tile: int = grid[y][x]
+					draw_texture_rect_region(atlas, Rect2(roundf(repeat_x) + x * 32, y * 32, 32, 32), Rect2(tile % 48 * 32, tile / 48 * 32, 32, 32))
+			repeat_x += width
 	draw_rect(Rect2(0,0,854,480),Color(.035,.025,.12,.43))
 	if kind == 1:
 		for i in 135:

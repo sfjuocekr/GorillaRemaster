@@ -33,17 +33,126 @@ func _check_selected_set() -> void:
 	audio.free()
 
 
+func _check_district_audio() -> void:
+	for bus_name: String in ["Music", "SFX", "UI", "Ambience"]:
+		var bus_index := AudioServer.get_bus_index(bus_name)
+		assert(bus_index >= 0, "missing bus " + bus_name)
+		var old_mute := AudioServer.is_bus_mute(bus_index)
+		AudioServer.set_bus_mute(bus_index, true)
+		assert(AudioServer.is_bus_mute(bus_index), "mute " + bus_name)
+		AudioServer.set_bus_mute(bus_index, old_mute)
+	var scene: Node = load("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
+	root.add_child(scene)
+	var game: GameController = scene.get_node("GameController")
+	var district = game.district
+	assert(game._audio.district_players.size() == 5)
+	assert(game._audio.get_node("Music").bus == &"Music")
+	var player: AudioStreamPlayer = game._audio.district_players["bell"]
+	assert(player.bus == &"SFX" and player.max_polyphony == 32)
+	var player_id := player.get_instance_id()
+	for i in 40:
+		district.cue("bell")
+	assert(game._audio.district_players["bell"].get_instance_id() == player_id and player.playing)
+	var event := InputEventAction.new()
+	event.action = &"sound"
+	event.pressed = true
+	district.handle(event)
+	assert(not game._audio.sound_enabled and not player.playing)
+	district.cue("bell")
+	assert(not player.playing)
+	district.handle(event)
+	district.cue("bell")
+	assert(player.playing and game._audio.district_players["bell"].get_instance_id() == player_id)
+	scene.free()
+	assert(not is_instance_id_valid(player_id), "district player survived scene teardown")
+
+
+func _check_shared_lifecycle() -> void:
+	var main: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(main)
+	var menu = main.get_node("MainMenu")
+	var audio: AudioController = main.get_node("AudioController")
+	var mode: PackedScene = load("res://scenes/prototype/modes/prototype_16bit.tscn")
+	var game_scene: Node = mode.instantiate()
+	menu._switch_scene(game_scene)
+	var game: GameController = game_scene.get_node("GameController")
+	assert(game._audio == audio and audio.district_players.size() == 5)
+	var bell: AudioStreamPlayer = audio.district_players["bell"]
+	var bell_id := bell.get_instance_id()
+	var count := audio.get_child_count()
+	for season in 4:
+		game.district.season = season
+		game.district.load_district()
+		assert(audio.get_node("Music").playing)
+		assert((audio.get_node("Music").stream as AudioStreamOggVorbis).loop == game.audio_config.district_loop)
+		assert(is_equal_approx(audio.get_node("Music").stream.get_length(), game.audio_config.district_themes[season].get_length()))
+		assert(audio.get_child_count() == count and audio.district_players["bell"].get_instance_id() == bell_id)
+	audio.set_music_enabled(false)
+	game.district.cue("bell")
+	assert(bell.playing and not audio.music_enabled)
+	audio.set_sound_enabled(false)
+	assert(not bell.playing and not audio.sound_enabled)
+	for id: String in ["apex", "bell", "brick", "snap", "victory"]:
+		audio.play_district_cue(id)
+		assert(not audio.district_players[id].playing)
+	audio.play_cue(475)
+	assert(not audio._entries[475].player.playing)
+	audio.set_music_enabled(true)
+	assert(audio.music_enabled and not audio.sound_enabled)
+	game.start_match()
+	assert(audio.get_child_count() == count and not audio.sound_enabled and audio.music_enabled)
+	menu._restore_menu(game_scene)
+	assert(audio.district_players.is_empty() and not is_instance_id_valid(bell_id))
+	assert(audio.music_enabled and audio.sound_enabled and is_equal_approx(audio.get_node("Music").volume_db, -10.0))
+	game_scene.free()
+	var next_scene: Node = mode.instantiate()
+	menu._switch_scene(next_scene)
+	assert(audio.district_players.size() == 5 and audio.get_child_count() == count)
+	assert(audio.music_enabled and audio.sound_enabled)
+	menu._restore_menu(next_scene)
+	next_scene.free()
+	main.free()
+
+
+func _check_music_configuration() -> void:
+	var scene: Node = load("res://scenes/prototype/modes/prototype_8bit.tscn").instantiate()
+	root.add_child(scene)
+	var game: GameController = scene.get_node("GameController")
+	var music: AudioStreamPlayer = game._audio.get_node("Music")
+	music.volume_db = -23.0
+	game._theme_rng.seed = 1234
+	game._starting_phase = 0
+	game.round_number = 1
+	game._last_tracks.clear()
+	game._apply_round_theme()
+	var first: AudioStream = game._last_tracks[0]
+	assert(first in game.audio_config.phase_playlists[0].tracks)
+	assert((music.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_PINGPONG)
+	game._apply_round_theme()
+	assert(game._last_tracks[0] != first)
+	assert(is_equal_approx(music.volume_db, -23.0))
+	game._theme_rng.seed = 1234
+	game._last_tracks.clear()
+	game._apply_round_theme()
+	assert(game._last_tracks[0] == first, "seeded playlist choice changed")
+	scene.free()
+
+
 func _run() -> void:
+	_check_music_configuration()
 	_check_selected_set()
+	_check_district_audio()
+	_check_shared_lifecycle()
 	var classic: AudioCueSet = load("res://resources/audio/classic_gameplay_cues.tres")
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var prototype: Node = load("res://scenes/prototype/prototype_%s.tscn" % mode).instantiate()
+		var prototype: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode).instantiate()
 		root.add_child(prototype)
 		var game: GameController = prototype.get_node("GameController")
 		var audio: AudioController = game.get_node("AudioController")
+		assert(audio.cue_bus == &"SFX" and audio.get_node("Music").bus == &"Music")
 		assert(audio.get_parent() == game, "%s: audio controller parent" % mode)
 		assert(audio.cue_set == (load("res://resources/audio/8bit_gameplay_cues.tres") if mode == "8bit" else classic), "%s: cue set" % mode)
-		assert(audio._entries.size() == 5 and audio.get_child_count() == (6 if mode == "8bit" else 5), "%s: cue entries or player count (931, 267, 475, 1138, 1141)" % mode)
+		assert(audio._entries.size() == 5 and audio.get_child_count() == 6, "%s: cue entries or player count (931, 267, 475, 1138, 1141)" % mode)
 		assert(game.find_children("*", "AudioStreamPlayer", false, false).is_empty(), "%s: unexpected game audio players (cues 931, 267, 475, 1138, 1141)" % mode)
 		for line: int in [931, 267, 475, 1138, 1141]:
 			var player: AudioStreamPlayer = audio.get_node("Cue%d" % line)
@@ -89,5 +198,6 @@ func _run() -> void:
 		for entry: AudioController.CueEntry in audio._entries.values():
 			assert(not entry.player.playing, "%s cue %d: playback after match reset" % [mode, entry.cue.source_line])
 		prototype.free()
+	await create_timer(0.2).timeout
 	print("Audio controller checks passed")
 	quit()

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/game/game_visuals.gd" id="1_visuals"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/gorilla_actor.tscn" id="2_gorilla"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/banana_projectile.tscn" id="3_banana"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/wind_indicator.tscn" id="4_wind"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/building_impact.tscn" id="5_impact"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/atlas_impact.tscn" id="6_atlas"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/gorilla_hit_burst.tscn" id="7_burst"]
+
+[node name="RuntimeGameVisuals" type="Node2D"]
+script = ExtResource("1_visuals")
+
+[node name="Player1Gorilla" parent="." instance=ExtResource("2_gorilla")]
+
+[node name="Player2Gorilla" parent="." instance=ExtResource("2_gorilla")]
+
+[node name="BananaProjectile" parent="." instance=ExtResource("3_banana")]
+
+[node name="WindIndicator" parent="." instance=ExtResource("4_wind")]
+
+[node name="BuildingImpact" parent="." instance=ExtResource("5_impact")]
+
+[node name="AtlasImpact" parent="." instance=ExtResource("6_atlas")]
+
+[node name="GorillaHitBurst" parent="." instance=ExtResource("7_burst")]

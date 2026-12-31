@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WorldProfile" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/world_profile.gd" id="script"]
+[ext_resource type="TileSet" path="res://assets/gorilla-bas-extract/tilemaps/skyline-cga.tres" id="sky"]
+[ext_resource type="TileSet" path="res://assets/gorilla-bas-extract/tilemaps/sun-cga.tres" id="sun"]
+[ext_resource type="Resource" path="res://resources/audio/classic_gameplay_cues.tres" id="cues"]
+
+[resource]
+script = ExtResource("script")
+source = 0
+classic_night = true
+sixteen_bit = false
+neon_street = false
+biome = 0
+viewport_size = Vector2i(320, 200)
+background_color = Color(0, 0, 0, 1)
+skyline_tiles = ExtResource("sky")
+celestial_tiles = ExtResource("sun")
+gameplay_cues = ExtResource("cues")
+initial_season = 0
+classic_seed = 7

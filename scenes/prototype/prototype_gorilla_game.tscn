@@ -10,5 +10,6 @@
 script = ExtResource("1_20mrc")
 
 [node name="AudioController" parent="." unique_id=2014231908 instance=ExtResource("1_x5ggc")]
+cue_bus = &"UI"
 
 [node name="MainMenu" parent="." unique_id=2031666756 instance=ExtResource("2_20mrc")]

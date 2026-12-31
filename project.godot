@@ -20,10 +20,6 @@ boot_splash/use_filter=false
 
 driver/output_latency=20
 
-[autoload]
-
-StateController="*res://scripts/game/state_controller.gd"
-
 [config]
 
 name="Gorilla.BAS: Reassembled!"
@@ -41,6 +37,118 @@ project/assembly_name="GorillaBasReassembled"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")
+
+[input]
+
+aim_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194319)]
+}
+
+aim_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194321)]
+}
+
+power_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194322)]
+}
+
+power_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194320)]
+}
+
+fire={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32), Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310)]
+}
+
+confirm_yes={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":89)]
+}
+
+confirm_no={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":78)]
+}
+
+menu_exit={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":69)]
+}
+
+menu_intro={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":86)]
+}
+
+menu_play={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":80)]
+}
+
+replay={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":84)]
+}
+
+restart={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":82)]
+}
+
+help={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":72)]
+}
+
+season={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":83)]
+}
+
+sound={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":78)]
+}
+
+music={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":77)]
+}
+
+appearance={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":66)]
+}
+
+appearance_player_one={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":49)]
+}
+
+appearance_player_two={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":50)]
+}
+
+appearance_knot={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":75)]
+}
+
+motion={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":80)]
+}
+
+weather={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":70)]
+}
 
 [physics]
 

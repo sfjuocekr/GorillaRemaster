@@ -1,0 +1,19 @@
+[gd_resource type="TileSet" format=3 uid="uid://6dxipb8t1f5c"]
+
+[ext_resource type="Texture2D" uid="uid://btxs5rsfd8iyi" path="res://assets/neon/rain8.png" id="1_5uspb"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_05yvi"]
+texture = ExtResource("1_5uspb")
+texture_region_size = Vector2i(8, 8)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+4:0/0 = 0
+5:0/0 = 0
+6:0/0 = 0
+7:0/0 = 0
+
+[resource]
+tile_size = Vector2i(8, 8)
+sources/0 = SubResource("TileSetAtlasSource_05yvi")

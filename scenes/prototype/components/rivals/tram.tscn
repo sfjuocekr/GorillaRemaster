@@ -1,0 +1,66 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="Curve2D" id="track"]
+_data = {"points": PackedVector2Array(0, 0, 0, 0, -90, 0, 0, 0, 0, 0, 1110, 0)}
+point_count = 2
+
+[node name="Tram" type="Path2D"]
+z_index = -7
+curve = SubResource("track")
+
+[node name="Car" type="PathFollow2D" parent="."]
+rotates = false
+loop = false
+
+[node name="Outline" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(0, 0, 78, 0, 78, 19, 0, 19)
+color = Color(0.141176, 0.117647, 0.262745, 1)
+
+[node name="Body" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(2, 2, 76, 2, 76, 16, 2, 16)
+color = Color(0.890196, 0.313725, 0.282353, 1)
+
+[node name="Window1" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(4, 3, 10, 3, 10, 11, 4, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window2" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(12, 3, 18, 3, 18, 11, 12, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window3" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(20, 3, 26, 3, 26, 11, 20, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window4" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(28, 3, 34, 3, 34, 11, 28, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window5" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(36, 3, 42, 3, 42, 11, 36, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window6" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(44, 3, 50, 3, 50, 11, 44, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window7" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(52, 3, 58, 3, 58, 11, 52, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window8" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(60, 3, 66, 3, 66, 11, 60, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Window9" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(68, 3, 74, 3, 74, 11, 68, 11)
+color = Color(1, 0.890196, 0.568627, 1)
+
+[node name="Stripe" type="Polygon2D" parent="Car"]
+polygon = PackedVector2Array(1, 13, 77, 13, 77, 15, 1, 15)
+color = Color(1, 0.737255, 0.439216, 1)
+
+[node name="Pantograph" type="Line2D" parent="Car"]
+points = PackedVector2Array(29, 0, 36, -8, 43, 0)
+width = 2.0
+default_color = Color(0.141176, 0.117647, 0.262745, 1)

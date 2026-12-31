@@ -6,12 +6,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	_check_indicator()
 	var scenes := [
-		"res://scenes/prototype/prototype_16bit.tscn",
-		"res://scenes/prototype/prototype_neon.tscn",
-		"res://scenes/prototype/prototype_glassgarden.tscn",
-		"res://scenes/prototype/prototype_ember.tscn",
-		"res://scenes/prototype/prototype_polar.tscn"
+		"res://scenes/prototype/modes/prototype_16bit.tscn",
+		"res://scenes/prototype/modes/prototype_neon.tscn",
+		"res://scenes/prototype/modes/prototype_glassgarden.tscn",
+		"res://scenes/prototype/modes/prototype_ember.tscn",
+		"res://scenes/prototype/modes/prototype_polar.tscn"
 	]
 	for path in scenes:
 		var scene := load(path).instantiate() as Node
@@ -66,3 +67,30 @@ func _particle_x(district) -> float:
 	if district.neon:
 		return district.neon.weather_particle_x(2, 0)
 	return district.weather_particle_x(2, 856.0)
+
+
+func _check_indicator() -> void:
+	var indicator = load("res://scenes/prototype/components/wind_indicator.tscn").instantiate()
+	root.add_child(indicator)
+	var cga = preload("res://scripts/game/config/cga.gd")
+	indicator.configure(true, true, Vector2(320, 200))
+	assert(indicator.shaft.color == cga.building(true))
+	assert(not indicator.visible)
+	indicator.update_wind(3, 160.0, 180.0)
+	assert(indicator.visible)
+	assert(indicator.shaft.polygon[0] == Vector2(160, 183))
+	assert(indicator.shaft.polygon[1] == Vector2(170, 183))
+	assert(indicator.arrow.get_child(0).polygon[0] == Vector2(168, 182))
+	indicator.update_wind(-3, 160.0, 180.0)
+	assert(indicator.shaft.polygon[0] == Vector2(151, 183))
+	assert(indicator.arrow.get_child(0).polygon[0] == Vector2(152, 182))
+	indicator.configure(false, false, Vector2(640, 480))
+	assert(indicator.shaft.color == Color("#ffff55"))
+	for pixel in indicator.arrow.get_children():
+		assert(pixel.color == indicator.shaft.color)
+	indicator.update_wind(3, 320.0, -1.0, 450.0)
+	assert(indicator.shaft.polygon[0] == Vector2(320, 442))
+	assert(indicator.shaft.polygon[1] == Vector2(340, 442))
+	indicator.update_wind(0)
+	assert(not indicator.visible)
+	indicator.free()
