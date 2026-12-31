@@ -30,7 +30,7 @@ func _on_victory_pose(winner: int, step: int) -> void:
 	victory_events.append(Vector2i(winner, step))
 
 
-func _check_wind_trajectory(controller: GameController, gravity_scale: float) -> void:
+func _check_wind_trajectory(controller: GameController) -> void:
 	controller.start_match()
 	var original_wind: int = controller.wind
 	var original_gravity: float = controller.gravity
@@ -42,7 +42,7 @@ func _check_wind_trajectory(controller: GameController, gravity_scale: float) ->
 		player.velocity = 60.0
 		controller._fire_shot()
 		var direction := 1.0 if player_index == 0 else -1.0
-		var expected_launch := Vector2(direction * cos(PI / 6.0), -sin(PI / 6.0) * gravity_scale) * 60.0
+		var expected_launch := Vector2(direction * cos(PI / 6.0), -sin(PI / 6.0)) * 60.0
 		if not controller._projectile_velocity.is_equal_approx(expected_launch):
 			_fail_check()
 			return
@@ -56,7 +56,7 @@ func _check_wind_trajectory(controller: GameController, gravity_scale: float) ->
 		controller._projectile_velocity = initial_velocity
 		controller._advance_projectile(0.5)
 		var elapsed := 0.5 * (1 if controller._is_cga else 2)
-		var acceleration := Vector2(float(test_wind) / 5.0, 10.0 * gravity_scale)
+		var acceleration := Vector2(float(test_wind) / 5.0, 10.0)
 		var expected_velocity := initial_velocity + acceleration * elapsed
 		var expected_position := start + initial_velocity * elapsed + 0.5 * acceleration * elapsed * elapsed
 		if not (controller.phase == GameController.Phase.PROJECTILE):
@@ -190,7 +190,7 @@ func _check_side_impacts(controller: GameController) -> void:
 func _check_orientation(controller: GameController) -> void:
 	for index: int in range(2):
 		var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[index]
-		if sprite.atlas_coords.y != index + (2 if controller._is_cga and controller.classic_night else 0):
+		if sprite.atlas_coords.y != index + (2 if controller.classic_night else 0):
 			_fail_check()
 			return
 
@@ -223,29 +223,29 @@ func _check_ega_idle_after_missed_shot(controller: GameController) -> void:
 
 
 func _check_sun_rendering(controller: GameController, expected_texture: Texture2D, expected_x: float) -> Vector2:
-	var sun: TileMapLayer = controller._visuals._sun
-	var atlas := sun.tile_set.get_source(0) as TileSetAtlasSource
-	assert(atlas.texture == expected_texture and sun.tile_set.tile_size == Vector2i(48, 48))
-	assert(sun.position.x + 24 == expected_x and sun.position.y >= 8.0)
+	var sun: DayNight = controller._visuals._sun
+	assert(sun.texture == expected_texture and sun.region_rect.size == Vector2(48, 48))
+	(controller.get_node("InterfaceController") as InterfaceController)._position_sun(0.0, 1)
+	assert(sun.position.x == expected_x and sun.position.y >= 8.0)
 	assert(sun.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
 	var image := expected_texture.get_image()
 	var sample := Vector2.ZERO
 	for frame_index: int in range(2):
 		controller._visuals.set_sun_reacting(frame_index == 1)
-		assert(sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame_index, int(controller.classic_night)))
+		assert(sun._reacting == bool(frame_index))
 		for y: int in range(48):
 			for x: int in range(48):
 				var pixel := image.get_pixel(x + frame_index * 48, y + 48 * int(controller.classic_night))
 				if not controller.classic_night and pixel.a == 0:
 					pixel = image.get_pixel(x + 96, y)
-				var point := sun.position + Vector2(x + 0.5, y + 0.5)
+				var point := sun.position + Vector2(x - 23.5, y - 23.5)
 				assert(controller._visuals._point_is_sun_color(point) == (pixel.a > 0.5 and pixel.is_equal_approx(controller._sun_color)))
 				if frame_index == 0 and pixel.is_equal_approx(controller._sun_color):
 					sample = point
 	controller._visuals.set_sun_reacting(false)
 	controller._fire_shot()
 	controller._check_sun_sample(sample)
-	assert(sun.get_cell_atlas_coords(Vector2i.ZERO).x == 1 and not controller._visuals._banana.visible)
+	assert(sun._reacting and not controller._visuals._banana.visible)
 	controller._check_sun_sample(sun.position + Vector2(60, 24))
 	assert(controller._visuals._banana.visible)
 	controller._reset_sun_after_shot()
@@ -269,13 +269,17 @@ func _check_gorilla_pose_stability(controller: GameController, positions: Array[
 
 func _check_extracted_gorilla_cells(controller: GameController) -> void:
 	var image: Image = (GameVisuals.GORILLA_CGA_TEXTURE if controller._is_cga else GameVisuals.GORILLA_EGA_TEXTURE).get_image()
-	assert(image.get_size() == Vector2i(96, 128 if controller._is_cga else 64))
+	assert(image.get_size() == Vector2i(96, 128))
 	for frame: int in range(3):
 		var feet: bool = false
 		for y: int in range(32):
 			for x: int in range(32):
 				var pixel: Color = image.get_pixel(frame * 32 + x, y)
 				var mirrored: Color = image.get_pixel(frame * 32 + 31 - x, y + 32)
+				var night := image.get_pixel(frame * 32 + x, y + 64)
+				assert(pixel.a == night.a)
+				if night.a > 0.0:
+					assert(night == Color("00aa00" if controller._is_cga else "aa5500"))
 				assert(pixel.a == mirrored.a and (pixel.a == 0.0 or pixel == mirrored))
 				if y == 31 and pixel.a > 0.0:
 					feet = true
@@ -1032,7 +1036,7 @@ func _check_input_repeat(controller: GameController) -> void:
 
 func _check_projectile_behavior(controller: GameController, generator: BuildingSkylineGenerator) -> void:
 
-	_check_wind_trajectory(controller, 1.0)
+	_check_wind_trajectory(controller)
 	if not (is_equal_approx(controller.banana_speed, 1.0)):
 		_fail_check()
 		return
@@ -1227,12 +1231,12 @@ func _check_cga_scenarios() -> void:
 	if not (cga_controller._explosion_radius == 5.25):
 		_fail_check()
 		return
-	_check_wind_trajectory(cga_controller, 200.0 / 350.0)
+	_check_wind_trajectory(cga_controller)
 	_check_descending_roof_impact(cga_controller)
 	_check_side_impacts(cga_controller)
 	_check_projectile_resolution(cga_controller)
 	_check_projectile_sample_order(cga_controller)
-	if not ((cga_controller._visuals._sun.tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png")):
+	if not (cga_controller._visuals._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png")):
 		_fail_check()
 		return
 	var cga_sun_sample: Vector2 = _check_sun_rendering(cga_controller, load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"), 160.0)
@@ -1252,11 +1256,11 @@ func _check_cga_scenarios() -> void:
 	if not (cga_controller.phase == GameController.Phase.PROJECTILE):
 		_fail_check()
 		return
-	if not (cga_controller._visuals._sun.get_cell_atlas_coords(Vector2i.ZERO).x == 1 and not cga_controller._visuals._banana.visible):
+	if not (cga_controller._visuals._sun._reacting and not cga_controller._visuals._banana.visible):
 		_fail_check()
 		return
 	cga_controller._check_sun_sample(cga_controller._visuals._sun.position + Vector2(60.0, 24.0))
-	if not (cga_controller._visuals._sun.get_cell_atlas_coords(Vector2i.ZERO).x == 1 and cga_controller._visuals._banana.visible):
+	if not (cga_controller._visuals._sun._reacting and cga_controller._visuals._banana.visible):
 		_fail_check()
 		return
 	# The original reaction lasts for the whole shot, even after leaving the sun.
@@ -1268,7 +1272,7 @@ func _check_cga_scenarios() -> void:
 		if not (cga_controller.phase == GameController.Phase.PROJECTILE):
 			_fail_check()
 			return
-		if not (cga_controller._visuals._sun.get_cell_atlas_coords(Vector2i.ZERO).x == 1):
+		if not (cga_controller._visuals._sun._reacting):
 			_fail_check()
 			return
 	if not (cga_controller._projectile_elapsed > 16.0):
@@ -1279,20 +1283,20 @@ func _check_cga_scenarios() -> void:
 	if not (cga_controller.phase == GameController.Phase.TURN_PAUSE):
 		_fail_check()
 		return
-	if not (cga_controller._visuals._sun.get_cell_atlas_coords(Vector2i.ZERO).x == 0 and not cga_controller._visuals._banana.visible):
+	if not (not cga_controller._visuals._sun._reacting and not cga_controller._visuals._banana.visible):
 		_fail_check()
 		return
 	cga_controller.start_match()
 	cga_controller._fire_shot()
 	cga_controller._check_sun_sample(cga_sun_sample)
-	if not (cga_controller._visuals._sun.get_cell_atlas_coords(Vector2i.ZERO).x == 1):
+	if not (cga_controller._visuals._sun._reacting):
 		_fail_check()
 		return
 	if not (_detect_and_resolve_gorilla(cga_controller, cga_controller._visuals.gorilla_collision_bounds(1).get_center())):
 		_fail_check()
 		return
 	cga_controller._process(0.5)
-	if not (cga_controller._visuals._sun.get_cell_atlas_coords(Vector2i.ZERO).x == 0 and cga_controller.phase == GameController.Phase.VICTORY_DANCE):
+	if not (not cga_controller._visuals._sun._reacting and cga_controller.phase == GameController.Phase.VICTORY_DANCE):
 		_fail_check()
 		return
 	cga_controller.start_match()

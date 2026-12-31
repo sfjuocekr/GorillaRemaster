@@ -1,6 +1,6 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://cus3725cm458t"]
 
-[ext_resource type="Texture2D" path="res://assets/gorilla-bas-extract/textures/sun-ega-sheet.png" id="1_da84d"]
+[ext_resource type="Texture2D" uid="uid://bg6wy11kksssx" path="res://assets/gorilla-bas-extract/textures/sun-ega-sheet.png" id="1_da84d"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_d518l"]
 texture = ExtResource("1_da84d")

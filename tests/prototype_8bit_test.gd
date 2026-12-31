@@ -103,7 +103,7 @@ func _ready() -> void:
 	assert(game.get_parent() == scene and game.world_root == world and world.source_mode == 2)
 	assert(game.get_node("AudioController").cue_set.resource_path == "res://resources/audio/8bit_gameplay_cues.tres")
 	var music: AudioStreamPlayer = game.get_node("AudioController/Music")
-	assert(music.playing and (game.get_node("ThemeController") as ThemeController).phase == game._starting_phase)
+	assert(music.playing and game.theme_controller.phase == game._starting_phase)
 	assert(game._last_tracks[game._starting_phase] in game.audio_config.phase_playlists[game._starting_phase].tracks)
 	for playlist: MusicPlaylist in game.audio_config.phase_playlists:
 		for track: AudioStream in playlist.tracks:
@@ -117,7 +117,6 @@ func _ready() -> void:
 	var backdrop := hud._message_label.get_theme_stylebox("normal") as StyleBoxFlat
 	assert(backdrop.bg_color == scene.get_node("Background").color)
 	assert(game._screen_size == Vector2(640, 480) and game._world_size == Vector2(1280, 480))
-	assert(is_equal_approx(game._gravity_scale, 480.0 / 350.0))
 	assert(world.destruction_image.get_size() == Vector2i(1280, 480))
 	assert(game._camera != null and game._camera.enabled and game._camera.get_parent() == world)
 	assert(game._camera_center_for(0.0) == 320.0 and game._camera_center_for(1280.0) == 960.0)
@@ -171,23 +170,24 @@ func _ready() -> void:
 		for index: int in range(2):
 			assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(2 if index == 1 else 0, index))
 	game.start_match(12345)
-	var sky_y := 176 if (game.get_node("ThemeController") as ThemeController).phase == 3 else 48
-	assert((visuals._sun.tile_set.get_source(0) as TileSetAtlasSource).texture == GameVisuals.ATLAS_8BIT)
-	assert(visuals._sun.tile_set.tile_size == Vector2i(48, 48))
-	assert(visuals._sun.position.x == 616 and visuals._sun.position.y >= 8)
+	var sky_y := 176 if game.theme_controller.phase == 3 else 48
+	assert(visuals._sun.texture == GameVisuals.ATLAS_8BIT)
+	assert(visuals._sun.region_rect.size == Vector2(48, 48))
+	hud._position_sun(0.0, 1)
+	assert(visuals._sun.position.x == 640 and visuals._sun.position.y - 24 >= 8)
 	var sun_image: Image = GameVisuals.ATLAS_8BIT.get_image()
 	for frame: int in range(2):
 		visuals.set_sun_reacting(frame == 1)
-		assert(visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame, 0))
+		assert(visuals._sun._reacting == bool(frame))
 		for y: int in range(48):
 			for x: int in range(48):
-				var point := visuals._sun.position + Vector2(x + 0.5, y + 0.5)
+				var point := visuals._sun.position + Vector2(x - 23.5, y - 23.5)
 				assert(visuals._point_is_sun_color(point) == (sun_image.get_pixel(x + frame * 48, y + sky_y).a > 0.5))
 		assert(not visuals._point_is_sun_color(visuals._sun.position + Vector2(48, 24)))
 	assert(visuals._banana.region_rect == Rect2(120, 0, 8, 8))
 	assert(visuals._banana.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
 	visuals.set_sun_reacting(false)
-	assert(visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
+	assert(not visuals._sun._reacting)
 	game.start_match(12345)
 	var buildings: Array[Rect2i] = world.generated_buildings.duplicate()
 	var positions: Array[Vector2] = game.gorilla_positions.duplicate()
@@ -288,15 +288,15 @@ func _ready() -> void:
 	var colors := {}
 	for step: int in range(8):
 		var expected := (game._starting_phase + step) % 4
-		assert((game.get_node("ThemeController") as ThemeController).phase == expected)
-		var band := (game.get_node("ThemeController") as ThemeController).window_color()
+		assert(game.theme_controller.phase == expected)
+		var band := game.theme_controller.window_color()
 		assert(scene.get_node("Background").color == band and backdrop.bg_color == band)
 		var source := 1 if expected == 3 else 0
-		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
-		game._check_sun_sample(visuals._sun.position + Vector2(24, 24))
-		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(1, 0))
+		assert(visuals._sun._source == source and not visuals._sun._reacting)
+		game._check_sun_sample(visuals._sun.position)
+		assert(visuals._sun._source == source and visuals._sun._reacting)
 		game._reset_sun_after_shot()
-		assert(visuals._sun.get_cell_source_id(Vector2i.ZERO) == source and visuals._sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i.ZERO)
+		assert(visuals._sun._source == source and not visuals._sun._reacting)
 		colors[world.building_fills.modulate] = true
 		var title: AudioStream = game._last_tracks[expected]
 		assert(music.playing and title in game.audio_config.phase_playlists[expected].tracks)

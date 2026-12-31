@@ -1,7 +1,0 @@
-[gd_scene format=3 uid="uid://imvgfspt8op1"]
-
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/cities/neon_rain.tscn" id="base"]
-[ext_resource type="Script" uid="uid://dfotygask64g7" path="res://scripts/rivals/living_city.gd" id="script"]
-
-[node name="LivingCity" unique_id=1301841802 instance=ExtResource("base")]
-script = ExtResource("script")

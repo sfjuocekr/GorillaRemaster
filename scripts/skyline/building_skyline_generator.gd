@@ -453,7 +453,7 @@ func _create_fill_layer(bounds: Rect2i, color_attribute: int, building_index: in
 	var fill_atlas_column: int = _fill_atlas_column(color_attribute)
 	for row: int in range(rows):
 		for column: int in range(columns):
-			fill_layer.set_cell(Vector2i(column, row), 0, Vector2i(fill_atlas_column, int(source_mode == 0 and classic_night)))
+			fill_layer.set_cell(Vector2i(column, row), 0, Vector2i(fill_atlas_column, int(classic_night)))
 
 	return fill_layer
 
@@ -471,12 +471,12 @@ func _create_outline_layers(bounds: Rect2i, building_index: int) -> Array[TileMa
 	for column: int in range(outline_columns):
 		var top_atlas: int = 5 if column == 0 else (7 if column == outline_columns - 1 else 6)
 		var bottom_atlas: int = 10 if column == 0 else (12 if column == outline_columns - 1 else 11)
-		top_layer.set_cell(Vector2i(column, 0), 0, Vector2i(top_atlas, int(source_mode == 0 and classic_night)))
-		bottom_layer.set_cell(Vector2i(column, outline_rows - 1), 0, Vector2i(bottom_atlas, int(source_mode == 0 and classic_night)))
+		top_layer.set_cell(Vector2i(column, 0), 0, Vector2i(top_atlas, int(classic_night)))
+		bottom_layer.set_cell(Vector2i(column, outline_rows - 1), 0, Vector2i(bottom_atlas, int(classic_night)))
 	for row: int in range(1, outline_rows - 1):
-		side_layer.set_cell(Vector2i(0, row), 0, Vector2i(8, int(source_mode == 0 and classic_night)))
+		side_layer.set_cell(Vector2i(0, row), 0, Vector2i(8, int(classic_night)))
 		if outline_columns > 1:
-			side_layer.set_cell(Vector2i(outline_columns - 1, row), 0, Vector2i(9, int(source_mode == 0 and classic_night)))
+			side_layer.set_cell(Vector2i(outline_columns - 1, row), 0, Vector2i(9, int(classic_night)))
 
 	return [top_layer, side_layer, bottom_layer]
 
@@ -506,7 +506,7 @@ func _populate_window_layer(windows_layer: TileMapLayer, bounds: Rect2i, window_
 			if source_mode == 0:
 				source_window_color = 0 if rng.randi_range(1, 2) == 2 else 3
 			var window_atlas_column: int = 3 if source_window_color == 0 or source_window_color == 8 else 4
-			windows_layer.set_cell(Vector2i(window_columns, window_row), 0, Vector2i(window_atlas_column, int(source_mode == 0 and classic_night)))
+			windows_layer.set_cell(Vector2i(window_columns, window_row), 0, Vector2i(window_atlas_column, int(classic_night)))
 			window_row += 1
 			source_i -= window_height_step
 		window_rows = maxi(window_rows, window_row)

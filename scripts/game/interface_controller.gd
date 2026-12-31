@@ -27,6 +27,9 @@ func _ready() -> void:
 	$WindowHUD.theme = MODE_THEMES[theme_index].duplicate(true)
 	if theme_index == 0 and _controller.classic_night:
 		$WindowHUD.theme.set_color("font_color", "HudLabel", preload("res://scripts/game/config/cga.gd").NIGHT_INK)
+	if theme_index == 1 and _controller.classic_night:
+		$WindowHUD.theme.set_font("font", "HudLabel", preload("res://resources/ui/classic_font.tres"))
+		$WindowHUD.theme.get_stylebox("panel", "ConfirmationPanel").bg_color = Color.BLACK
 	_margin = $WindowHUD.theme.get_constant("margin", "HudLabel")
 	_panel_height = $WindowHUD.theme.get_constant("panel_height", "HudLabel")
 	var canvas: Control = _build_hud()
@@ -42,7 +45,7 @@ func _position_sun(top: float, factor: int) -> void:
 		clearance = 122.0
 	# Keep a full tile of sky even when the score fits in the window margin.
 	var inset := maxf(8.0, ceilf((clearance - top) / (factor * _controller._camera.zoom.y)))
-	sun.position.y = inset
+	sun.position.y = inset + sun.region_rect.size.y * 0.5
 
 
 
@@ -76,8 +79,8 @@ func _build_hud() -> Control:
 	_match_label.offset_bottom -= 32.0
 	_match_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_replay_label = _make_label(canvas, "ReplayHud", false, true)
-	_replay_label.anchor_left = 1.0 / 3.0
-	_replay_label.anchor_right = 2.0 / 3.0
+	_replay_label.anchor_left = 0.0
+	_replay_label.anchor_right = 1.0
 	_replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for label: Label in [_round_label, _match_label, _replay_label]:
 		label.theme_type_variation = "HudSmallLabel" if _controller.sixteen_bit and label == _round_label else "HudBottomLabel"
@@ -152,8 +155,9 @@ func _refresh() -> void:
 		else:
 			var winner: PlayerState = players[0] if players[0].score > players[1].score else players[1]
 			_match_label.text = "%s WINS" % winner.player_name.to_upper()
-	_replay_label.visible = not _controller.sixteen_bit and _controller.phase == GameController.Phase.MATCH_OVER and _controller.confirmation == GameController.Confirmation.NONE
-	_replay_label.text = "[T] SAME ROOFS  /  [R] RESTART" if _controller.replay_available else "[R] RESTART"
+	_round_label.visible = _controller.phase != GameController.Phase.MATCH_OVER
+	_replay_label.text = _controller.replay_prompt()
+	_replay_label.visible = not _replay_label.text.is_empty()
 	_confirmation_panel.visible = _controller.confirmation != GameController.Confirmation.NONE
 	if _controller.confirmation == GameController.Confirmation.RESTART:
 		_confirmation_label.text = "RESTART MATCH?\nY / N"

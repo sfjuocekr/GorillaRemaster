@@ -12,7 +12,7 @@ func run() -> void:
 		menu._on_level_selected(mode)
 		menu._on_view_intro_pressed()
 		assert(menu._intro_panel.visible and menu._intro_step == 0)
-		assert(menu._ega_filter.visible == (mode == 3))
+		assert(not menu._intro_panel.has_node("EgaNightFilter"))
 		menu._process(menu._intro_remaining + 0.01)
 		assert(menu._intro_step == 1)
 		var sprite: Sprite2D = menu._intro_sprites[0]
@@ -32,5 +32,5 @@ func run() -> void:
 		assert(not menu._intro_panel.visible and menu._intro_step == -1)
 		assert(menu.view_intro.has_focus())
 	shell.free()
-	print("intro scene checks passed: ten modes, poses, night filter, skip, focus")
+	print("intro scene checks passed: ten modes, poses, sprite palettes, skip, focus")
 	quit()

@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/introduction.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/16bit/rivals.png" id="sheet"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/city_title.tscn" id="title"]
+
+[node name="IntroPanel" instance=ExtResource("base")]
+
+[node name="Player1Sprite" parent="IntroContent/Stage" index="0"]
+texture = ExtResource("sheet")
+region_enabled = true
+region_rect = Rect2(0, 112, 32, 32)
+
+[node name="Player2Sprite" parent="IntroContent/Stage" index="1"]
+texture = ExtResource("sheet")
+region_enabled = true
+region_rect = Rect2(0, 144, 32, 32)
+
+[node name="CityTitle" parent="." index="0" instance=ExtResource("title")]
+anchor_right = 1.0
+anchor_bottom = 1.0

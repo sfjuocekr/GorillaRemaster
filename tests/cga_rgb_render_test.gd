@@ -1,7 +1,7 @@
 extends SceneTree
 
 const EGA := ["000000", "0000aa", "00aa00", "00aaaa", "aa0000", "aa00aa", "aa5500", "aaaaaa", "555555", "5555ff", "55ff55", "55ffff", "ff5555", "ff55ff", "ffff55", "ffffff"]
-var NIGHT := [0, 0, 1, 3, 4, 5, 6, 8, 0, 9, 10, 3, 12, 13, 14, 15].map(func(i): return EGA[i])
+const NIGHT := ["000000", "00aaaa", "aa0000", "aa5500", "aaaaaa", "555555", "ffff55", "ffffff"]
 
 
 func _initialize() -> void:
@@ -13,31 +13,15 @@ func _run() -> void:
 		if not await _check(index):
 			quit(1)
 			return
-	root.size = Vector2i(640,350)
-	var swatches := Control.new()
-	root.add_child(swatches)
-	swatches.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for i in 16:
-		var patch := ColorRect.new()
-		patch.color = Color(EGA[i])
-		patch.position.x = i * 40
-		patch.size = Vector2(40,350)
-		swatches.add_child(patch)
-	swatches.add_child(preload("res://scenes/prototype/ega_night_filter.tscn").instantiate())
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var frame := root.get_texture().get_image()
-	for i in 16:
-		assert(frame.get_pixel(i * 40 + 20, 100).to_html(false) == NIGHT[i])
-	swatches.free()
 	print("CGA and EGA Day and Night palette checks passed")
 	quit()
 
 
 func _check(index: int) -> bool:
 	root.size = Vector2i(960,600) if index == 0 else Vector2i(1280,700)
-	var menu: Control = preload("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
-	root.add_child(menu)
+	var shell := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(shell)
+	var menu: Control = shell.get_node("MainMenu")
 	assert(menu.level.get_item_text(index) == ("CGA · Day" if index == 0 else "EGA · Night"))
 	menu.level.select(index)
 	menu.level.item_selected.emit(index)
@@ -47,6 +31,8 @@ func _check(index: int) -> bool:
 	var intro := root.get_texture().get_image()
 	var intro_colors := _colors(intro)
 	assert(intro_colors.has("55ffff" if index == 0 else "ffffff"))
+	if index == 3:
+		assert(intro_colors.has("aa5500") and not intro_colors.has("ffaa55"))
 	if index == 0:
 		assert(intro_colors.has("ffffff"))
 		for color in intro_colors:
@@ -63,10 +49,10 @@ func _check(index: int) -> bool:
 		for color in night_intro:
 			assert(color in ["000000", "00aa00", "aa0000", "aa5500"])
 	else:
-		assert(not menu._ega_filter.visible)
-	var variant: Node = menu._levels[index].scene.instantiate()
-	var original: Node = menu._levels[menu.level.selected].scene.instantiate()
-	menu.free()
+		assert(menu._intro_sprites[0].frame_coords.y == 0)
+	var variant: Node = menu._levels[index].instantiate_match()
+	var original: Node = menu._levels[menu.level.selected].instantiate_match()
+	shell.free()
 	root.add_child(variant)
 	var game: GameController = variant.get_node("GameController")
 	game.start_match(12345)
@@ -83,14 +69,15 @@ func _check(index: int) -> bool:
 		assert(colors.size() == 5)
 		for ink in ["000000","55ffff","ff55ff","ffffff","ffff55"]:
 			assert(colors.has(ink))
-		await _check_cga_ui(game, ["000000","55ffff","ff55ff","ffffff","ffff55"])
+		await _check_classic_ui(game, ["000000","55ffff","ff55ff","ffffff","ffff55"])
 	else:
 		for ink in colors:
-			assert(ink in NIGHT or ink == EGA[7])
+			assert(ink in NIGHT)
 		assert(image.get_pixel(100, 160) == Color.BLACK)
 		assert(_has_black_windows(game, image, 2))
 		for ink in ["000000", "00aaaa", "555555", "aa5500", "aaaaaa"]:
 			assert(colors.has(ink))
+		await _check_classic_ui(game, NIGHT)
 	var geometry := game.building_generator.generated_buildings.duplicate()
 	variant.free()
 	root.add_child(original)
@@ -116,7 +103,7 @@ func _check(index: int) -> bool:
 		assert(night.size() == 5)
 		for ink in ["000000","00aa00","aa0000","aa5500","ffffff"]:
 			assert(night.has(ink))
-		await _check_cga_ui(base, ["000000","00aa00","aa0000","aa5500","ffffff"])
+		await _check_classic_ui(base, ["000000","00aa00","aa0000","aa5500","ffffff"])
 	else:
 		var day_frame := root.get_texture().get_image()
 		var day := _colors(day_frame)
@@ -134,7 +121,7 @@ func _check(index: int) -> bool:
 	return true
 
 
-func _check_cga_ui(game: GameController, palette: Array) -> void:
+func _check_classic_ui(game: GameController, palette: Array) -> void:
 	game.set_process(false)
 	game._start_victory_dance(0)
 	game._visuals.start_hit_burst(Vector2(160, 100))
@@ -171,7 +158,7 @@ func _colors(image: Image) -> Dictionary:
 func _has_black_windows(game: GameController, frame: Image, scale_factor: int) -> bool:
 	var checked := 0
 	for layer: TileMapLayer in game.building_generator.windows.get_children():
-		var atlas_row := 1 if game._is_cga and game.classic_night else 0
+		var atlas_row := int(game.classic_night)
 		for cell in layer.get_used_cells_by_id(0, Vector2i(3, atlas_row)):
 			var point := Vector2i(layer.position) + cell * layer.tile_set.tile_size + Vector2i.ONE
 			# Stay clear of HUD text and the bottom wind indicator.

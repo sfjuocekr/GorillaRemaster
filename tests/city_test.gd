@@ -19,7 +19,7 @@ func _run() -> void:
 		menu._process(20)
 		assert(not menu._city_intro.playing and not menu._intro_panel.visible)
 	for i in range(7,10):
-		_check_city(menu._levels[i].scene.instantiate())
+		_check_city(menu._levels[i].instantiate_match())
 	menu_scene.free()
 	print("Five title tracks, three living districts, damage, lighting, shots and scoring passed")
 	quit()
@@ -29,7 +29,7 @@ func _check_city(scene: Node) -> void:
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator
-	var district := game.district
+	var district := game.environment
 	var neon := district.living
 	for seed_value in [0,18,123456]:
 		game.start_match(seed_value)

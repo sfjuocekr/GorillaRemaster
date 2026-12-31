@@ -45,4 +45,3 @@ func _draw() -> void:
 			var flutter := roundf(sin(clock*5+j*.51)*1.6) if wind_sign else 0.0
 			var offset := Vector2(j*wind_sign,flutter) if wind_sign else Vector2(1,j)
 			rooftop_art.draw_rect(Rect2(pole+offset,Vector2(2,5)),Color("fa6960") if i%2 else Color("42efbf"))
-

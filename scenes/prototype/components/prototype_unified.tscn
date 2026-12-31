@@ -1,9 +1,7 @@
 [gd_scene format=3 uid="uid://boj7g2ppj617j"]
 
-[ext_resource type="PackedScene" uid="uid://4e06enlar82o" path="res://scenes/prototype/components/prototype_game_world.tscn" id="2_bi4kq"]
+[ext_resource type="Script" uid="uid://bkie2a2ieldc6" path="res://scripts/game/prototype_unified.gd" id="1_unified"]
 [ext_resource type="PackedScene" uid="uid://bw0fs51sfn1dc" path="res://scenes/prototype/components/prototype_game_controller.tscn" id="3_1peeu"]
-[ext_resource type="Script" path="res://scripts/game/prototype_unified.gd" id="1_unified"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/modes/ega_night_filter.tscn" id="4_filter"]
 [ext_resource type="Script" uid="uid://bxny4tpnx4q6" path="res://scripts/game/viewport_controller.gd" id="7_14t05"]
 
 [node name="PrototypeUnified" type="Node" unique_id=1163318395]
@@ -12,36 +10,21 @@ script = ExtResource("1_unified")
 [node name="ViewportController" type="Node" parent="." unique_id=1507563608 node_paths=PackedStringArray("background", "viewport_container", "game_viewport")]
 script = ExtResource("7_14t05")
 background = NodePath("../Background")
-background_color = Color(0.031373, 0.054902, 0.188235, 1)
 viewport_container = NodePath("../GameViewportContainer")
 game_viewport = NodePath("../GameViewportContainer/GameViewport")
 
 [node name="Background" type="ColorRect" parent="." unique_id=928624129]
 mouse_filter = 2
-color = Color(0.031373, 0.054902, 0.188235, 1)
 
 [node name="GameViewportContainer" type="SubViewportContainer" parent="." unique_id=390489041]
 texture_filter = 1
-offset_right = 1920.0
-offset_bottom = 1080.0
 
 [node name="GameViewport" type="SubViewport" parent="GameViewportContainer" unique_id=544905765]
 transparent_bg = true
 handle_input_locally = false
-size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
-[node name="GameWorld" parent="GameViewportContainer/GameViewport" unique_id=1757524508 instance=ExtResource("2_bi4kq")]
 
-[node name="GameController" parent="." unique_id=84599100 node_paths=PackedStringArray("building_generator", "world_root") instance=ExtResource("3_1peeu")]
-sixteen_bit = true
-building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
-world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
+[node name="GameController" parent="." unique_id=84599100 instance=ExtResource("3_1peeu")]
 
-[connection signal="playfield_scaled" from="ViewportController" to="GameController/InterfaceController" method="_position_sun" flags=1]
-
-[node name="Palette" type="CanvasLayer" parent="."]
-layer = 10
-
-[node name="EgaNightFilter" parent="Palette" instance=ExtResource("4_filter")]
-visible = false
+[connection signal="playfield_scaled" from="ViewportController" to="GameController/InterfaceController" method="_position_sun" flags=3]

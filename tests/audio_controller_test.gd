@@ -44,7 +44,7 @@ func _check_district_audio() -> void:
 	var scene: Node = load("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
-	var district = game.district
+	var district = game.environment
 	assert(game._audio.district_players.size() == 5)
 	assert(game._audio.get_node("Music").bus == &"Music")
 	var player: AudioStreamPlayer = game._audio.district_players["bell"]
@@ -81,14 +81,14 @@ func _check_shared_lifecycle() -> void:
 	var bell_id := bell.get_instance_id()
 	var count := audio.get_child_count()
 	for season in 4:
-		game.district.season = season
-		game.district.load_district()
+		game.environment.season = season
+		game.environment.load_environment()
 		assert(audio.get_node("Music").playing)
 		assert((audio.get_node("Music").stream as AudioStreamOggVorbis).loop == game.audio_config.district_loop)
 		assert(is_equal_approx(audio.get_node("Music").stream.get_length(), game.audio_config.district_themes[season].get_length()))
 		assert(audio.get_child_count() == count and audio.district_players["bell"].get_instance_id() == bell_id)
 	audio.set_music_enabled(false)
-	game.district.cue("bell")
+	game.environment.cue("bell")
 	assert(bell.playing and not audio.music_enabled)
 	audio.set_sound_enabled(false)
 	assert(not bell.playing and not audio.sound_enabled)

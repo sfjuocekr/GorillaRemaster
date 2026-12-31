@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://bi0mkvt77bvcd"]
+
+[ext_resource type="Script" uid="uid://dfov6k1xrljc8" path="res://scripts/game/round_sky.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cgnu6qpwbbx3" path="res://assets/8bit/skies/day.png" id="2"]
+
+[ext_resource type="Script" path="res://scripts/game/theme_controller.gd" id="theme"]
+
+[node name="Background" type="Node2D" unique_id=1863234577]
+z_index = -10
+texture_filter = 1
+script = ExtResource("1")
+
+[node name="Sky" type="Sprite2D" parent="." unique_id=600508828]
+texture = ExtResource("2")
+centered = false
+
+[node name="ThemeController" type="Node" parent="."]
+script = ExtResource("theme")

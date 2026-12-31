@@ -39,14 +39,12 @@ func toggle_help() -> void:
 
 
 func refresh(location: String, tint: Color, aiming: bool, unobscured: bool,
-		match_over: bool, replay_available: bool, player: int, motion: bool,
+		match_over: bool, player: int, motion: bool,
 		particles: bool, music: bool, sound: bool, neon: bool, living: bool) -> void:
-	info.visible = unobscured
+	info.visible = unobscured and not match_over
 	info.text = location + "    [H] KEYS"
 	if aiming and last[player] != "":
 		info.text += "\n" + last[player]
-	if match_over:
-		info.text = "[T] SAME ROOFS  /  [R] RESTART" if replay_available else "[R] RESTART"
 	info.add_theme_color_override("font_color", tint)
 	if not aiming or not unobscured:
 		help.hide()

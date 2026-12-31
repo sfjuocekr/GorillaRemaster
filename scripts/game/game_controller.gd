@@ -13,11 +13,8 @@ class ProjectileCollision:
 	var gorilla_index: int = -1
 	var building_impact: Variant = null
 
-const District = preload("res://scripts/rivals/district.gd")
-const DISTRICT_SCENE: PackedScene = preload("res://scenes/prototype/components/district.tscn")
-var district: District
-const CityDefinition = preload("res://scripts/rivals/city_definition.gd")
-@export var city_definition: CityDefinition
+const MatchEnvironment = preload("res://scripts/rivals/match_environment.gd")
+var environment: MatchEnvironment
 @export_range(0, 3) var initial_season: int = 0
 @export var classic_night := false
 @export var sixteen_bit := false
@@ -28,7 +25,6 @@ const CGA = preload("res://scripts/game/config/cga.gd")
 const EGA = preload("res://scripts/game/config/ega.gd")
 const EIGHT_BIT = preload("res://scripts/game/config/eight_bit.gd")
 const RoundSky = preload("res://scripts/game/round_sky.gd")
-const BACKGROUND_8BIT = preload("res://scenes/prototype/components/background_8bit.tscn")
 @export var graphics_defaults: GraphicsDefaults
 @export var aim_settings: AimDefaults
 @export var gameplay_settings: GameplayDefaults
@@ -100,12 +96,11 @@ var gorilla_positions: Array[Vector2] = []
 var _screen_size: Vector2 = EGA_SCREEN_SIZE
 var _world_size: Vector2 = EGA_SCREEN_SIZE
 var _sun_color: Color = EGA_SUN_COLOR
-var _gravity_scale: float = 1.0
 var _explosion_radius: float = 10.5
 var _is_cga: bool = false
 var _is_8bit: bool = false
 
-@onready var theme_controller: ThemeController = $ThemeController
+var theme_controller: ThemeController
 var state_controller: Node
 var _sky: RoundSky
 var _starting_phase: int
@@ -127,7 +122,7 @@ var _impact_resolution: ImpactResolution = ImpactResolution.NONE
 var _impact_camera_x: float = 0.0
 var _impact_camera_y: float = 0.0
 var _impact_elapsed: float = 0.0
-var _shot_resolver = preload("res://scripts/game/shot_resolver.gd").new()
+@onready var _shot_resolver = $ShotResolver
 var _owner_was_cleared: bool:
 	get: return _shot_resolver.owner_was_cleared
 	set(value): _shot_resolver.owner_was_cleared = value
@@ -181,6 +176,8 @@ func _ready() -> void:
 		player_two.player_name = "Player 2"
 	_configure_video_mode()
 	building_generator.classic_night = classic_night
+	if classic_night:
+		get_node("../ViewportController").set_background_color(Color.BLACK)
 	_visuals = world_root.get_node("RuntimeGameVisuals") as GameVisuals
 	_shot_resolver.configure(_visuals, building_generator)
 	_visuals.banana_frame_duration = banana_frame_duration
@@ -191,17 +188,15 @@ func _ready() -> void:
 	_visuals.classic_night = classic_night
 	_visuals.configure(world_root, _is_cga, _screen_size, _world_size.x * 0.5, _sun_color, _is_8bit)
 	_configure_camera()
-	if sixteen_bit:
-		district = DISTRICT_SCENE.instantiate() as District
-		world_root.add_child(district)
-		district.setup(self)
+	environment = world_root.get_node_or_null("MatchEnvironment") as MatchEnvironment
+	_sky = world_root.get_node_or_null("RoundSky") as RoundSky
+	if environment:
+		environment.setup(self)
 	if _is_8bit:
 		_theme_rng.randomize()
-		if not sixteen_bit:
-			_sky = BACKGROUND_8BIT.instantiate()
-			_sky.state = theme_controller
-			_sky.name = "RoundSky"
-			world_root.add_child(_sky)
+	if _sky:
+		theme_controller = _sky.get_node("ThemeController") as ThemeController
+		_sky.state = theme_controller
 	_match_rng.randomize()
 	start_match(initial_seed)
 
@@ -236,7 +231,7 @@ func _process(delta: float) -> void:
 	if sixteen_bit and is_instance_valid(_camera) and not _camera.zoom.is_equal_approx(Vector2.ONE * camera_zoom):
 		_apply_camera_zoom()
 	_visuals._advance_impact(delta)
-	if _is_8bit and not district:
+	if _is_8bit and not environment:
 		building_generator.advance_window_lighting(delta)
 	if confirmation != Confirmation.NONE:
 		return
@@ -276,7 +271,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			start_match(match_seed, true)
 		get_viewport().set_input_as_handled()
 		return
-	if district and district.handle(event):
+	if environment and environment.handle(event):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("restart") or event.is_action_pressed("menu_exit"):
@@ -305,6 +300,12 @@ func start_match(seed_override: int = -1, same_roofs: bool = false) -> void:
 	_round.start_match(seed_override, same_roofs)
 
 
+func replay_prompt() -> String:
+	if phase != Phase.MATCH_OVER or confirmation != Confirmation.NONE:
+		return ""
+	return "[T] SAME ROOFS  /  [R] RESTART" if replay_available else "[R] RESTART"
+
+
 func match_loser() -> int:
 	return _round.match_loser()
 
@@ -325,12 +326,12 @@ func _begin_round() -> void:
 	var round_seed: int = int((match_seed + (round_number - 1) * 7919) % 2147483647)
 	building_generator.random_seed = round_seed
 	building_generator.regenerate()
-	if _is_8bit and not district:
+	if _is_8bit and not environment:
 		_apply_round_theme()
 	wind = building_generator.wind
 	_place_gorillas()
-	if district:
-		district.begin_round()
+	if environment:
+		environment.begin_round()
 	if is_instance_valid(_visuals._banana):
 		_visuals.set_projectile_visible(false)
 	_update_hud()
@@ -373,7 +374,6 @@ func _configure_video_mode() -> void:
 	_screen_size = mode.screen_size
 	_world_size = mode.world_size
 	_sun_color = mode.moon_color if classic_night else mode.sun_color
-	_gravity_scale = _screen_size.y / EGA_SCREEN_SIZE.y
 	_explosion_radius = mode.explosion_radius
 
 
@@ -391,8 +391,8 @@ func _configure_camera() -> void:
 func _apply_camera_zoom() -> void:
 	_camera.apply_zoom(camera_zoom)
 	_update_camera_wind()
-	if is_instance_valid(district):
-		district.update_camera_view()
+	if is_instance_valid(environment):
+		environment.update_camera_view()
 
 func _place_gorillas() -> void:
 	var buildings: Array[Rect2i] = building_generator.generated_buildings
@@ -463,12 +463,12 @@ func _fire_shot() -> void:
 	_projectile_owner = active_player_index
 	var state: PlayerState = _player(_projectile_owner)
 	_owner_was_cleared = false
-	_visuals.start_projectile(_projectile_owner, state.angle_degrees, state.velocity, _gravity_scale)
+	_visuals.start_projectile(_projectile_owner, state.angle_degrees, state.velocity)
 	if _is_8bit:
 		_camera.begin_flight()
 	phase = Phase.PROJECTILE
-	if district:
-		district.launch(state)
+	if environment:
+		environment.launch(state)
 	else:
 		_audio.play_cue(931)
 	_update_hud()
@@ -486,18 +486,18 @@ func _advance_projectile(delta: float) -> void:
 
 func _step_projectile(delta: float) -> void:
 	var previous: Vector2 = _visuals._banana.position
-	var acceleration := Vector2(float(wind) / 5.0, gravity * _gravity_scale)
+	var acceleration := Vector2(float(wind) / 5.0, gravity)
 	var ascending := _projectile_velocity.y < 0
 	var next_position := _visuals._banana.integrate(delta, acceleration)
-	if district and ascending and _projectile_velocity.y >= 0:
-		district.cue("apex")
+	if environment and ascending and _projectile_velocity.y >= 0:
+		environment.cue("apex")
 	state_controller.capture(self)
 	var collision: ProjectileCollision = _sample_projectile_segment(previous, next_position)
 	if collision.gorilla_index >= 0:
 		_resolve_gorilla_hit(collision.gorilla_index)
 		return
 	if collision.building_impact != null:
-		if not district:
+		if not environment:
 			_audio.play_cue(267)
 		_clear_crater(collision.building_impact)
 		_visuals._start_impact(collision.building_impact)
@@ -505,8 +505,8 @@ func _step_projectile(delta: float) -> void:
 		_reset_sun_after_shot()
 		_begin_impact_pause(collision.building_impact, ImpactResolution.MISS)
 		return
-	if district:
-		district.check_bell(previous, next_position)
+	if environment:
+		environment.check_bell(previous, next_position)
 	_visuals._banana.position = next_position
 	if _projectile_left_world(next_position):
 		_resolve_miss()
@@ -558,7 +558,7 @@ func _advance_impact_pause(delta: float) -> void:
 func _apply_impact_camera_shake() -> void:
 	if not is_instance_valid(_camera):
 		return
-	_camera.apply_impact_shake(_impact_elapsed, _phase_timer / impact_hold, not district or district.motion)
+	_camera.apply_impact_shake(_impact_elapsed, _phase_timer / impact_hold, not environment or environment.motion)
 	_update_camera_wind()
 
 

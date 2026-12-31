@@ -1,25 +1,22 @@
 [gd_scene format=3 uid="uid://bw0fs51sfn1dc"]
 
 [ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="1_c5qhh"]
-[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="2_2hh84"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/prototype_audio_controller.tscn" id="3_audio"]
-[ext_resource type="Resource" uid="uid://opby8x4sd02l" path="res://resources/audio/8bit_gameplay_cues.tres" id="4_nn50g"]
+[ext_resource type="PackedScene" uid="uid://b24ejokdv68xp" path="res://scenes/prototype/components/prototype_audio_controller.tscn" id="3_audio"]
+[ext_resource type="Script" uid="uid://bc7450p8iclsw" path="res://scripts/game/shot_resolver.gd" id="5_c5qhh"]
 [ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="5_ytkyh"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/window_hud.tscn" id="6_hud"]
 
 [node name="GameController" type="Node" unique_id=84599100]
 script = ExtResource("1_c5qhh")
 
-[node name="ThemeController" type="Node" parent="." unique_id=1422111507]
-script = ExtResource("2_2hh84")
-
 [node name="AudioController" parent="." unique_id=320170992 instance=ExtResource("3_audio")]
-cue_set = ExtResource("4_nn50g")
 
 [node name="InterfaceController" type="CanvasLayer" parent="." unique_id=1036157707]
 script = ExtResource("5_ytkyh")
 
-[node name="WindowHUD" parent="InterfaceController" instance=ExtResource("6_hud")]
+[node name="WindowHUD" parent="InterfaceController" unique_id=630445917 instance=ExtResource("6_hud")]
+
+[node name="ShotResolver" type="Node" parent="." unique_id=1794906509]
+script = ExtResource("5_c5qhh")
 
 [connection signal="state_changed" from="." to="InterfaceController" method="_refresh"]

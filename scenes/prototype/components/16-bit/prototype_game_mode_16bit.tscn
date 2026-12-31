@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/prototype_game_world.tscn" id="base"]
+[ext_resource type="TileSet" uid="uid://d3o6m1f0feveu" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="sky"]
+[ext_resource type="Resource" path="res://resources/celestial/16bit.tres" id="sun"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/cities/rooftop_rivals.tscn" id="environment"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/match_environment.tscn" id="match"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/animated_visuals.tscn" id="visuals"]
+
+[node name="GameWorld" instance=ExtResource("base")]
+source_mode = 2
+
+[node name="DayNight" parent="." index="0"]
+appearance = ExtResource("sun")
+
+[node name="Buildings" parent="." index="1"]
+tile_set = ExtResource("sky")
+
+[node name="Outlines" parent="." index="2"]
+tile_set = ExtResource("sky")
+
+[node name="Windows" parent="." index="3"]
+tile_set = ExtResource("sky")
+
+[node name="RuntimeGameVisuals" parent="." instance=ExtResource("visuals")]
+
+[node name="MatchEnvironment" parent="." instance=ExtResource("match")]
+
+[node name="City" parent="MatchEnvironment" instance=ExtResource("environment")]
+
+[editable path="MatchEnvironment"]

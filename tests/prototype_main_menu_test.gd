@@ -47,14 +47,19 @@ func _run() -> void:
 	var menu_preview: Control = load("res://scenes/prototype/components/prototype_main_menu.tscn").instantiate()
 	assert(menu_preview.get_node("Scroll/Center/Form/PlayerOne").text == "Player 1")
 	assert(menu_preview.get_node("Scroll/Center/Form/Level").item_count == 10)
-	assert(menu_preview.get_node("IntroPanel/IntroContent/Stage/Player1Sprite").texture != null)
-	assert(not menu_preview.get_node("IntroPanel/IntroContent/IntroHeading").text.is_empty())
+	assert(not menu_preview.has_node("IntroPanel"))
+	for entry in catalog.modes:
+		var intro := entry.intro_scene.instantiate()
+		assert(intro.get_node("IntroContent/Stage/Player1Sprite").texture != null)
+		assert(not intro.has_node("EgaNightFilter"))
+		assert(intro.has_node("CityTitle") == (entry.intro >= 3))
+		intro.free()
 	menu_preview.free()
 	# The editor and other scene consumers must see the UI before _ready runs.
 	var shell: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
 	var preview := shell.get_node("MainMenu")
 	assert(shell.has_node("AudioController/Music"))
-	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel", "IntroPanel/CityTitle", "IntroPanel/IntroContent/Stage/Player1Sprite/Wrap/Bandana", "IntroPanel/IntroContent/Stage/Player2Sprite/Wrap/Bandana", "IntroPanel/EgaNightFilter"]:
+	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel"]:
 		assert(preview.has_node(path))
 	assert(preview.get_node("Scroll/Center/Form/Level").item_count == 10)
 	for row: String in ["PlayerOneAccentRow/Player1Accent", "PlayerTwoAccentRow/Player2Accent"]:
@@ -149,7 +154,7 @@ func _run() -> void:
 		menu._unhandled_key_input(intro_key)
 		assert(menu._intro_panel.visible and menu._intro_step == 0)
 		var heading: Label = menu._intro_panel.get_node("IntroContent/IntroHeading")
-		assert(heading.has_theme_font_override("font") == (mode < 2))
+		assert(heading.has_theme_font_override("font") == (mode < 2 or mode == 3))
 		if mode < 2:
 			var cga_font := heading.get_theme_font("font") as SystemFont
 			assert(cga_font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)
@@ -164,7 +169,7 @@ func _run() -> void:
 		assert(not menu._intro_sprites[0].flip_h)
 		assert(not menu._intro_sprites[1].flip_h)
 		if mode < 4:
-			assert(menu._intro_sprites[0].frame_coords == Vector2i(0, 2 if mode == 1 else 0) and menu._intro_sprites[1].frame_coords == Vector2i(0, 3 if mode == 1 else 1))
+			assert(menu._intro_sprites[0].frame_coords == Vector2i(0, 2 if mode in [1, 3] else 0) and menu._intro_sprites[1].frame_coords == Vector2i(0, 3 if mode in [1, 3] else 1))
 		assert(not audio._entries[689].player.playing)
 		menu_cues.clear()
 		menu._process(menu._intro_remaining - 0.1)
@@ -179,7 +184,7 @@ func _run() -> void:
 				if mode >= 4:
 					assert(sprite.region_rect == Rect2([0, 2, 3][frame] * 32, 112 + player * 32, 32, 32))
 				else:
-					assert(sprite.frame_coords == Vector2i(frame, player + (2 if mode == 1 else 0)))
+					assert(sprite.frame_coords == Vector2i(frame, player + (2 if mode in [1, 3] else 0)))
 			var line: int = menu.INTRO_LINES[index]
 			var rest: float = 0.3 if index < 4 else 0.1
 			var remaining: float = menu._intro_remaining
@@ -192,6 +197,7 @@ func _run() -> void:
 		if mode == 0:
 			menu.level.select(2)
 			menu._on_view_intro_pressed()
+			heading = menu._intro_panel.get_node("IntroContent/IntroHeading")
 			assert(not heading.has_theme_font_override("font"))
 			assert(heading.get_theme_font_size("font_size") == 16)
 			assert(heading.get_theme_constant("outline_size") == 0)

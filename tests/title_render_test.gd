@@ -12,12 +12,12 @@ func _run() -> void:
 	root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	menu.set_process(false)
-	menu._title.set_process(false)
 	var frame := 0
 	for index in range(5,10):
 		menu.level.select(index)
 		menu.level.item_selected.emit(index)
 		menu._on_view_intro_pressed()
+		menu._title.set_process(false)
 		var duration: float = menu._city_intro.stream.get_length()
 		var count := 1 if output.is_empty() else roundi(duration*24)
 		for step in count:

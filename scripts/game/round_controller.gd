@@ -69,8 +69,8 @@ func match_loser() -> int:
 
 
 func _begin_impact_pause(center: Vector2, resolution: GameController.ImpactResolution, winner: int = -1) -> void:
-	if game.district:
-		game.district.impact(center)
+	if game.environment:
+		game.environment.impact(center)
 	game._impact_resolution = resolution
 	if winner >= 0:
 		game._victory_winner = winner
@@ -114,9 +114,9 @@ func _start_victory_dance(winner: int) -> void:
 
 func _show_victory_pose() -> void:
 	game._visuals._gorilla_sprites[game._victory_winner].show_victory(game._victory_step)
-	if game.district:
+	if game.environment:
 		if game._victory_step == 0:
-			game.district.cue("victory")
+			game.environment.cue("victory")
 	else:
 		game._audio.play_cue(1138 if game._victory_step % 2 == 0 else 1141)
 	victory_pose_started.emit(game._victory_winner, game._victory_step)

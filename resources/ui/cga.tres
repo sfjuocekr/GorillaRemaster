@@ -1,12 +1,9 @@
 [gd_resource type="Theme" format=3 uid="uid://ck7i8v1jx3sja"]
 
+[ext_resource type="SystemFont" path="res://resources/ui/classic_font.tres" id="font"]
+
 [sub_resource type="StyleBoxFlat" id="confirmation"]
 bg_color = Color(0, 0, 0, 1)
-
-[sub_resource type="SystemFont" id="font"]
-font_names = PackedStringArray("DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace")
-antialiasing = 0
-subpixel_positioning = 0
 
 [sub_resource type="StyleBoxFlat" id="message"]
 content_margin_left = 16.0
@@ -28,7 +25,7 @@ HudLabel/constants/margin = 24
 HudLabel/constants/outline_size = 2
 HudLabel/constants/panel_height = 120
 HudLabel/font_sizes/font_size = 24
-HudLabel/fonts/font = SubResource("font")
+HudLabel/fonts/font = ExtResource("font")
 HudMessage/base_type = &"HudLabel"
 HudMessage/styles/normal = SubResource("message")
 HudSmallLabel/base_type = &"HudLabel"

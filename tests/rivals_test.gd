@@ -24,7 +24,7 @@ func finish_round(game: GameController, loser: int, owner: int) -> void:
 
 
 func _run() -> void:
-	for path in ["prototype_CGA", "prototype_CGA_RGB", "prototype_EGA", "prototype_EGA_Night", "prototype_8bit"]:
+	for path in ["prototype_CGA", "prototype_EGA", "prototype_8bit"]:
 		var level: Node = load("res://scenes/prototype/modes/%s.tscn" % path).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
@@ -51,17 +51,17 @@ func _run() -> void:
 		var level: Node = load("res://scenes/prototype/modes/%s.tscn" % path).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
-		assert(controller.sixteen_bit and controller.district != null, path)
+		assert(controller.sixteen_bit and controller.environment != null, path)
 		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.camera_zoom), path)
 		controller.start_match(0)
-		var hud = controller.district.hud
+		var hud = controller.environment.hud
 		assert(hud.info.get_parent() == controller.get_node("InterfaceController/WindowHUD"), path)
 		assert(hud.margins.z_index == 100, path)
 		for zoom in [1.0, 2.0]:
 			controller.camera_zoom = zoom
 			for edge in [0.0, 1280.0]:
 				controller._set_camera_target(edge)
-				controller.district.update_camera_view()
+				controller.environment.update_camera_view()
 				assert(hud.camera_center.is_equal_approx(controller._camera.position + controller._camera.offset), path)
 				assert(hud.half_view.is_equal_approx(controller._camera_half_view()), path)
 				press(controller, KEY_H)
@@ -88,20 +88,20 @@ func _run() -> void:
 		finish_round(controller, 0, 1)
 		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
 		assert(controller.match_loser() == 0, path)
-		assert(controller.district.hud.info.text.contains("[T]") and controller.district.hud.info.text.contains("[R]"), path)
+		assert(controller.get_node("InterfaceController")._replay_label.visible and controller.get_node("InterfaceController")._replay_label.text.contains("[T]"), path)
 		press(controller, KEY_T)
 		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == first_roofs, path)
 		assert(hud.last == ["", ""], path)
 		finish_round(controller, 1, 0)
 		finish_round(controller, 0, 1)
-		assert(not controller.district.hud.info.text.contains("[T]") and controller.district.hud.info.text.contains("[R]"), path)
+		assert(controller.get_node("InterfaceController")._replay_label.visible and not controller.get_node("InterfaceController")._replay_label.text.contains("[T]") and controller.get_node("InterfaceController")._replay_label.text.contains("[R]"), path)
 		press(controller, KEY_T)
 		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
 		level.free()
 	var scene := SCENE.instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
-	var district := game.district
+	var district := game.environment
 	var original := BASE.instantiate()
 	root.add_child(original)
 	var base: GameController = original.get_node("GameController")
@@ -268,8 +268,8 @@ func _run() -> void:
 	city.clear_radius(point,10.5)
 	for i in 4:
 		assert(district.season == i)
-		assert(district.layers[0].texture.resource_path.ends_with("sky%d.png" % i))
-		assert(game._visuals._sun.get_cell_source_id(Vector2i.ZERO) == int(i == 3))
+		assert(district.rivals.layers[0].texture.resource_path.ends_with("sky%d.png" % i))
+		assert(game._visuals._sun._source == int(i == 3))
 		assert(not city.contains_solid_at(point))
 		assert(game._audio.get_node("Music").playing)
 		press(game,KEY_S)
@@ -283,11 +283,11 @@ func _run() -> void:
 	assert(not game._audio.sound_enabled and not district.particles and not district.motion and game._audio.get_node("Music").volume_db < -50)
 	game._set_camera_target(800)
 	district._process(.01)
-	assert(district.layers[3].position.x == roundf(game._camera.position.x - game._camera_half_view().x))
+	assert(district.rivals.layers[3].position.x == roundf(game._camera.position.x - game._camera_half_view().x))
 	press(game,KEY_P)
 	district._process(.01)
 	var left := roundf(game._camera.position.x - game._camera_half_view().x)
-	assert(district.layers[3].position.x == left - roundf(left * 0.6))
+	assert(district.rivals.layers[3].position.x == left - roundf(left * 0.6))
 	press(game,KEY_SPACE)
 	assert(not district.hud.help.visible and district.hud.last[0].contains("45"))
 	press(game,KEY_S)
@@ -325,7 +325,7 @@ func _run() -> void:
 	sequence.append(city.generated_buildings.duplicate(true))
 	finish_round(game, 0, 1)
 	assert(game.phase == game.Phase.MATCH_OVER and game.last_round_loser == 0)
-	assert(district.hud.info.text.contains("[T]") and district.hud.info.text.contains("[R]"))
+	assert(game.get_node("InterfaceController")._replay_label.visible and game.get_node("InterfaceController")._replay_label.text.contains("[T]"))
 	press(game, KEY_T)
 	assert(game.active_player_index == 1 and game.match_seed == 123456)
 	assert(city.generated_buildings == sequence[0] and not game.replay_available)
@@ -336,7 +336,7 @@ func _run() -> void:
 	finish_round(game, 1, 0)
 	assert(game.phase == game.Phase.MATCH_OVER)
 	assert(game.last_round_loser == 1 and game.match_loser() == 0)
-	assert(not district.hud.info.text.contains("[T]") and district.hud.info.text.contains("[R]"))
+	assert(game.get_node("InterfaceController")._replay_label.visible and not game.get_node("InterfaceController")._replay_label.text.contains("[T]") and game.get_node("InterfaceController")._replay_label.text.contains("[R]"))
 	press(game, KEY_T)
 	assert(game.phase == game.Phase.MATCH_OVER and game.match_seed == 123456)
 	press(game, KEY_R)

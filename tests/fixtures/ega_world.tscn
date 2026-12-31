@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/prototype_game_world.tscn" id="1_world"]
+[ext_resource type="Resource" path="res://resources/celestial/ega.tres" id="2_sun"]
+[ext_resource type="TileSet" path="res://assets/gorilla-bas-extract/tilemaps/skyline-ega.tres" id="3_city"]
+
+[node name="GameWorld" instance=ExtResource("1_world")]
+source_mode = 1
+random_seed = 7
+
+[node name="DayNight" parent="." index="1"]
+appearance = ExtResource("2_sun")
+
+[node name="Buildings" parent="." index="3"]
+tile_set = ExtResource("3_city")
+
+[node name="Outlines" parent="." index="4"]
+z_index = 0
+tile_set = ExtResource("3_city")
+
+[node name="Windows" parent="." index="5"]
+z_index = 2
+tile_set = ExtResource("3_city")

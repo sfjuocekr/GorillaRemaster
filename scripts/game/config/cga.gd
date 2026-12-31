@@ -13,16 +13,6 @@ const NIGHT_GORILLA := Color("00aa00")
 const IMPACT_COLOR := NIGHT_INK
 const WIND_COLOR := NIGHT_BUILDING
 const FLAME_COLOR := NIGHT_GORILLA
-static var _font: SystemFont
-
-static func pixel_font() -> SystemFont:
-	if _font == null:
-		_font = SystemFont.new()
-		_font.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace"])
-		_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-		_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-		_font.generate_mipmaps = false
-	return _font
 
 static func ink(night: bool) -> Color: return NIGHT_INK if night else DAY_INK
 static func building(night: bool) -> Color: return NIGHT_BUILDING if night else DAY_BUILDING

@@ -4,5 +4,26 @@
 
 [ext_resource type="Resource" path="res://resources/world_profiles/16bit.tres" id="profile"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/prototype_game_mode_16bit.tscn" id="world"]
+
 [node name="Prototype16Bit" instance=ExtResource("1_base")]
 world_profile = ExtResource("profile")
+
+[node name="ViewportController" parent="." index="0"]
+background_color = Color(0.03137255, 0.05490196, 0.1882353, 1)
+
+[node name="Background" parent="." index="1"]
+color = Color(0.03137255, 0.05490196, 0.1882353, 1)
+
+[node name="GameViewportContainer" parent="." index="2"]
+offset_right = 1280.0
+offset_bottom = 720.0
+
+[node name="GameViewport" parent="GameViewportContainer" index="0"]
+size = Vector2i(1280, 720)
+
+[node name="GameWorld" parent="GameViewportContainer/GameViewport" instance=ExtResource("world")]
+
+[node name="GameController" parent="." index="3" node_paths=PackedStringArray("building_generator", "world_root")]
+building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
+world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")

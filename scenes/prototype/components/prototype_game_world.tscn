@@ -1,11 +1,8 @@
 [gd_scene format=3 uid="uid://4e06enlar82o"]
 
 [ext_resource type="Script" uid="uid://bbfj6koy3icun" path="res://scripts/skyline/building_skyline_generator.gd" id="1_etces"]
-[ext_resource type="TileSet" uid="uid://d3o6m1f0feveu" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="2_i13a0"]
-[ext_resource type="TileSet" uid="uid://cp83ng66gayl5" path="res://assets/8bit/tilemaps/sun-8bit.tres" id="3_sun"]
-[ext_resource type="Script" uid="uid://o7f3xfbhpng" path="res://scripts/game/day_night.gd" id="4_daynight"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/components/day_night.tscn" id="4_daynight"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/gameplay_camera.tscn" id="6_camera"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/game_visuals.tscn" id="7_visuals"]
 
 [node name="GameWorld" type="Node2D" unique_id=1757524508 node_paths=PackedStringArray("building_fills", "outlines", "windows")]
 texture_filter = 1
@@ -13,27 +10,16 @@ script = ExtResource("1_etces")
 building_fills = NodePath("Buildings")
 outlines = NodePath("Outlines")
 windows = NodePath("Windows")
-source_mode = 2
 
-[node name="DayNight" type="TileMapLayer" parent="." unique_id=692678386]
-z_index = -1
-tile_set = ExtResource("3_sun")
-script = ExtResource("4_daynight")
-
-[node name="SunRays" type="TileMapLayer" parent="DayNight" unique_id=615201276]
+[node name="DayNight" parent="." unique_id=439661747 instance=ExtResource("4_daynight")]
 
 [node name="Buildings" type="TileMapLayer" parent="." unique_id=179788760]
 z_index = 1
-tile_set = ExtResource("2_i13a0")
 
 [node name="Outlines" type="TileMapLayer" parent="." unique_id=1067789786]
 z_index = 2
-tile_set = ExtResource("2_i13a0")
 
 [node name="Windows" type="TileMapLayer" parent="." unique_id=2139616530]
 z_index = 3
-tile_set = ExtResource("2_i13a0")
 
 [node name="GameplayCamera" parent="." unique_id=1670169780 instance=ExtResource("6_camera")]
-
-[node name="RuntimeGameVisuals" parent="." unique_id=1158779154 instance=ExtResource("7_visuals")]

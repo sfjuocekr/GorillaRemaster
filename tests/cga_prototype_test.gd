@@ -51,7 +51,7 @@ func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: Building
 	assert(controller._visuals.get_parent() == world)
 	assert((controller._visuals._gorilla_sprites[0].tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png"))
 	assert(controller._visuals._banana.texture == load("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png"))
-	assert((controller._visuals._sun.tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
+	assert(controller._visuals._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
 	assert(controller._screen_size == Vector2(320, 200))
 
 

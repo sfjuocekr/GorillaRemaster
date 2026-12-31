@@ -1,7 +1,6 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/gorilla_actor.gd" id="1_actor"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/bandana.tscn" id="2_bandana"]
 
 [sub_resource type="Animation" id="idle"]
 resource_name = "idle"
@@ -36,9 +35,6 @@ texture_filter = 1
 centered = false
 region_enabled = true
 script = ExtResource("1_actor")
-
-[node name="Bandana" parent="." instance=ExtResource("2_bandana")]
-visible = false
 
 [node name="ThrowOrigins" type="Node2D" parent="."]
 [node name="IdleA" type="Marker2D" parent="ThrowOrigins"]

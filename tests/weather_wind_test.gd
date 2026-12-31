@@ -18,7 +18,7 @@ func _run() -> void:
 		var scene := load(path).instantiate() as Node
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
-		var district = game.district
+		var district = game.environment
 		district.set_process(false)
 		for season in 4:
 			district.season = season

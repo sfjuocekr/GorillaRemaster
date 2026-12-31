@@ -1,8 +1,0 @@
-[gd_scene format=3 uid="uid://drea0m24b82ap"]
-
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/prototype_unified.tscn" id="1_base"]
-
-[ext_resource type="Resource" path="res://resources/world_profiles/cga_rgb.tres" id="profile"]
-
-[node name="PrototypeCGARGB" instance=ExtResource("1_base")]
-world_profile = ExtResource("profile")

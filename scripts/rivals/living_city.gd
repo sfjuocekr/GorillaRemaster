@@ -10,7 +10,7 @@ const DATA := [
 ]
 const LIFE := preload("res://assets/biomes/life32.png")
 const HALO := preload("res://assets/biomes/glow32.png")
-var kind := 0
+@export var kind := 0
 var wind_sign := 0
 var reaction := 0.0
 var rooftops: Array[Vector2i] = []
@@ -21,14 +21,10 @@ var generator: BuildingSkylineGenerator
 
 func _ready() -> void:
 	super()
-	horizon = preload("res://scenes/prototype/components/environment/horizon_traffic.tscn").instantiate()
+	horizon = $HorizonTraffic
 	horizon.city = self
-	horizon.z_index = -6
-	add_child(horizon)
-	rooftop_art = preload("res://scenes/prototype/components/environment/rooftop_planters.tscn").instantiate()
+	rooftop_art = $RooftopPlanters
 	rooftop_art.city = self
-	rooftop_art.z_index = 2
-	add_child(rooftop_art)
 
 
 func rebuild(time_index: int, city: BuildingSkylineGenerator, mask: ShaderMaterial) -> void:
@@ -76,5 +72,7 @@ func _draw_rain() -> void:
 		_stamp(weather,Vector2(x,y),Vector2(cell,120),Vector2(8,8),false,Color(1,1,1,.65))
 
 
-func _make_walkers() -> Node2D:
-	return preload("res://scenes/prototype/components/environment/living_foreground.tscn").instantiate()
+
+
+func react_to_bell() -> void:
+	reaction = 1.0

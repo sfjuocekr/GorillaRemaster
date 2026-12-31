@@ -8,6 +8,19 @@ const COLORS := [
 ]
 @export var palette: Resource = preload("res://resources/appearance/bandana_palette.tres")
 
+const GENESIS := [Color.TRANSPARENT, Color("ff3457"), Color("3490ff"), Color("34ceac"), Color("ffce34"), Color("ac74ff")]
+const SHADOW := [Color.TRANSPARENT, Color("903434"), Color("005790"), Color("009057"), Color("907400"), Color("743490")]
+const HIGHLIGHT := [Color.TRANSPARENT, Color("ffacac"), Color("acceff"), Color("acffce"), Color("ffceac"), Color("ceceff")]
+var sixteen_bit := false:
+	set(value):
+		sixteen_bit = value
+		queue_redraw()
+
+
+func cloth_color() -> Color:
+	return GENESIS[style] if sixteen_bit else palette.colors[style]
+
+
 static var settings_path := "user://bandanas.cfg"
 
 var player: int
@@ -73,10 +86,10 @@ func set_pose(column: int) -> void:
 func _draw() -> void:
 	if style == 0:
 		return
-	var cloth: Color = palette.colors[style]
-	var shade := cloth.darkened(0.42)
-	var gleam := cloth.lightened(0.58)
-	var ink := Color("180f26")
+	var cloth := cloth_color()
+	var shade: Color = SHADOW[style] if sixteen_bit else cloth.darkened(0.42)
+	var gleam: Color = HIGHLIGHT[style] if sixteen_bit else cloth.lightened(0.58)
+	var ink := Color("000034") if sixteen_bit else Color("180f26")
 	# Two stepped ribbons, a shaded knot and a stitched forehead wrap.
 	var tip := 2 if short_knot or _pose == 2 else (3 if _pose == 1 else 4)
 	# If the wind blows towards the face, lift the ribbons above the head.

@@ -49,7 +49,7 @@ func capture(game: GameController) -> void:
 			"elapsed": game._projectile_elapsed,
 		},
 		"victory": {"winner": game._victory_winner, "step": game._victory_step},
-		"theme_phase": game.theme_controller.phase,
+		"theme_phase": game.theme_controller.phase if game.theme_controller else ThemeController.TimeOfDay.DAY,
 	}
 	revision += 1
 	snapshot_changed.emit(revision)

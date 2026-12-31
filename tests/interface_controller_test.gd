@@ -3,11 +3,11 @@ extends SceneTree
 
 func _assert_sun_layout(controller: GameController, interface: InterfaceController) -> void:
 	var container: Control = controller.get_node("../GameViewportContainer")
-	var sun: TileMapLayer = controller._visuals._sun
+	var sun: DayNight = controller._visuals._sun
 	var clearance: float = interface._score_label.offset_bottom + interface._score_label.get_line_height()
 	var expected_y: float = maxf(8.0, ceilf((clearance - container.position.y) / container.scale.y))
-	assert(is_equal_approx(sun.position.y, expected_y))
-	assert(is_equal_approx(sun.position.x + float(sun.tile_set.tile_size.x) * 0.5, controller._world_size.x * 0.5))
+	assert(is_equal_approx(sun.position.y, expected_y + sun.region_rect.size.y * 0.5))
+	assert(is_equal_approx(sun.position.x, controller._world_size.x * 0.5))
 
 
 func _initialize() -> void:
@@ -50,6 +50,20 @@ func _run() -> void:
 	assert(modern_ui.get_node("WindowHUD").theme.resource_path.is_empty()) # Per-instance copy.
 	assert(modern_ui._round_label.get_theme_font_size("font_size") == 21)
 	assert(modern_ui._confirmation_panel.scene_file_path.ends_with("confirmation_panel.tscn"))
+	modern_controller.phase = GameController.Phase.MATCH_OVER
+	modern_controller._update_hud()
+	assert(modern_ui._replay_label.visible and modern_ui._replay_label.text.contains("[T]"))
+	var replay := InputEventKey.new()
+	replay.pressed = true
+	replay.keycode = KEY_T
+	var seed := modern_controller.match_seed
+	modern_controller._unhandled_input(replay)
+	assert(modern_controller.phase == GameController.Phase.AIMING and modern_controller.match_seed == seed and not modern_controller.replay_available)
+	modern_controller.phase = GameController.Phase.MATCH_OVER
+	modern_controller._update_hud()
+	assert(modern_ui._replay_label.visible and not modern_ui._replay_label.text.contains("[T]"))
+	modern_controller._unhandled_input(replay)
+	assert(modern_controller.phase == GameController.Phase.MATCH_OVER)
 	var confirm := InputEventKey.new()
 	confirm.pressed = true
 	confirm.keycode = KEY_R
@@ -142,6 +156,14 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	controller._update_hud()
 	assert(match_label.text == "MATCH DRAW")
 	assert(interface._replay_label.visible and interface._replay_label.text.contains("[T]"))
+	var replay_seed := controller.match_seed
+	prompt_key.keycode = KEY_T
+	controller._unhandled_input(prompt_key)
+	assert(controller.phase == GameController.Phase.AIMING and controller.match_seed == replay_seed and not controller.replay_available)
+	controller.phase = GameController.Phase.MATCH_OVER
+	controller._update_hud()
+	controller._unhandled_input(prompt_key)
+	assert(controller.phase == GameController.Phase.MATCH_OVER and controller.match_seed == replay_seed)
 	controller.replay_available = false
 	controller._update_hud()
 	assert(not interface._replay_label.text.contains("[T]") and interface._replay_label.text.contains("[R]"))
@@ -208,7 +230,7 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		var container: Control = controller.get_node("../GameViewportContainer")
 		var sun := controller._visuals._sun
 		_assert_sun_layout(controller, interface)
-		var top := container.position.y + sun.position.y * container.scale.y
+		var top := container.position.y + (sun.position.y - sun.region_rect.size.y * 0.5) * container.scale.y
 		assert(sun.position.y >= 8.0)
 		assert(top - score.get_rect().end.y >= score.get_line_height())
 		assert(score.position.y == labels[0].position.y and score.position.y == labels[1].position.y)

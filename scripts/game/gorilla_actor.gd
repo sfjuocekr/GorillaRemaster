@@ -21,12 +21,11 @@ func configure(tiles: TileSet, player: int, cga: bool, night: bool, animated: bo
 	tile_set = tiles
 	_source = tiles.get_source(0) as TileSetAtlasSource
 	texture = _source.texture
-	atlas_coords.y = player + (2 if cga and night else 0)
+	atlas_coords.y = player + (2 if not animated and night else 0)
 	_animated = animated
 	var hand := Vector2(-5.5, 0.5) if cga else Vector2(-9.5, -13.5)
-	bandana = $Bandana
-	bandana.visible = animated
 	if animated:
+		bandana = $Bandana
 		hand = Vector2(-13, -9)
 		bandana.setup(player)
 	if player == 1:

@@ -17,7 +17,7 @@ func _run() -> void:
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 		game.start_match(18)
-		var district := game.district
+		var district := game.environment
 		var city := district.living
 		var mask: ShaderMaterial = city.cornice.material
 		var crater: Vector2i = game.building_generator.generated_buildings[0].position + Vector2i(8, 8)
@@ -30,8 +30,8 @@ func _run() -> void:
 		var seen := []
 		for phase in 4:
 			district.season = phase
-			district.load_district()
-			assert(district.walls.city == null)
+			district.load_environment()
+			assert(district.rivals == null and district.get_node_or_null("RooftopRivals") == null)
 			assert(city.cornice.material == mask and city.signs.material == mask and city.planes[4].material == mask)
 			assert(game.building_generator.destruction_image.get_pixelv(crater).a == 0.0)
 			for side in [0,1280]:

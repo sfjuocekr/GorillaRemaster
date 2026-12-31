@@ -1,22 +1,13 @@
-[gd_resource type="Resource" script_class="WorldProfile" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="WorldProfile" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/world_profile.gd" id="script"]
-[ext_resource type="TileSet" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="sky"]
-[ext_resource type="TileSet" path="res://assets/neon/beacons.tres" id="sun"]
 [ext_resource type="Resource" path="res://resources/audio/8bit_gameplay_cues.tres" id="cues"]
-[ext_resource type="Resource" path="res://resources/cities/glassgarden.tres" id="city"]
+
 
 [resource]
 script = ExtResource("script")
-source = 2
-classic_night = false
 sixteen_bit = true
-neon_street = true
 biome = 1
-viewport_size = Vector2i(1280, 720)
-background_color = Color(0.03137255, 0.05490196, 0.1882353, 1)
-skyline_tiles = ExtResource("sky")
-celestial_tiles = ExtResource("sun")
 gameplay_cues = ExtResource("cues")
 initial_season = 2
-city_definition = ExtResource("city")
+

@@ -1,10 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/introduction.gd" id="intro_script"]
-[ext_resource type="Texture2D" path="res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png" id="cga_texture"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/city_title.tscn" id="city_scene"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/bandana.tscn" id="3_l7ete"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/modes/ega_night_filter.tscn" id="4_yqsc4"]
 
 [sub_resource type="Animation" id="poses"]
 resource_name = "poses"
@@ -27,10 +24,6 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0, 0, 0, 1)
-
-[node name="CityTitle" parent="." instance=ExtResource("city_scene")]
-anchor_right = 1.0
-anchor_bottom = 1.0
 
 [node name="IntroContent" type="VBoxContainer" parent="." unique_id=2042388969]
 layout_mode = 0
@@ -56,9 +49,6 @@ layout_mode = 2
 texture_filter = 1
 position = Vector2(270, 90)
 scale = Vector2(4, 4)
-texture = ExtResource("cga_texture")
-vframes = 4
-hframes = 3
 
 [node name="Wrap" type="Node2D" parent="IntroContent/Stage/Player1Sprite" unique_id=545576496]
 position = Vector2(-16, -16)
@@ -69,9 +59,6 @@ position = Vector2(-16, -16)
 texture_filter = 1
 position = Vector2(430, 90)
 scale = Vector2(4, 4)
-texture = ExtResource("cga_texture")
-vframes = 4
-hframes = 3
 
 [node name="Wrap" type="Node2D" parent="IntroContent/Stage/Player2Sprite" unique_id=917442482]
 position = Vector2(-16, -16)
@@ -85,14 +72,6 @@ visible = false
 layout_mode = 2
 text = "BANDANAS    [1] PLAYER 1    [2] PLAYER 2"
 horizontal_alignment = 1
-
-[node name="EgaNightFilter" parent="." unique_id=543118647 instance=ExtResource("4_yqsc4")]
-layout_mode = 0
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {&"": SubResource("poses_library")}

@@ -4,6 +4,7 @@ extends Node2D
 const Bandana := preload("res://scripts/game/bandana.gd")
 var bandanas: Array[Bandana] = []
 
+const EGA := preload("res://scripts/game/config/ega.gd")
 const CGA := preload("res://scripts/game/config/cga.gd")
 const GORILLA_CGA_TEXTURE: Texture2D = preload("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png")
 const BANANA_CGA_TEXTURE: Texture2D = preload("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png")
@@ -24,8 +25,8 @@ var _gorilla_sprites: Array[GorillaActor] = []
 @onready var _player_two: GorillaActor = $Player2Gorilla
 @onready var _hit_burst: Node2D = $GorillaHitBurst
 var _burst_frame: int = 0
-@onready var _impact_effect: ColorRect = $BuildingImpact
-@onready var _impact_sprite: Sprite2D = $AtlasImpact
+@onready var _impact_effect: ColorRect = get_node_or_null("BuildingImpact")
+@onready var _impact_sprite: Sprite2D = get_node_or_null("AtlasImpact")
 var _impact_material: ShaderMaterial
 var _impact_elapsed: float = 0.0
 var _impact_steps: int = 0
@@ -56,6 +57,8 @@ func configure(parent: Node2D, is_cga: bool, screen_size: Vector2, sun_center_x:
 	if sixteen_bit:
 		_gorilla_texture = preload("res://assets/16bit/rivals.png")
 		_banana_texture = _gorilla_texture
+	if _impact_sprite:
+		_impact_sprite.texture = _gorilla_texture
 	_create_visuals()
 
 
@@ -72,11 +75,11 @@ func place_gorillas(positions: Array[Vector2]) -> void:
 		_gorilla_sprites[index].place(positions[index])
 
 
-func start_projectile(player_index: int, angle: float = 0.0, speed: float = 0.0, gravity_scale: float = 1.0) -> void:
+func start_projectile(player_index: int, angle: float = 0.0, speed: float = 0.0) -> void:
 	if _is_8bit:
 		_gorilla_sprites[1 - player_index].set_pose(0)
 	var origin := _gorilla_sprites[player_index].throw_origin()
-	_banana.launch(origin, angle, speed, 1.0 if player_index == 0 else -1.0, gravity_scale)
+	_banana.launch(origin, angle, speed, 1.0 if player_index == 0 else -1.0)
 
 
 func set_projectile_visible(show_projectile: bool) -> void:
@@ -141,8 +144,8 @@ func _start_impact(center: Vector2) -> void:
 	_impact_material.set_shader_parameter("radius", radius)
 	_impact_material.set_shader_parameter("increment", increment)
 	_impact_material.set_shader_parameter("aspect", 5.0 / 6.0 if _is_cga else 35.0 / 48.0)
-	_impact_material.set_shader_parameter("explosion_color", CGA.ink(classic_night) if _is_cga else Color8(255, 0, 85))
-	_impact_material.set_shader_parameter("background_color", Color.BLACK if _is_cga else Color8(0, 0, 170))
+	_impact_material.set_shader_parameter("explosion_color", CGA.ink(classic_night) if _is_cga else EGA.impact(classic_night))
+	_impact_material.set_shader_parameter("background_color", Color.BLACK if _is_cga or classic_night else Color8(0, 0, 170))
 	_impact_material.set_shader_parameter("erased_steps", 0)
 	_impact_effect.show()
 
@@ -193,21 +196,17 @@ func _create_visuals() -> void:
 	_hit_burst.set("classic_night", classic_night)
 	_hit_burst.get_node("AnimationPlayer").play("burst")
 	_hit_burst.get_node("AnimationPlayer").pause()
-	_impact_material = _impact_effect.material as ShaderMaterial
-	_impact_sprite.texture = _gorilla_texture if sixteen_bit else ATLAS_8BIT
+	if _impact_effect:
+		_impact_material = _impact_effect.material as ShaderMaterial
 	var mode: String = "8bit" if _is_8bit else ("cga" if _is_cga else "ega")
 	var root: String = "res://assets/8bit/tilemaps/" if _is_8bit else "res://assets/gorilla-bas-extract/tilemaps/"
 	_sun = world_root.get_node_or_null("DayNight") as DayNight
 	if _sun == null:
 		# Standalone previews use the same component as the authored world.
-		_sun = DayNight.new()
-		_sun.name = "DayNight"
-		_sun.tile_set = preload("res://assets/16bit/sun.tres") if sixteen_bit else load(root + "sun-" + mode + ".tres") as TileSet
-		var rays := TileMapLayer.new()
-		rays.name = "SunRays"
-		_sun.add_child(rays)
+		_sun = preload("res://scenes/prototype/components/day_night.tscn").instantiate() as DayNight
+		_sun.appearance = load("res://resources/celestial/" + ("16bit" if sixteen_bit else mode) + ".tres") as CelestialAppearance
 		add_child(_sun)
-	_sun.configure(_sun_center_x, _sun_color, _is_cga, _is_8bit, classic_night)
+	_sun.configure(_sun_center_x, _sun_color, _is_8bit, classic_night)
 
 	bandanas.clear()
 	_gorilla_sprites = [_player_one, _player_two]
@@ -216,6 +215,7 @@ func _create_visuals() -> void:
 		var gorilla := _gorilla_sprites[index]
 		gorilla.configure(tiles, index, _is_cga, classic_night, _is_8bit)
 		if _is_8bit:
+			gorilla.bandana.sixteen_bit = sixteen_bit
 			bandanas.append(gorilla.bandana)
 	_banana.configure(_banana_texture, _is_cga, classic_night, _is_8bit)
 	wind_indicator.configure(_is_cga, classic_night, _screen_size)

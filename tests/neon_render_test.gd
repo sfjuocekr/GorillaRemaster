@@ -15,7 +15,7 @@ func _run() -> void:
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	game.start_match(18)
-	var district := game.district
+	var district := game.environment
 	var neon := district.neon
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 	var output := OS.get_environment("NEON_CAPTURE_DIR")
@@ -27,7 +27,7 @@ func _run() -> void:
 	var mask: ShaderMaterial = neon.cornice.material
 	var crater: Vector2i = game.building_generator.generated_buildings[0].position + Vector2i(8, 8)
 	game.building_generator.clear_radius(Vector2(crater), 4.0)
-	assert(game._visuals._sun.tile_set.tile_size == Vector2i(32,32))
+	assert(game._visuals._sun.region_rect.size == Vector2(32,32))
 	await process_frame
 	await RenderingServer.frame_post_draw
 	if not output.is_empty():
@@ -43,7 +43,7 @@ func _run() -> void:
 		event.pressed = true
 		district.handle(event)
 		assert(district.season == phase)
-		assert(district.walls.city == null)
+		assert(district.rivals == null and district.get_node_or_null("RooftopRivals") == null)
 		assert(neon.cornice.material == mask and neon.signs.material == mask and neon.planes[4].material == mask)
 		assert(not game.building_generator.contains_solid_at(Vector2(crater)))
 		assert(game.building_generator.destruction_image.get_pixelv(crater).a == 0.0)

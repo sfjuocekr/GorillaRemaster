@@ -1,5 +1,6 @@
 extends Node2D
 
+const EGA := preload("res://scripts/game/config/ega.gd")
 const CGA := preload("res://scripts/game/config/cga.gd")
 var radius := 40.0
 var is_cga := false
@@ -17,7 +18,7 @@ func _draw() -> void:
 	var _radius := 3.0 + 17.0 * (1.0 - pow(1.0 - t, 3.0))
 	var unit := _radius / 20.0
 	var hollow := maxf(0.0, (t - 0.3) * 32.0)
-	var rim := CGA.ink(classic_night) if is_cga else Color("ff0055")
+	var rim := CGA.ink(classic_night) if is_cga else EGA.impact(classic_night)
 	var flame := CGA.gorilla(classic_night) if is_cga else Color("ffff55")
 	if is_8bit:
 		rim = Color("f83800")

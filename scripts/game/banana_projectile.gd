@@ -31,9 +31,9 @@ func configure(sheet: Texture2D, cga: bool, night: bool, atlas: bool) -> void:
 	_animation.seek(0.0, true)
 
 
-func launch(origin: Vector2, angle_degrees: float, speed: float, direction: float, gravity_scale: float) -> void:
+func launch(origin: Vector2, angle_degrees: float, speed: float, direction: float) -> void:
 	var angle := deg_to_rad(angle_degrees)
-	velocity = Vector2(direction * cos(angle), -sin(angle) * gravity_scale) * speed
+	velocity = Vector2(direction * cos(angle), -sin(angle)) * speed
 	elapsed = 0.0
 	_spin_elapsed = 0.0
 	_spin_rate = clampf(speed / appearance.reference_speed, appearance.minimum_rate, appearance.maximum_rate) if region_enabled else 1.0

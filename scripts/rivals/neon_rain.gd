@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/rivals/city_scenery.gd"
 
 const Maps := preload("res://assets/neon/maps.gd")
 const SKYLINES := [
@@ -38,13 +38,9 @@ func _ready() -> void:
 	signs = get_node("Decoration")
 	cornice = get_node("Utilities")
 	authored_signs = signs.tile_map_data
-	walkers = _make_walkers()
+	walkers = $Walkers
 	walkers.city = self
-	walkers.z_index = 3
-	add_child(walkers)
-	weather = Node2D.new()
-	weather.z_index = 5
-	add_child(weather)
+	weather = $Weather
 	weather.draw.connect(_draw_rain)
 
 
@@ -124,5 +120,3 @@ func _draw_rain() -> void:
 		weather.draw_texture_rect_region(RAIN,Rect2(at,Vector2(8,8)),Rect2(24+8*frame,0,8,8),Color(1,1,1,.72))
 
 
-func _make_walkers() -> Node2D:
-	return preload("res://scenes/prototype/components/environment/neon_walkers.tscn").instantiate()

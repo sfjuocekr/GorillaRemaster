@@ -15,12 +15,11 @@ const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 66
 
 @onready var _audio: AudioController = $"../AudioController"
 @onready var _city_intro: AudioStreamPlayer = $"../AudioController/Music"
-@onready var _intro_panel: ColorRect = $IntroPanel
-@onready var _title = $IntroPanel/CityTitle
-@onready var _ega_filter: ColorRect = $IntroPanel/EgaNightFilter
-@onready var _bandana_hint: Label = $IntroPanel/IntroContent/BandanaHint
-@onready var _intro_sprites: Array[Sprite2D] = [$IntroPanel/IntroContent/Stage/Player1Sprite, $IntroPanel/IntroContent/Stage/Player2Sprite]
-@onready var _intro_bandanas: Array[Bandana] = [$IntroPanel/IntroContent/Stage/Player1Sprite/Wrap/Bandana, $IntroPanel/IntroContent/Stage/Player2Sprite/Wrap/Bandana]
+var _intro_panel: ColorRect
+var _title: Control
+var _bandana_hint: Label
+var _intro_sprites: Array[Sprite2D] = []
+var _intro_bandanas: Array[Bandana] = []
 @onready var player_one: LineEdit = $Scroll/Center/Form/PlayerOne
 @onready var player_two: LineEdit = $Scroll/Center/Form/PlayerTwo
 @onready var points: LineEdit = $Scroll/Center/Form/Points
@@ -58,8 +57,7 @@ func _ready() -> void:
 	level.clear()
 	for game_mode: GameMode in _levels:
 		level.add_item(game_mode.label)
-	_intro_panel.pose_changed.connect(_on_intro_pose_changed)
-	_refresh_accents()
+	_select_intro(_levels[level.selected])
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	seed_field.text = str(rng.randi_range(0, 2147483646))
@@ -71,7 +69,29 @@ func _ready() -> void:
 	_audio.play_cue(689)
 
 
+func _select_intro(mode: GameMode) -> void:
+	if _intro_panel and _intro_panel.scene_file_path == mode.intro_scene.resource_path:
+		return
+	if _intro_panel:
+		_intro_panel.free()
+	_intro_panel = mode.intro_scene.instantiate() as ColorRect
+	add_child(_intro_panel)
+	_title = _intro_panel.get_node_or_null("CityTitle")
+	_bandana_hint = _intro_panel.get_node("IntroContent/BandanaHint")
+	_intro_sprites.clear()
+	_intro_bandanas.clear()
+	for player in [1, 2]:
+		var sprite: Sprite2D = _intro_panel.get_node("IntroContent/Stage/Player%dSprite" % player)
+		_intro_sprites.append(sprite)
+		_intro_bandanas.append(sprite.get_node("Wrap/Bandana"))
+	_intro_panel.pose_changed.connect(_on_intro_pose_changed)
+	_refresh_accents()
+
+
 func _on_level_selected(index: int) -> void:
+	_select_intro(_levels[index])
+	for player in 2:
+		_sync_accent(player)
 	var previous := _audio.cue_set
 	_audio.select_cues(_levels[index].menu_cues)
 	if previous != _audio.cue_set:
@@ -84,9 +104,10 @@ func _on_accent_selected(style: int, index: int) -> void:
 
 
 func _sync_accent(index: int) -> void:
+	_intro_bandanas[index].sixteen_bit = _levels[level.selected].intro >= Intro.RIVALS
 	var style: int = _intro_bandanas[index].style
 	accent_selectors[index].select(style)
-	_accent_swatches[index].color = _intro_bandanas[index].palette.colors[style] if style != 0 else Color.DIM_GRAY
+	_accent_swatches[index].color = _intro_bandanas[index].cloth_color() if style != 0 else Color.DIM_GRAY
 	_accent_swatches[index].tooltip_text = Bandana.NAMES[style]
 
 
@@ -94,34 +115,30 @@ func _on_view_intro_pressed() -> void:
 	if _launching or _confirming_exit or _intro_step >= 0:
 		return
 	_audio.stop_all()
+	_select_intro(_levels[level.selected])
 	var heading: Label = _intro_panel.get_node("IntroContent/IntroHeading")
 	heading.text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\n%s AND %s" % [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
 	var mode := _levels[level.selected].intro
 	var night := _levels[level.selected].night
-	_ega_filter.visible = mode == Intro.EGA and night
 	var is_8bit := mode >= Intro.NES
-	var texture: Texture2D = preload("res://assets/8bit/textures/nes-atlas.svg") if is_8bit else load("res://assets/gorilla-bas-extract/textures/gorilla-%s-sheet.png" % ("cga" if mode == Intro.CGA else "ega"))
 	_intro_panel.color = Color.BLACK
 	heading.add_theme_color_override("font_color", preload("res://scripts/game/config/cga.gd").ink(night) if mode == Intro.CGA else Color.WHITE)
-	if mode == Intro.CGA:
-		heading.add_theme_font_override("font", preload("res://scripts/game/config/cga.gd").pixel_font())
+	if mode == Intro.CGA or night:
+		heading.add_theme_font_override("font", preload("res://resources/ui/classic_font.tres"))
 	else:
 		heading.remove_theme_font_override("font")
 	if mode >= Intro.RIVALS:
 		_intro_panel.color = Color("241e43")
 		heading.text = heading.text.replace("Q B A S I C   G O R I L L A S", "N E O N   R A I N" if mode == Intro.NEON_RAIN else "R O O F T O P   R I V A L S")
-		texture = preload("res://assets/16bit/rivals.png")
 	for index: int in range(_intro_sprites.size()):
 		var sprite: Sprite2D = _intro_sprites[index]
-		sprite.texture = texture
-		sprite.vframes = 1 if is_8bit else (4 if mode == Intro.CGA else 2)
-		sprite.hframes = 1 if is_8bit else 3
-		sprite.region_enabled = is_8bit
+		_sync_accent(index)
 		_intro_bandanas[index].visible = is_8bit
 		_set_intro_frame(sprite, 0)
 	_bandana_hint.visible = is_8bit
 	_intro_kind = mode - Intro.RIVALS
-	_title.show_city(_intro_kind)
+	if _title:
+		_title.show_city(_intro_kind)
 	heading.add_theme_font_size_override("font_size",24 if _intro_kind >= 0 else 16)
 	heading.add_theme_constant_override("outline_size",6 if _intro_kind >= 0 else 0)
 	if _intro_kind >= 2:
@@ -173,7 +190,7 @@ func _set_intro_frame(sprite: Sprite2D, frame: int) -> void:
 		sprite.region_rect = Rect2(column * 32, 112 + index * 32, 32, 32)
 		_intro_bandanas[index].set_pose(column)
 	else:
-		sprite.frame_coords = Vector2i(frame, _intro_sprites.find(sprite) + (2 if _levels[level.selected].intro == Intro.CGA and _levels[level.selected].night else 0))
+		sprite.frame_coords = Vector2i(frame, _intro_sprites.find(sprite) + (2 if _levels[level.selected].night else 0))
 
 
 func _input(event: InputEvent) -> void:
@@ -254,7 +271,7 @@ func _on_play_pressed() -> void:
 		[player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
 	)
 	var selected_mode: GameMode = _levels[level.selected]
-	var game: Node = selected_mode.scene.instantiate()
+	var game: Node = selected_mode.instantiate_match()
 	_launching = true
 	call_deferred("_switch_scene", game)
 

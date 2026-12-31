@@ -644,7 +644,7 @@ func _check_8bit() -> bool:
 
 
 func _check_independent_worlds() -> void:
-	var packed := load("res://scenes/prototype/modes/EGA.tscn") as PackedScene
+	var packed := load("res://tests/fixtures/ega_world.tscn") as PackedScene
 	var first := packed.instantiate() as BuildingSkylineGenerator
 	var second := packed.instantiate() as BuildingSkylineGenerator
 	root.add_child(first)
@@ -681,6 +681,7 @@ func _run() -> void:
 		passed = _check_8bit()
 	if passed:
 		var cga_prototype: Node = (load("res://scenes/prototype/modes/prototype_CGA.tscn") as PackedScene).instantiate()
+		root.add_child(cga_prototype)
 		passed = _check_cga_prototype(cga_prototype)
 		cga_prototype.free()
 	var cga_scene: Node2D = null
