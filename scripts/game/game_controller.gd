@@ -15,6 +15,7 @@ class ProjectileCollision:
 
 const District = preload("res://scripts/rivals/district.gd")
 var district: District
+@export var classic_night := false
 @export var sixteen_bit := false
 @export_enum("Standard", "Glassgarden", "Ember Steps", "Polar Harbor") var biome := 0
 
@@ -33,6 +34,9 @@ const PLAYLISTS := [
 const CGA_SCREEN_SIZE: Vector2 = CGA.SCREEN_SIZE
 const EGA_SCREEN_SIZE: Vector2 = EGA.SCREEN_SIZE
 const CAMERA_BLEND_RADIUS := 12.0
+const CAMERA_VERTICAL_BLEND_DURATION := 0.1
+const CAMERA_TOP_FRACTION := 0.18
+const CAMERA_SUBJECT_HEADROOM := 32.0
 const CGA_SUN_COLOR: Color = CGA.SUN_COLOR
 const EGA_SUN_COLOR: Color = EGA.SUN_COLOR
 
@@ -64,6 +68,15 @@ const EGA_SUN_COLOR: Color = EGA.SUN_COLOR
 @export_range(0.001, 10.0, 0.001, "or_greater") var idle_frame_duration: float = 0.5
 @export_range(0.001, 10.0, 0.001, "or_greater") var impact_step_duration: float = 0.05
 @export_range(0.001, 60.0, 0.001, "or_greater") var window_light_interval: float = 5.0
+@export_group("Camera")
+@export_range(1.0, 2.0, 0.05) var camera_zoom: float = 2.0:
+	set(value):
+		camera_zoom = clampf(value, 1.0, 2.0)
+		if sixteen_bit and is_instance_valid(_camera) and _camera.is_inside_tree():
+			_apply_camera_zoom()
+@export var camera_follow_x: bool = true
+@export var camera_follow_y: bool = true
+
 @export_group("Impact Shake")
 @export var impact_shake_amplitude: float = 2.0
 @export var impact_shake_frequency: float = 12.0
@@ -78,6 +91,9 @@ var menu_settings_applied: bool = false
 var phase: Phase = Phase.AIMING
 var confirmation: Confirmation = Confirmation.NONE
 var match_seed: int = -1
+var first_player := 0
+var last_round_loser := 0
+var replay_available := true
 var initial_seed: int = -1
 var _match_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var round_number: int = 1
@@ -100,7 +116,12 @@ var _theme_rng := RandomNumberGenerator.new()
 var _last_tracks: Dictionary = {}
 var _visuals: GameVisuals
 var _camera: Camera2D
+var _camera_target := Vector2.ZERO
+var _camera_flight_tracking := false
 var _launch_camera_x: float
+var _launch_camera_y: float
+var _launch_target_y: float
+var _camera_follow_elapsed: float
 var _blending_launch := false
 var _projectile_velocity: Vector2 = Vector2.ZERO
 var _projectile_owner: int = 0
@@ -110,6 +131,7 @@ var _spin_rate := 1.0
 var _phase_timer: float = 0.0
 var _impact_resolution: ImpactResolution = ImpactResolution.NONE
 var _impact_camera_x: float = 0.0
+var _impact_camera_y: float = 0.0
 var _impact_elapsed: float = 0.0
 var _owner_was_cleared: bool = false
 var _sun_hit_this_shot: bool = false
@@ -147,12 +169,14 @@ func _ready() -> void:
 	if not menu_settings_applied and player_two.player_name == "Player":
 		player_two.player_name = "Player 2"
 	_configure_video_mode()
+	building_generator.classic_night = classic_night
 	_visuals = GameVisuals.new()
 	_visuals.banana_frame_duration = banana_frame_duration
 	_visuals.idle_frame_duration = idle_frame_duration
 	_visuals.impact_step_duration = impact_step_duration
 	building_generator.window_light_interval = window_light_interval
 	_visuals.sixteen_bit = sixteen_bit
+	_visuals.classic_night = classic_night
 	_visuals.configure(world_root, _is_cga, _screen_size, _world_size.x * 0.5, _sun_color, _is_8bit)
 	_configure_camera()
 	if _is_8bit:
@@ -172,6 +196,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if sixteen_bit and is_instance_valid(_camera) and not _camera.zoom.is_equal_approx(Vector2.ONE * camera_zoom):
+		_apply_camera_zoom()
 	_visuals._advance_impact(delta)
 	if _is_8bit and not district:
 		building_generator.advance_window_lighting(delta)
@@ -225,6 +251,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				exit_requested.emit()
 		get_viewport().set_input_as_handled()
 		return
+	if phase == Phase.MATCH_OVER and key == KEY_T:
+		if replay_available:
+			start_match(match_seed, true)
+		get_viewport().set_input_as_handled()
+		return
 	if district and district.handle(key):
 		get_viewport().set_input_as_handled()
 		return
@@ -273,7 +304,10 @@ func _adjust_aim(key: Key) -> void:
 	_update_hud()
 
 
-func start_match(seed_override: int = -1) -> void:
+func start_match(seed_override: int = -1, same_roofs: bool = false) -> void:
+	if phase == Phase.MATCH_OVER:
+		first_player = match_loser()
+	replay_available = not same_roofs
 	confirmation = Confirmation.NONE
 	var next_seed: int = seed_override
 	if next_seed < 0:
@@ -297,8 +331,14 @@ func start_match(seed_override: int = -1) -> void:
 	player_one.reset_score()
 	player_two.reset_score()
 	round_number = 1
-	active_player_index = district.first_player if district else 0
+	active_player_index = first_player
 	_begin_round()
+
+
+func match_loser() -> int:
+	if player_one.score == player_two.score:
+		return last_round_loser
+	return 0 if player_one.score < player_two.score else 1
 
 
 func _return_to_menu() -> void:
@@ -327,7 +367,7 @@ func _begin_round() -> void:
 		_visuals.set_projectile_visible(false)
 	_update_hud()
 	if is_instance_valid(_camera):
-		_visuals._update_wind_visual(wind, _camera.position.x, _building_bottom())
+		_update_camera_wind()
 	else:
 		_visuals._update_wind_visual(wind, -1.0, _building_bottom())
 
@@ -352,7 +392,7 @@ func _configure_video_mode() -> void:
 	var mode: GDScript = EIGHT_BIT if _is_8bit else (CGA if _is_cga else EGA)
 	_screen_size = mode.SCREEN_SIZE
 	_world_size = mode.WORLD_SIZE
-	_sun_color = mode.SUN_COLOR
+	_sun_color = mode.MOON_COLOR if classic_night else mode.SUN_COLOR
 	_gravity_scale = _screen_size.y / EGA_SCREEN_SIZE.y
 	_explosion_radius = mode.EXPLOSION_RADIUS
 
@@ -361,15 +401,26 @@ func _configure_camera() -> void:
 	_camera = Camera2D.new()
 	_camera.name = "GameplayCamera"
 	_camera.enabled = true
-	if sixteen_bit:
-		_camera.zoom = Vector2.ONE * District.ZOOM
 	_camera.position_smoothing_enabled = false
 	_camera.limit_left = 0
 	_camera.limit_right = int(_world_size.x)
 	_camera.limit_top = 0
 	_camera.limit_bottom = int(_world_size.y)
 	world_root.add_child(_camera)
+	if sixteen_bit:
+		_apply_camera_zoom()
 	_set_camera_target(_screen_size.x * 0.5)
+
+
+func _apply_camera_zoom() -> void:
+	_camera.zoom = Vector2.ONE * camera_zoom
+	var margin := maxf(0.0, _camera_half_view().y - _world_size.y * 0.5)
+	_camera.limit_top = floori(-margin) if margin > 0.0 else 0
+	_camera.limit_bottom = ceili(_world_size.y + margin)
+	_set_camera_target(_camera_target.x, _camera_target.y)
+	_camera.force_update_scroll()
+	if is_instance_valid(district):
+		district.update_camera_view()
 
 func _place_gorillas() -> void:
 	var buildings: Array[Rect2i] = building_generator.generated_buildings
@@ -395,23 +446,47 @@ func _building_bottom() -> float:
 	return bottom
 
 
+func _camera_half_view() -> Vector2:
+	if sixteen_bit and is_instance_valid(_camera):
+		return Vector2(_camera.get_viewport().get_visible_rect().size) / _camera.zoom * 0.5
+	return _screen_size * 0.5
+
+
 func _camera_center_for(target_x: float) -> float:
-	var half_view_width: float = District.HALF_WIDTH if sixteen_bit else _screen_size.x * 0.5
-	return clampf(target_x, half_view_width, maxf(half_view_width, _world_size.x - half_view_width))
+	var half_width := _camera_half_view().x
+	return clampf(target_x, half_width, maxf(half_width, _world_size.x - half_width))
 
 
-func _set_camera_target(target_x: float) -> void:
+func _camera_center_y_for(target_y: float) -> float:
+	var half_height := _camera_half_view().y
+	if half_height * 2.0 >= _world_size.y:
+		return _world_size.y * 0.5
+	var bottom_aligned := _world_size.y - half_height
+	var top_inset := 2.0 * half_height * CAMERA_TOP_FRACTION if _camera_flight_tracking else 0.0
+	return clampf(target_y + half_height - top_inset, half_height, bottom_aligned)
+
+
+func _update_camera_wind() -> void:
+	var center := _camera.position + _camera.offset
+	var bottom := center.y + _camera_half_view().y if sixteen_bit else -1.0
+	_visuals._update_wind_visual(wind, center.x, _building_bottom(), bottom)
+
+
+func _set_camera_target(target_x: float, target_y: float = INF) -> void:
 	if not is_instance_valid(_camera):
 		return
-	_camera.position = Vector2(_camera_center_for(target_x), _screen_size.y * 0.5)
-	_visuals._update_wind_visual(wind, _camera.position.x, _building_bottom())
+	var y := target_y if sixteen_bit and target_y != INF else _screen_size.y * 0.5
+	_camera_target = Vector2(target_x, y)
+	_camera.position = Vector2(_camera_center_for(target_x), _camera_center_y_for(y) if sixteen_bit else y)
+	_update_camera_wind()
 
 
 func _focus_active_player() -> void:
 	if not _is_8bit or gorilla_positions.size() <= active_player_index:
 		return
 	_blending_launch = false
-	_set_camera_target(gorilla_positions[active_player_index].x)
+	_camera_flight_tracking = false
+	_set_camera_target(gorilla_positions[active_player_index].x, gorilla_positions[active_player_index].y - CAMERA_SUBJECT_HEADROOM)
 
 
 func _gorilla_position_for_building(building: Rect2i, next_building: Rect2i) -> Vector2:
@@ -436,6 +511,9 @@ func _fire_shot() -> void:
 	_visuals.start_projectile(_projectile_owner)
 	if _is_8bit:
 		_launch_camera_x = _camera.position.x
+		_launch_camera_y = _camera.position.y
+		_launch_target_y = _camera_target.y
+		_camera_follow_elapsed = 0.0
 		_blending_launch = true
 	phase = Phase.PROJECTILE
 	if district:
@@ -485,21 +563,35 @@ func _step_projectile(delta: float) -> void:
 		_resolve_miss()
 		return
 	if _is_8bit:
-		_follow_banana(next_position.x)
+		_follow_banana(next_position.x, next_position.y)
 
 
-func _follow_banana(x: float) -> void:
+func _follow_banana(x: float, y: float = INF) -> void:
+	var target_x := x
+	var target_y := y if y != INF else _launch_camera_y
 	if _blending_launch:
 		var direction := 1.0 if _projectile_owner == 0 else -1.0
 		var distance := direction * (x - _launch_camera_x)
-		# Ease from rest to projectile speed without chasing the outside hand.
-		# At +radius the curve meets the banana with matching position and speed.
 		if distance < CAMERA_BLEND_RADIUS:
 			var travel := maxf(0.0, distance + CAMERA_BLEND_RADIUS)
-			_set_camera_target(_launch_camera_x + direction * travel * travel / (4.0 * CAMERA_BLEND_RADIUS))
-			return
-		_blending_launch = false
-	_set_camera_target(x)
+			target_x = _launch_camera_x + direction * travel * travel / (4.0 * CAMERA_BLEND_RADIUS)
+		else:
+			_blending_launch = false
+	if sixteen_bit:
+		_camera_flight_tracking = camera_follow_y
+		if not camera_follow_x:
+			target_x = _launch_camera_x
+		if not camera_follow_y:
+			target_y = _launch_target_y
+		var previous_y := _camera.position.y
+		var elapsed := maxf(0.0, _projectile_elapsed - _camera_follow_elapsed)
+		_camera_follow_elapsed = _projectile_elapsed
+		_set_camera_target(target_x, target_y)
+		if camera_follow_y and _camera_half_view().y * 2.0 < _world_size.y:
+			_camera.position.y = lerpf(previous_y, _camera.position.y, 1.0 - exp(-elapsed / CAMERA_VERTICAL_BLEND_DURATION))
+			_update_camera_wind()
+		return
+	_set_camera_target(target_x, target_y)
 
 
 func _projectile_left_world(position: Vector2) -> bool:
@@ -543,6 +635,7 @@ func _resolve_gorilla_hit(index: int) -> void:
 	_visuals.set_projectile_visible(false)
 	var winner: int = 1 - index if index == _projectile_owner else _projectile_owner
 	_player(winner).score += 1
+	last_round_loser = index
 	_visuals.hide_gorilla(index)
 	var center: Vector2 = _visuals.gorilla_collision_bounds(index).get_center()
 	building_generator.clear_radius(center, _visuals.hit_burst_radius())
@@ -558,11 +651,13 @@ func _begin_impact_pause(center: Vector2, resolution: ImpactResolution, winner: 
 	_impact_resolution = resolution
 	if winner >= 0:
 		_victory_winner = winner
-	_impact_camera_x = _camera_center_for(center.x)
+	_impact_camera_x = center.x
 	_impact_elapsed = 0.0
 	_phase_timer = impact_hold
 	phase = Phase.IMPACT_PAUSE
-	_set_camera_target(center.x)
+	_camera_flight_tracking = false
+	_impact_camera_y = center.y - CAMERA_SUBJECT_HEADROOM if sixteen_bit else _screen_size.y * 0.5
+	_set_camera_target(center.x, _impact_camera_y)
 	_apply_impact_camera_shake()
 
 
@@ -577,11 +672,11 @@ func _advance_impact_pause(delta: float) -> void:
 	var resolution: ImpactResolution = _impact_resolution
 	_impact_resolution = ImpactResolution.NONE
 	_camera.offset = Vector2.ZERO
-	_set_camera_target(_impact_camera_x)
+	_set_camera_target(_impact_camera_x, _impact_camera_y)
 	if resolution == ImpactResolution.MISS:
 		_resolve_miss()
 	elif resolution == ImpactResolution.GORILLA_HIT:
-		_handoff_turn()
+		_handoff_turn(last_round_loser)
 		_start_victory_dance(_victory_winner)
 		_update_hud()
 
@@ -594,7 +689,7 @@ func _apply_impact_camera_shake() -> void:
 	var fade: float = clampf(_phase_timer / impact_hold, 0.0, 1.0)
 	var shake: float = roundf(sin(_impact_elapsed * TAU * impact_shake_frequency) * impact_shake_amplitude * fade)
 	_camera.offset = Vector2(shake if impact_shake_x_enabled else 0.0, shake if impact_shake_y_enabled else 0.0)
-	_visuals._update_wind_visual(wind, _camera.position.x + _camera.offset.x, _building_bottom())
+	_update_camera_wind()
 
 
 func _start_victory_dance(winner: int) -> void:
@@ -660,9 +755,9 @@ func _reset_sun_after_shot() -> void:
 		_visuals.set_sun_reacting(false)
 
 
-func _handoff_turn() -> void:
+func _handoff_turn(next_player: int = -1) -> void:
 	_visuals._set_gorilla_frame(_projectile_owner, 0)
-	active_player_index = 1 - _projectile_owner
+	active_player_index = next_player if next_player >= 0 else 1 - _projectile_owner
 	_focus_active_player()
 
 

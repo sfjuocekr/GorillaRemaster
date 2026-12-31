@@ -16,6 +16,7 @@ extends Node2D
 @export_group("GORILLA.BAS Source")
 ## BASIC graphics mode used by MakeCityScape (CGA = BASIC mode 1, EGA = BASIC mode 9).
 @export_enum("CGA", "EGA", "8-bit") var source_mode: int = 1
+var classic_night := false
 ## Stable seed for Godot's equivalent of RANDOMIZE TIMER. The source call order is preserved.
 @export_range(0, 2147483647) var random_seed: int = 1
 @export_tool_button("Generate Buildings", "Callable") var generate_action: Callable = regenerate
@@ -187,14 +188,14 @@ func _setup_destruction_materials() -> void:
 	var mask_size: Vector2 = Vector2(destruction_image.get_size())
 	var transform_to_source: Transform2D = global_transform.affine_inverse()
 	for layer: TileMapLayer in _generated_tile_layers:
-		var material: ShaderMaterial = ShaderMaterial.new()
-		material.shader = DESTRUCTION_SHADER
-		material.set_shader_parameter("destruction_mask", destruction_texture)
-		material.set_shader_parameter("mask_size", mask_size)
-		material.set_shader_parameter("source_origin", transform_to_source.origin)
-		material.set_shader_parameter("source_axis_x", transform_to_source.x)
-		material.set_shader_parameter("source_axis_y", transform_to_source.y)
-		layer.material = material
+		var _material: ShaderMaterial = ShaderMaterial.new()
+		_material.shader = DESTRUCTION_SHADER
+		_material.set_shader_parameter("destruction_mask", destruction_texture)
+		_material.set_shader_parameter("mask_size", mask_size)
+		_material.set_shader_parameter("source_origin", transform_to_source.origin)
+		_material.set_shader_parameter("source_axis_x", transform_to_source.x)
+		_material.set_shader_parameter("source_axis_y", transform_to_source.y)
+		layer.material = _material
 
 
 ## Return the next FnRan(maximum) value so gorilla placement continues the source RNG stream.
@@ -485,7 +486,7 @@ func _create_fill_layer(bounds: Rect2i, color_attribute: int, building_index: in
 	var fill_atlas_column: int = _fill_atlas_column(color_attribute)
 	for row: int in range(rows):
 		for column: int in range(columns):
-			fill_layer.set_cell(Vector2i(column, row), 0, Vector2i(fill_atlas_column, 0))
+			fill_layer.set_cell(Vector2i(column, row), 0, Vector2i(fill_atlas_column, int(source_mode == 0 and classic_night)))
 
 	return fill_layer
 
@@ -503,12 +504,12 @@ func _create_outline_layers(bounds: Rect2i, building_index: int) -> Array[TileMa
 	for column: int in range(outline_columns):
 		var top_atlas: int = 5 if column == 0 else (7 if column == outline_columns - 1 else 6)
 		var bottom_atlas: int = 10 if column == 0 else (12 if column == outline_columns - 1 else 11)
-		top_layer.set_cell(Vector2i(column, 0), 0, Vector2i(top_atlas, 0))
-		bottom_layer.set_cell(Vector2i(column, outline_rows - 1), 0, Vector2i(bottom_atlas, 0))
+		top_layer.set_cell(Vector2i(column, 0), 0, Vector2i(top_atlas, int(source_mode == 0 and classic_night)))
+		bottom_layer.set_cell(Vector2i(column, outline_rows - 1), 0, Vector2i(bottom_atlas, int(source_mode == 0 and classic_night)))
 	for row: int in range(1, outline_rows - 1):
-		side_layer.set_cell(Vector2i(0, row), 0, Vector2i(8, 0))
+		side_layer.set_cell(Vector2i(0, row), 0, Vector2i(8, int(source_mode == 0 and classic_night)))
 		if outline_columns > 1:
-			side_layer.set_cell(Vector2i(outline_columns - 1, row), 0, Vector2i(9, 0))
+			side_layer.set_cell(Vector2i(outline_columns - 1, row), 0, Vector2i(9, int(source_mode == 0 and classic_night)))
 
 	return [top_layer, side_layer, bottom_layer]
 
@@ -538,7 +539,7 @@ func _populate_window_layer(windows_layer: TileMapLayer, bounds: Rect2i, window_
 			if source_mode == 0:
 				source_window_color = 0 if rng.randi_range(1, 2) == 2 else 3
 			var window_atlas_column: int = 3 if source_window_color == 0 or source_window_color == 8 else 4
-			windows_layer.set_cell(Vector2i(window_columns, window_row), 0, Vector2i(window_atlas_column, 0))
+			windows_layer.set_cell(Vector2i(window_columns, window_row), 0, Vector2i(window_atlas_column, int(source_mode == 0 and classic_night)))
 			window_row += 1
 			source_i -= window_height_step
 		window_rows = maxi(window_rows, window_row)

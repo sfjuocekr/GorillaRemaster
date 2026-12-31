@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://bw0fs51sfn1dc"]
+
+[ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="1_c5qhh"]
+[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="2_2hh84"]
+[ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="3_lgi07"]
+[ext_resource type="Resource" uid="uid://opby8x4sd02l" path="res://resources/audio/8bit_gameplay_cues.tres" id="4_nn50g"]
+[ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="5_ytkyh"]
+
+[node name="GameController" type="Node" unique_id=84599100]
+script = ExtResource("1_c5qhh")
+sixteen_bit = true
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1670169780]
+
+[node name="ThemeController" type="Node" parent="." unique_id=1422111507]
+script = ExtResource("2_2hh84")
+
+[node name="AudioController" type="Node" parent="." unique_id=320170992]
+script = ExtResource("3_lgi07")
+cue_set = ExtResource("4_nn50g")
+
+[node name="Music" type="AudioStreamPlayer" parent="AudioController" unique_id=272274988]
+volume_db = -10.0
+
+[node name="InterfaceController" type="CanvasLayer" parent="." unique_id=1036157707]
+script = ExtResource("5_ytkyh")

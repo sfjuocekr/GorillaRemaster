@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://b24ejokdv68xp"]
+
+[ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="1_7t0o1"]
+[ext_resource type="Resource" uid="uid://ykmjrbagcdll" path="res://resources/audio/classic_menu_cues.tres" id="2_kug5a"]
+
+[node name="AudioController" type="Node" unique_id=2014231908]
+script = ExtResource("1_7t0o1")
+cue_set = ExtResource("2_kug5a")
+
+[node name="Music" type="AudioStreamPlayer" parent="." unique_id=1774291918]
+volume_db = -10.0

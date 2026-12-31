@@ -13,7 +13,7 @@ func _run() -> void:
 		var visuals: GameVisuals = game._visuals
 		# These points identify the raised hand in each throw-frame atlas row.
 		var hand: Vector2 = Vector2(10.5, 16.5) if mode == "CGA" else Vector2(6.5, 2.5)
-		var hand_color: Color = Color("00dc00") if mode == "CGA" else Color8(255, 170, 85)
+		var hand_color: Color = Color("00aa00") if mode == "CGA" else Color8(255, 170, 85)
 		if mode == "8bit":
 			hand = Vector2(3, 7)
 			hand_color = Color8(172, 124, 0)
@@ -29,7 +29,7 @@ func _run() -> void:
 				assert(visuals._banana.position == expected_origin + expected_hand, mode)
 				var atlas: TileSetAtlasSource = layer.tile_set.get_source(0) as TileSetAtlasSource
 				var coords: Vector2i = layer.get_cell_atlas_coords(Vector2i.ZERO)
-				assert(coords == Vector2i(2 if mode == "8bit" else 1, player), mode)
+				assert(coords == Vector2i(2 if mode == "8bit" else 1, player + (2 if mode == "CGA" else 0)), mode)
 				var region: Rect2i = atlas.get_tile_texture_region(coords)
 				var pixel: Vector2i = region.position + Vector2i(floori(expected_hand.x), floori(expected_hand.y))
 				assert(atlas.texture.get_image().get_pixelv(pixel).is_equal_approx(hand_color), mode)

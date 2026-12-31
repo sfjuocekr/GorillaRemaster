@@ -32,6 +32,8 @@ var _impact_sprite: Sprite2D
 var _impact_material: ShaderMaterial
 var _impact_elapsed: float = 0.0
 var _impact_steps: int = 0
+var classic_night := false
+var _rays: TileMapLayer
 var _sun: TileMapLayer
 var _sun_image: Image
 var _sun_image_texture: Texture2D
@@ -118,7 +120,7 @@ func start_projectile(player_index: int) -> void:
 	var thrower := _gorilla_sprites[player_index]
 	_banana.position = thrower.position + Vector2(thrower.tile_set.tile_size) * 0.5 + hand
 	if not _is_8bit:
-		_banana.frame = BANANA_ROTATION_FRAMES[0]
+		_banana.frame = BANANA_ROTATION_FRAMES[0] + (4 if _is_cga and classic_night else 0)
 	else:
 		_banana.rotation = 0.0
 	_banana.show()
@@ -129,7 +131,7 @@ func animate_projectile(elapsed: float) -> void:
 		_banana.rotation = float(int(elapsed / banana_frame_duration) % 4) * PI / 2.0
 		return
 	var step: int = int(elapsed / banana_frame_duration)
-	_banana.frame = BANANA_ROTATION_FRAMES[step % BANANA_ROTATION_FRAMES.size()]
+	_banana.frame = BANANA_ROTATION_FRAMES[step % BANANA_ROTATION_FRAMES.size()] + (4 if _is_cga and classic_night else 0)
 
 
 func set_projectile_visible(show_projectile: bool) -> void:
@@ -137,7 +139,7 @@ func set_projectile_visible(show_projectile: bool) -> void:
 
 
 func set_sun_reacting(reacting: bool) -> void:
-	_sun.set_cell(Vector2i.ZERO, _sun_source, Vector2i(int(reacting), 0))
+	_sun.set_cell(Vector2i.ZERO, _sun_source, Vector2i(int(reacting), int(classic_night)))
 
 
 func set_sun_night(night: bool) -> void:
@@ -186,8 +188,8 @@ func _draw_hit_burst() -> void:
 	var t := _burst_frame / 10.0
 	var radius := 3.0 + 17.0 * (1.0 - pow(1.0 - t, 3.0))
 	var hollow := maxf(0.0, (t - 0.3) * 32.0)
-	var rim := CGA.SUN_COLOR if _is_cga else Color("ff0055")
-	var flame := CGA.FLAME_COLOR if _is_cga else Color("ffff55")
+	var rim := CGA.ink(classic_night) if _is_cga else Color("ff0055")
+	var flame := CGA.gorilla(classic_night) if _is_cga else Color("ffff55")
 	if _is_8bit:
 		rim = Color("f83800")
 		flame = Color("f8b800")
@@ -197,7 +199,7 @@ func _draw_hit_burst() -> void:
 			var distance := Vector2(x + 0.5, y + 0.5).length()
 			if distance > radius or distance < hollow:
 				continue
-			var ink := Color.WHITE
+			var ink := CGA.ink(classic_night) if _is_cga else Color.WHITE
 			if distance > radius - 2.0:
 				ink = rim
 			elif distance > radius - 5.0 or distance < hollow + 2.0:
@@ -230,7 +232,7 @@ func _start_impact(center: Vector2) -> void:
 	_impact_material.set_shader_parameter("radius", radius)
 	_impact_material.set_shader_parameter("increment", increment)
 	_impact_material.set_shader_parameter("aspect", 5.0 / 6.0 if _is_cga else 35.0 / 48.0)
-	_impact_material.set_shader_parameter("explosion_color", CGA.SUN_COLOR if _is_cga else Color8(255, 0, 85))
+	_impact_material.set_shader_parameter("explosion_color", CGA.ink(classic_night) if _is_cga else Color8(255, 0, 85))
 	_impact_material.set_shader_parameter("background_color", Color.BLACK if _is_cga else Color8(0, 0, 170))
 	_impact_material.set_shader_parameter("erased_steps", 0)
 	_impact_effect.show()
@@ -289,6 +291,9 @@ func _point_is_sun_color(point: Vector2) -> bool:
 	var pixel: Color = _sun_image.get_pixel(int(image_position.x), int(image_position.y))
 	if _is_8bit:
 		return pixel.a > 0.5
+	if pixel.a <= 0.5 and is_instance_valid(_rays) and _rays.visible:
+		var ray_origin := atlas.get_tile_texture_region(Vector2i(2, 0)).position
+		pixel = _sun_image.get_pixelv(ray_origin + Vector2i(pixel_position))
 	return pixel.a > 0.5 and pixel.is_equal_approx(_sun_color)
 
 
@@ -298,7 +303,7 @@ func _set_gorilla_frame(index: int, frame: int) -> void:
 
 
 func _set_pose_column(index: int, column: int) -> void:
-	_gorilla_sprites[index].set_cell(Vector2i.ZERO, 0, Vector2i(column, index))
+	_gorilla_sprites[index].set_cell(Vector2i.ZERO, 0, Vector2i(column, index + (2 if _is_cga and classic_night else 0)))
 	if _is_8bit:
 		bandanas[index].set_pose(column)
 
@@ -339,8 +344,18 @@ func _create_visuals() -> void:
 	_sun_image_texture = null
 	_sun_image = null
 	_sun.position.x = (roundf(_sun_center_x) if _is_8bit else _sun_center_x) - float(_sun.tile_set.tile_size.x) * 0.5
-	_sun.z_index = 3
+	# Backdrops end at -6. Building outlines start at 0.
+	_sun.z_index = -1
 	add_child(_sun)
+	if classic_night and not _is_cga:
+		# Distinguish the moon from HUD white and facade gray in the final palette pass.
+		_sun.self_modulate = Color(1, 1, 0)
+	elif not classic_night and not _is_8bit:
+		_rays = TileMapLayer.new()
+		_rays.name = "SunRays"
+		_rays.tile_set = _sun.tile_set
+		_rays.set_cell(Vector2i.ZERO, 0, Vector2i(2, 0))
+		_sun.add_child(_rays)
 	set_sun_reacting(false)
 	bandanas.clear()
 	_gorilla_sprites.clear()
@@ -369,13 +384,14 @@ func _create_visuals() -> void:
 		_banana.region_rect = Rect2(120, 0, 8, 8)
 	else:
 		_banana.hframes = 4
-	_banana.frame = BANANA_ROTATION_FRAMES[0]
+		_banana.vframes = 2 if _is_cga else 1
+	_banana.frame = BANANA_ROTATION_FRAMES[0] + (4 if _is_cga and classic_night else 0)
 	_banana.z_index = 6
 	_banana.hide()
 	add_child(_banana)
 	_wind_line = Polygon2D.new()
 	_wind_line.name = "WindLine"
-	_wind_line.color = CGA.WIND_COLOR if _is_cga else Color("#ffff55")
+	_wind_line.color = CGA.building(classic_night) if _is_cga else Color("#ffff55")
 	_wind_line.hide()
 	add_child(_wind_line)
 	_wind_head = Node2D.new()
@@ -392,7 +408,7 @@ func _wind_pixel_rect(origin: Vector2, size: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([origin, origin + Vector2(size.x, 0.0), origin + size, origin + Vector2(0.0, size.y)])
 
 
-func _update_wind_visual(wind: int, view_center_x: float = -1.0, building_bottom: float = -1.0) -> void:
+func _update_wind_visual(wind: int, view_center_x: float = -1.0, building_bottom: float = -1.0, visible_bottom: float = -1.0) -> void:
 	if not is_instance_valid(_wind_line):
 		return
 	if wind == 0:
@@ -404,7 +420,9 @@ func _update_wind_visual(wind: int, view_center_x: float = -1.0, building_bottom
 	var head_bottom_extent: float = 4.0 * scale_factor
 	var center_x: float = _screen_size.x * 0.5 if view_center_x < 0.0 else view_center_x
 	var start_y := _screen_size.y - head_bottom_extent
-	if building_bottom >= 0.0:
+	if visible_bottom >= 0.0:
+		start_y = visible_bottom - head_bottom_extent
+	elif building_bottom >= 0.0:
 		# Keep the full arrowhead one native arrow pixel below the facade baseline.
 		start_y = building_bottom + 3.0 * scale_factor
 	var start: Vector2 = Vector2(center_x, start_y)

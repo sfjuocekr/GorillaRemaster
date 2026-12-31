@@ -29,7 +29,8 @@ func _run() -> void:
 			district.season = phase
 			district.load_district()
 			for side in [0,1280]:
-				game._set_camera_target(side)
+				# Keep the sky sample in the sky with the bottom-biased camera.
+				game._set_camera_target(side, 0)
 				game._camera.force_update_scroll()
 				await process_frame
 				await process_frame

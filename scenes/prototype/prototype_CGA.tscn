@@ -6,8 +6,7 @@
 [ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="4_interface"]
 [ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="5_audio"]
 [ext_resource type="Resource" uid="uid://bscmsqq71tm24" path="res://resources/audio/classic_gameplay_cues.tres" id="6_cues"]
-
-[ext_resource type="Script" path="res://scripts/game/theme_controller.gd" id="7_state"]
+[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="7_state"]
 
 [node name="PrototypeCGA" type="Node" unique_id=1634981587]
 
@@ -31,12 +30,11 @@ texture_filter = 1
 
 [node name="GameController" type="Node" parent="." unique_id=656613221 node_paths=PackedStringArray("building_generator", "world_root")]
 script = ExtResource("2_game")
+classic_night = true
 building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 
-
-
-[node name="ThemeController" type="Node" parent="GameController"]
+[node name="ThemeController" type="Node" parent="GameController" unique_id=818365157]
 script = ExtResource("7_state")
 
 [node name="AudioController" type="Node" parent="GameController" unique_id=523927592]

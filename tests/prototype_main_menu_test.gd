@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Bandana = preload("res://scripts/game/bandana.gd")
+
 var entered_settings: Dictionary = {}
 var menu_cues: Array[int] = []
 
@@ -24,10 +26,25 @@ func _assert_invalid_inputs(menu: Control, field: LineEdit, values: Array[String
 		menu._on_play_pressed()
 		assert(not menu.error_label.text.is_empty() and not menu._launching)
 
+func _key_for_test(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
+
 func _run() -> void:
+	Bandana.settings_path = "user://menu-test-bandanas-%s.cfg" % OS.get_process_id()
 	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_main_menu.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
+	# The editor and other scene consumers must see the UI before _ready runs.
+	var preview: Node = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
+	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel", "IntroPanel/CityTitle", "IntroPanel/IntroContent/Stage/Player1Sprite/Wrap/Bandana", "IntroPanel/IntroContent/Stage/Player2Sprite/Wrap/Bandana", "IntroPanel/EgaNightFilter", "AudioController", "CityIntroAudio"]:
+		assert(preview.has_node(path))
+	assert(preview.get_node("Scroll/Center/Form/Level").item_count == 10)
+	for row: String in ["PlayerOneAccentRow/Player1Accent", "PlayerTwoAccentRow/Player2Accent"]:
+		assert(preview.get_node("Scroll/Center/Form/" + row).item_count == Bandana.NAMES.size())
+	preview.free()
 	node_added.connect(_observe)
-	var labels := ["CGA · Day", "CGA · Night", "EGA", "EGA · CGA Palette", "8-bit", "16-bit · Rooftop Rivals",
+	var labels := ["CGA · Day", "CGA · Night", "EGA · Day", "EGA · Night", "8-bit", "16-bit · Rooftop Rivals",
 		"16-bit · Neon Rain", "16-bit · Glassgarden", "16-bit · Ember Steps", "16-bit · Polar Harbor"]
 	for mode in labels.size():
 		var menu: Control = load("res://scenes/prototype/prototype_main_menu.tscn").instantiate()
@@ -48,6 +65,11 @@ func _run() -> void:
 		assert(get_root().gui_get_focus_owner() == null)
 		var form: VBoxContainer = menu.player_one.get_parent()
 		var center_x := form.global_position.x + form.size.x / 2.0
+		assert(form.global_position.y >= 0 and form.global_position.y + form.size.y <= 720)
+		assert(menu.accent_selectors[0].visible and menu.accent_selectors[1].visible)
+		if mode == 4:
+			menu.accent_selectors[0].select(4)
+			menu.accent_selectors[0].item_selected.emit(4)
 		for child: Control in form.get_children():
 			assert(absf(child.global_position.x + child.size.x / 2.0 - center_x) < 1.0)
 			if child is Label:
@@ -58,7 +80,7 @@ func _run() -> void:
 			var margins := maxf(field.get_theme_stylebox("normal").get_minimum_size().x, field.get_theme_stylebox("focus").get_minimum_size().x)
 			assert(field.size.x >= width + margins + 8.0)
 		var focus_chain: Array[Control] = [
-			menu.player_one, menu.player_two, menu.points, menu.gravity,
+			menu.player_one, menu.accent_selectors[0], menu.player_two, menu.accent_selectors[1], menu.points, menu.gravity,
 			menu.level, menu.seed_field, menu.view_intro, menu.play,
 		]
 		for index: int in range(focus_chain.size() - 1):
@@ -88,10 +110,19 @@ func _run() -> void:
 		menu.level.item_selected.emit(mode)
 		if mode >= 4:
 			assert(menu_cues == [689, 689])
-			assert(audio._entries.size() == 8 and audio.get_child_count() == 8)
+			var expected_count := 8 if mode == 4 else 2
+			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count)
 			assert(audio._entries[689].player.playing)
-			for line in [689, 638, 643, 648, 653, 659, 663, 572]:
-				assert(audio._entries[line].player.stream.resource_path == "res://assets/8bit/audio/play-%d.wav" % line)
+			for line in audio._entries:
+				var era := "16bit" if mode >= 5 and line == 689 else "8bit"
+				assert(audio._entries[line].player.stream.resource_path == "res://assets/%s/audio/play-%d.wav" % [era, line])
+			if mode == 5:
+				for choice in [4, 5, 6, 5]:
+					menu.level.select(choice)
+					menu.level.item_selected.emit(choice)
+					var era := "8bit" if choice == 4 else "16bit"
+					assert(audio._entries[689].player.stream.resource_path == "res://assets/%s/audio/play-689.wav" % era)
+				assert(menu_cues == [689, 689, 689, 689])
 			menu.points.text = "0"
 			menu._on_play_pressed()
 			assert(menu_cues.back() == 572 and audio._entries[572].player.playing)
@@ -99,6 +130,12 @@ func _run() -> void:
 		menu.level.grab_focus()
 		menu._unhandled_key_input(intro_key)
 		assert(menu._intro_panel.visible and menu._intro_step == 0)
+		var heading: Label = menu._intro_panel.get_node("IntroContent/IntroHeading")
+		assert(heading.has_theme_font_override("font") == (mode < 2))
+		if mode < 2:
+			var cga_font := heading.get_theme_font("font") as SystemFont
+			assert(cga_font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)
+			assert(cga_font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED and not cga_font.generate_mipmaps)
 		var expected_texture: Texture2D = load(["res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png", "res://assets/gorilla-bas-extract/textures/gorilla-ega-sheet.png", "res://assets/8bit/textures/nes-atlas.svg", "res://assets/16bit/rivals.png", "res://assets/16bit/rivals.png"][min(mode / 2, 1) if mode < 4 else min(mode - 2, 3)])
 		for player: int in range(2):
 			var sprite: Sprite2D = menu._intro_sprites[player]
@@ -109,7 +146,7 @@ func _run() -> void:
 		assert(not menu._intro_sprites[0].flip_h)
 		assert(not menu._intro_sprites[1].flip_h)
 		if mode < 4:
-			assert(menu._intro_sprites[0].frame_coords == Vector2i.ZERO and menu._intro_sprites[1].frame_coords == Vector2i(0, 1))
+			assert(menu._intro_sprites[0].frame_coords == Vector2i(0, 2 if mode == 1 else 0) and menu._intro_sprites[1].frame_coords == Vector2i(0, 3 if mode == 1 else 1))
 		assert(not audio._entries[689].player.playing)
 		menu_cues.clear()
 		menu._process(menu._intro_remaining - 0.1)
@@ -124,7 +161,7 @@ func _run() -> void:
 				if mode >= 4:
 					assert(sprite.region_rect == Rect2([0, 2, 3][frame] * 32, 112 + player * 32, 32, 32))
 				else:
-					assert(sprite.frame_coords == Vector2i(frame, player))
+					assert(sprite.frame_coords == Vector2i(frame, player + (2 if mode == 1 else 0)))
 			var line: int = menu.INTRO_LINES[index]
 			var rest: float = 0.3 if index < 4 else 0.1
 			var remaining: float = menu._intro_remaining
@@ -134,6 +171,13 @@ func _run() -> void:
 		assert(menu_cues == (menu.INTRO_LINES if mode < 5 else []))
 		assert(not menu._intro_panel.visible and menu._intro_step == -1)
 		assert(menu.view_intro.has_focus())
+		if mode == 0:
+			menu.level.select(2)
+			menu._on_view_intro_pressed()
+			assert(not heading.has_theme_font_override("font"))
+			assert(heading.get_theme_font_size("font_size") == 16)
+			assert(heading.get_theme_constant("outline_size") == 0)
+			menu._process(1000.0)
 		if mode >= 4:
 			menu.level.select(0)
 			menu.level.item_selected.emit(0)
@@ -193,7 +237,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var game: Node = current_scene
-		assert(game.name == ["PrototypeCGARGB", "PrototypeCGA", "PrototypeEGA", "PrototypeEGACGA", "Prototype8Bit", "Prototype16Bit", "PrototypeNeon", "Glassgarden", "EmberSteps", "PolarHarbor"][mode])
+		assert(game.name == ["PrototypeCGARGB", "PrototypeCGA", "PrototypeEGA", "PrototypeEGANight", "Prototype8Bit", "Prototype16Bit", "PrototypeNeon", "Glassgarden", "EmberSteps", "PolarHarbor"][mode])
 		var controller: GameController = game.get_node("GameController")
 		assert(entered_settings.one == ("Player" if mode == 0 else "Alice"))
 		assert(entered_settings.two == ("Player 2" if mode == 0 else "Bob"))
@@ -202,6 +246,10 @@ func _run() -> void:
 		assert(controller.player_one.player_name == entered_settings.one and controller.round_count == entered_settings.rounds)
 		assert(is_equal_approx(controller.gravity, entered_settings.gravity))
 		assert(controller.match_seed == (123456 if mode == 0 else 0))
+		if mode == 4:
+			assert(controller._visuals.bandanas[0].style == 4)
+			controller._unhandled_input(_key_for_test(KEY_B))
+			assert(controller._visuals.bandanas[0].style == 5)
 		controller.start_match()
 		assert(controller.match_seed != (123456 if mode == 0 else 0))
 		var return_key := InputEventKey.new()
@@ -216,7 +264,10 @@ func _run() -> void:
 		assert(new_menu != menu and new_menu.scene_file_path == "res://scenes/prototype/prototype_main_menu.tscn")
 		assert(new_menu.seed_field.text.is_valid_int())
 		assert(new_menu.player_one.text == "Player 1")
+		if mode == 4:
+			assert(new_menu.accent_selectors[0].selected == 5)
 		new_menu.queue_free()
 		await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Bandana.settings_path))
 	print("prototype_main_menu_test: PASS")
 	quit()

@@ -11,6 +11,8 @@ const RAIN := preload("res://assets/neon/rain8.png")
 const PHASES := ["SUNRISE", "DAY", "SUNSET", "NIGHT"]
 const SCROLL := [0.0, 0.18, 0.40, 0.68]
 const SPEEDS := [16, -24, 13, -17, -11, 18, -14, 23, 12, -20]
+const WEATHER_WIND_SPEED := 3.0
+const RAIN_SLANT_PER_WIND := 0.24
 var planes: Array[TileMapLayer] = []
 var signs := TileMapLayer.new()
 var cornice := TileMapLayer.new()
@@ -18,10 +20,13 @@ var weather := Node2D.new()
 var walkers := Node2D.new()
 var clock := 0.0
 var left := 0.0
+var view_width := 856.0
 var phase := 0
 var rates := SCROLL.duplicate()
 var moving := true
 var drops := true
+var weather_drift := 0.0
+var weather_wind := 0.0
 
 
 # Tile IDs are packed row-major by the compiler. Shared tiles use a single cell.
@@ -78,8 +83,8 @@ func _build_layers(city: BuildingSkylineGenerator, mask: ShaderMaterial, sheet: 
 		var grid: Array = layout[i]
 		for y in grid.size():
 			var row: Array = grid[y]
-			for x in row.size():
-				var id: int = row[x]
+			for x in (56 if i < 4 else row.size()):
+				var id: int = row[x % row.size()]
 				plane.set_cell(Vector2i(x,y),0,Vector2i(id%48,id/48))
 	cornice.clear()
 	cornice.material = mask
@@ -108,12 +113,15 @@ func _add_signs(city: BuildingSkylineGenerator) -> void:
 					signs.set_cell(Vector2i(sign_x+x,14+y),0,Vector2i(i*4+x,2+y))
 
 
-func advance(delta: float, camera_left: float, motion: bool, particles: bool) -> void:
+func advance(delta: float, camera_left: float, motion: bool, particles: bool, width: float = 856.0, wind: float = 0.0) -> void:
 	moving = motion
+	weather_wind = wind
 	drops = particles
 	left = camera_left
+	view_width = width
 	if moving:
 		clock += delta
+		weather_drift += wind * WEATHER_WIND_SPEED * delta
 	for i in rates.size():
 		planes[i].position.x = left - roundf(left * rates[i]) if moving else left
 	# Four logical pixels of overscan cover fractional camera rounding and shake.
@@ -135,13 +143,21 @@ func _draw_walkers() -> void:
 		walkers.draw_texture_rect_region(WALKERS,Rect2(x,y,width,32),tile)
 
 
+func weather_particle_x(index: int, depth: int) -> float:
+	return fposmod(index*389+sin(index*7.0)*160+weather_drift*(1.0+depth*.25)-left*.3,view_width + 24.0)
+
+
+func rain_slant() -> float:
+	return weather_wind * RAIN_SLANT_PER_WIND
+
+
 func _draw_rain() -> void:
 	for i in 620:
 		var depth := i % 3
-		var x := fposmod(i*389+sin(i*7.0)*160-clock*(37+depth*18)-left*.3,880)
+		var x := weather_particle_x(i,depth)
 		var y := fposmod(i*153.29+clock*(148+depth*62),476)
-		var target := Rect2(left+floorf(x)-12,floorf(y)-8,8,8)
-		weather.draw_texture_rect_region(RAIN,target,Rect2(depth*8,0,8,8),Color(1,1,1,.19+depth*.09))
+		var top := Vector2(left+floorf(x)-12,floorf(y)-8)
+		weather.draw_line(top,top+Vector2(rain_slant(),7),Color(1,1,1,.19+depth*.09),1.0)
 	for i in 96:
 		var frame := int(clock*9+i*7)%12
 		if frame > 3:

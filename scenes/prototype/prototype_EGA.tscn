@@ -32,6 +32,7 @@ texture_filter = 1
 script = ExtResource("2_game")
 building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
+camera_zoom = 1.0
 
 [node name="ThemeController" type="Node" parent="GameController" unique_id=180818488]
 script = ExtResource("7_state")

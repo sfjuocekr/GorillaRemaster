@@ -116,6 +116,6 @@ func _advance_victory_animation(controller: GameController) -> void:
 
 func _check_reset(world: BuildingSkylineGenerator, controller: GameController, buildings: Array[Rect2i], center: Vector2) -> void:
 	controller.start_match(controller.match_seed)
-	assert(controller.round_number == 1 and controller.active_player_index == 0)
+	assert(controller.round_number == 1 and controller.active_player_index == 1)
 	assert(controller.player_one.score == 0 and controller.player_two.score == 0)
 	assert(world.generated_buildings == buildings and world.contains_solid_at(center))

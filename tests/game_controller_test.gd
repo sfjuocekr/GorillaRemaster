@@ -190,7 +190,7 @@ func _check_side_impacts(controller: GameController) -> void:
 func _check_orientation(controller: GameController) -> void:
 	for index: int in range(2):
 		var sprite: TileMapLayer = controller._visuals._gorilla_sprites[index]
-		if sprite.get_cell_atlas_coords(Vector2i.ZERO).y != index:
+		if sprite.get_cell_atlas_coords(Vector2i.ZERO).y != index + (2 if controller._is_cga and controller.classic_night else 0):
 			_fail_check()
 			return
 
@@ -232,10 +232,12 @@ func _check_sun_rendering(controller: GameController, expected_texture: Texture2
 	var sample := Vector2.ZERO
 	for frame_index: int in range(2):
 		controller._visuals.set_sun_reacting(frame_index == 1)
-		assert(sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame_index, 0))
+		assert(sun.get_cell_atlas_coords(Vector2i.ZERO) == Vector2i(frame_index, int(controller.classic_night)))
 		for y: int in range(48):
 			for x: int in range(48):
-				var pixel := image.get_pixel(x + frame_index * 48, y)
+				var pixel := image.get_pixel(x + frame_index * 48, y + 48 * int(controller.classic_night))
+				if not controller.classic_night and pixel.a == 0:
+					pixel = image.get_pixel(x + 96, y)
 				var point := sun.position + Vector2(x + 0.5, y + 0.5)
 				assert(controller._visuals._point_is_sun_color(point) == (pixel.a > 0.5 and pixel.is_equal_approx(controller._sun_color)))
 				if frame_index == 0 and pixel.is_equal_approx(controller._sun_color):
@@ -267,7 +269,7 @@ func _check_gorilla_pose_stability(controller: GameController, positions: Array[
 
 func _check_extracted_gorilla_cells(controller: GameController) -> void:
 	var image: Image = (GameVisuals.GORILLA_CGA_TEXTURE if controller._is_cga else GameVisuals.GORILLA_EGA_TEXTURE).get_image()
-	assert(image.get_size() == Vector2i(96, 64))
+	assert(image.get_size() == Vector2i(96, 128 if controller._is_cga else 64))
 	for frame: int in range(3):
 		var feet: bool = false
 		for y: int in range(32):
@@ -386,7 +388,8 @@ func _check_projectile_resolution(controller: GameController) -> void:
 			assert(controller.phase == GameController.Phase.IMPACT_PAUSE)
 			assert(controller._visuals._hit_burst.visible)
 			assert(controller._visuals._hit_burst.position == hit_center)
-			assert(controller._impact_camera_x == controller._camera_center_for(hit_center.x))
+			assert(controller._impact_camera_x == hit_center.x)
+			assert(controller._camera.position.x == controller._camera_center_for(hit_center.x))
 			controller._process(0.25)
 			assert(controller._visuals._burst_frame == 5)
 			controller._process(0.25)
@@ -401,7 +404,7 @@ func _check_projectile_resolution(controller: GameController) -> void:
 			if not (not controller._visuals._banana.visible and not controller._visuals._gorilla_sprites[victim].visible):
 				_fail_check()
 				return
-			if not (controller.active_player_index == 1 - owner):
+			if not (controller.active_player_index == victim):
 				_fail_check()
 				return
 	controller.start_match()
@@ -475,7 +478,7 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 	if not (controller._player(winner).score == 1 and controller._player(1 - winner).score == 0):
 		_fail_check()
 		return
-	if not (controller.active_player_index == 1 - owner):
+	if not (controller.active_player_index == victim):
 		_fail_check()
 		return
 	if not (not controller._visuals._gorilla_sprites[victim].visible and controller._visuals._gorilla_sprites[winner].visible):
@@ -640,7 +643,7 @@ func _check_ega_setup_and_scenarios() -> void:
 	if not (controller._visuals.get_node("BuildingImpact").z_index == 7):
 		_fail_check()
 		return
-	if not (controller._visuals.get_node("Sun").z_index == 3):
+	if not (controller._visuals.get_node("Sun").z_index == -1):
 		_fail_check()
 		return
 	if not (controller._visuals.get_node("Player1Gorilla").z_index == 4):
@@ -1253,11 +1256,11 @@ func _check_cga_scenarios() -> void:
 		return
 	cga_controller.start_match()
 	cga_controller._fire_shot()
-	if not (cga_controller._visuals._banana.frame == 0):
+	if not (cga_controller._visuals._banana.frame == 4):
 		_fail_check()
 		return
 	cga_controller._advance_projectile(0.11)
-	if not (cga_controller._visuals._banana.frame == 1 and is_zero_approx(cga_controller._visuals._banana.rotation)):
+	if not (cga_controller._visuals._banana.frame == 5 and is_zero_approx(cga_controller._visuals._banana.rotation)):
 		_fail_check()
 		return
 	# Make the miss independent of skyline layout and the default trajectory.

@@ -23,7 +23,7 @@ func _create_viewport(size: Vector2i) -> SubViewport:
 func _check_explosion(mode: int) -> void:
 	var viewport: SubViewport = _create_viewport(Vector2i(64, 64))
 	var radius: int = 4 if mode == 0 else 7
-	var explosion_color: Color = Color("ea6502") if mode == 0 else Color8(255, 0, 85)
+	var explosion_color: Color = Color("aa5500") if mode == 0 else Color8(255, 0, 85)
 	var background_color: Color = Color.BLACK if mode == 0 else Color8(0, 0, 170)
 	var effect: ColorRect = ColorRect.new()
 	effect.position = Vector2(32 - radius, 32 - radius)

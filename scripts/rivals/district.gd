@@ -5,9 +5,6 @@ var living: LivingCity
 const NeonRain := preload("res://scripts/rivals/neon_rain.gd")
 var neon: NeonRain
 const Facades := preload("res://scripts/rivals/facades.gd")
-# Keep simulation units stable while exposing more of the city at 1280×720.
-const ZOOM := 720.0 / 480.0
-const HALF_WIDTH := 640.0 / ZOOM
 const ROOT := "res://assets/16bit/"
 const NAMES := ["SPRING   /   CANAL ROW", "SUMMER   /   SUNSET BEACH", "AUTUMN   /   IRON WHARF", "WINTER   /   CLOCK HILL"]
 const TINT := [Color("ffabc4"), Color("70ebec"), Color("ffab61"), Color("c4e7ff")]
@@ -35,7 +32,10 @@ var layers: Array[Sprite2D] = []
 var walls := Facades.new()
 var roofs := Node2D.new()
 var overlay := Node2D.new()
+var margins := Node2D.new()
 var clock := 0.0
+const WEATHER_WIND_SPEED := 3.0
+var weather_drift := 0.0
 var burst_time := 2.0
 var burst_pos := Vector2.ZERO
 var last := ["", ""]
@@ -43,7 +43,6 @@ var bell_hit := false
 var chime_time := 2.0
 var bell := Vector2.ZERO
 var trail: Array[Vector2] = []
-var first_player := 0
 var start_season := 0
 var info := Label.new()
 var help := Label.new()
@@ -67,11 +66,13 @@ func setup(controller: GameController) -> void:
 		game._visuals._sun.position.x = game._world_size.x * .5 - 16
 		walls.hide()
 		roofs.hide()
-	game._visuals._wind_line.z_index = 7
-	game._visuals._wind_head.z_index = 7
+	game._visuals._wind_line.z_index = 101
+	game._visuals._wind_head.z_index = 101
 	for i in 4:
 		var layer := Sprite2D.new()
 		layer.centered = false
+		layer.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		layer.region_enabled = true
 		layer.z_index = -9 + i
 		add_child(layer)
 		layers.append(layer)
@@ -86,6 +87,9 @@ func setup(controller: GameController) -> void:
 	overlay.z_index = 5
 	add_child(overlay)
 	overlay.draw.connect(_draw_effects)
+	margins.z_index = 100
+	add_child(margins)
+	margins.draw.connect(_draw_margins)
 	music = game.get_node("AudioController/Music")
 	music.volume_db = -15
 	var hud: Control = game.get_node("InterfaceController/WindowHUD")
@@ -127,7 +131,7 @@ func refresh() -> void:
 	if aiming and last[game.active_player_index] != "":
 		info.text += "\n" + last[game.active_player_index]
 	if game.phase == game.Phase.MATCH_OVER:
-		info.text = "[T] SAME ROOFS  /  SWAP FIRST THROW"
+		info.text = "[T] SAME ROOFS  /  [R] RESTART" if game.replay_available else "[R] RESTART"
 	info.add_theme_color_override("font_color",TINT[season])
 	if not aiming or not info.visible:
 		help.hide()
@@ -174,10 +178,6 @@ func load_district() -> void:
 
 
 func handle(key: Key) -> bool:
-	if game.phase == game.Phase.MATCH_OVER and key == KEY_T:
-		first_player = 1 - first_player
-		game.start_match(game.match_seed)
-		return true
 	if game.phase != game.Phase.AIMING:
 		return false
 	match key:
@@ -247,15 +247,14 @@ func _process(delta: float) -> void:
 	if game.confirmation != game.Confirmation.NONE:
 		return
 	clock += delta
+	if motion:
+		weather_drift += float(game.wind) * WEATHER_WIND_SPEED * delta
 	burst_time += delta
 	chime_time += delta
-	var x := roundf(game._camera.position.x - HALF_WIDTH)
+	var x := roundf(game._camera.position.x - game._camera_half_view().x)
 	if neon:
-		neon.advance(delta,x,motion,particles)
-	for i in range(0 if neon else 4):
-		var scroll: float = [0.0,0.1,0.3,0.6][i] if motion else 0.0
-		layers[i].position.x = x - roundf(x*scroll)
-	tram.position = Vector2(layers[3].position.x + (floorf(fmod(clock*23,1200))-90 if motion else 260.0),256)
+		neon.advance(delta,x,motion,particles,game._camera_half_view().x * 2.0,game.wind)
+	update_camera_view()
 	if game.phase == game.Phase.PROJECTILE:
 		var pos := game._visuals._banana.position
 		if trail.is_empty() or pos.distance_to(trail.back()) > 4:
@@ -264,6 +263,31 @@ func _process(delta: float) -> void:
 	elif not trail.is_empty():
 		trail.pop_front()
 	overlay.queue_redraw()
+
+
+func update_camera_view() -> void:
+	var x := roundf(game._camera.position.x - game._camera_half_view().x)
+	for i in range(0 if neon else 4):
+		var scroll: float = [0.0,0.1,0.3,0.6][i] if motion else 0.0
+		layers[i].position.x = x - roundf(x*scroll)
+		if layers[i].texture:
+			var needed := game._camera_half_view().x * 2.0 + x - layers[i].position.x + 4.0
+			layers[i].region_rect = Rect2(0, 0, maxf(layers[i].texture.get_width(), needed), layers[i].texture.get_height())
+	tram.position = Vector2(layers[3].position.x + (floorf(fmod(clock*23,1200))-90 if motion else 260.0),256)
+	overlay.queue_redraw()
+	margins.queue_redraw()
+
+
+func _draw_margins() -> void:
+	var half := game._camera_half_view()
+	var center := game._camera.position + game._camera.offset
+	var left := center.x - half.x
+	var top := center.y - half.y
+	var bottom := center.y + half.y
+	if top < 0:
+		margins.draw_rect(Rect2(left, top, half.x * 2.0, -top), INK)
+	if bottom > game._world_size.y:
+		margins.draw_rect(Rect2(left, game._world_size.y, half.x * 2.0, bottom - game._world_size.y), INK)
 
 
 func _draw_tram() -> void:
@@ -320,9 +344,16 @@ func _draw_roofs() -> void:
 				roofs.draw_rect(Rect2(-2,-9+j*3,11,1),Color("846080"))
 
 
+func weather_particle_x(index: int, width: float) -> float:
+	return fposmod(index*131+weather_drift+sin(clock+index)*8,width)
+
+
 func _draw_effects() -> void:
-	var x := roundf(game._camera.position.x-HALF_WIDTH)
-	overlay.draw_rect(Rect2(x,466,856,14),INK)
+	var x := roundf(game._camera.position.x - game._camera_half_view().x)
+	var half_view := game._camera_half_view()
+	var bottom := game._camera.position.y + game._camera.offset.y + half_view.y
+	x = game._camera.position.x + game._camera.offset.x - half_view.x
+	overlay.draw_rect(Rect2(x, bottom - 14.0, half_view.x * 2.0, 14.0), INK)
 	var drift := signf(game.wind)
 	for anchor in pennants:
 		for i in range(1,11):
@@ -351,7 +382,7 @@ func _draw_effects() -> void:
 		return
 	if motion and not neon:
 		for i in 45:
-			var px := fposmod(i*131+clock*(8+drift*14)+sin(clock+i)*8,860)
+			var px := weather_particle_x(i,half_view.x * 2.0)
 			var py := fposmod(i*43+clock*(8+i%17),448)
 			if season == 1: py = 336+sin(clock+i)*44
 			overlay.draw_rect(Rect2(x+floorf(px),floorf(py),3 if season!=3 else 2,2),TINT[season])

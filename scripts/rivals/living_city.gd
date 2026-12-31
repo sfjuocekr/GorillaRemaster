@@ -50,8 +50,9 @@ func rebuild(time_index: int, city: BuildingSkylineGenerator, mask: ShaderMateri
 	rooftop_art.queue_redraw()
 
 
-func advance(delta: float, camera_left: float, motion: bool, particles: bool) -> void:
-	super(delta,camera_left,motion,particles)
+func advance(delta: float, camera_left: float, motion: bool, particles: bool, width: float = 856.0, wind: float = 0.0) -> void:
+	super(delta,camera_left,motion,particles,width,wind)
+	wind_sign = signi(int(wind))
 	reaction = maxf(0,reaction-delta)
 	horizon.queue_redraw()
 	rooftop_art.queue_redraw()
@@ -184,9 +185,13 @@ func _draw_walkers() -> void:
 			_stamp(walkers,p,Vector2(168 if kind==City.GLASS else 160,120),Vector2(8,8))
 
 
+func biome_particle_x(index: int) -> float:
+	return left+fposmod(index*129.7+weather_drift+sin(index+clock)*4,view_width)
+
+
 func _draw_rain() -> void:
 	for i in (84 if kind == City.POLAR else 46):
-		var x := left+fposmod(i*129.7+clock*wind_sign*18+sin(i+clock)*4,860)
+		var x := biome_particle_x(i)
 		var y := fposmod(i*137.6+clock*(11+i%15),458)
 		if kind == City.EMBER:
 			y = 416+sin(i+clock)*26

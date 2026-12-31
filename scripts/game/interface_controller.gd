@@ -11,6 +11,7 @@ var _bandana_label: Label
 var _round_label: Label
 var _score_label: Label
 var _match_label: Label
+var _replay_label: Label
 var _message_label: Label
 var _confirmation_panel: ColorRect
 var _confirmation_label: Label
@@ -71,6 +72,16 @@ func _build_hud() -> Control:
 	_match_label.anchor_right = 2.0 / 3.0
 	_match_label.offset_bottom -= 32.0
 	_match_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replay_label = _make_label(canvas, "ReplayHud", false, true)
+	_replay_label.anchor_left = 1.0 / 3.0
+	_replay_label.anchor_right = 2.0 / 3.0
+	_replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _controller.building_generator.source_mode == 0:
+		for label: Label in [_round_label, _match_label, _replay_label]:
+			label.add_theme_color_override("font_shadow_color", Color.BLACK)
+			label.add_theme_constant_override("shadow_offset_x", 0)
+			label.add_theme_constant_override("shadow_offset_y", 0)
+			label.add_theme_constant_override("shadow_outline_size", 4)
 	_message_label = _make_label(canvas, "MessageOverlay", false, false)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -89,7 +100,7 @@ func _build_hud() -> Control:
 func _build_confirmation_modal(canvas: Control) -> void:
 	_confirmation_panel = ColorRect.new()
 	_confirmation_panel.name = "ConfirmationPanel"
-	_confirmation_panel.color = Color(0.0, 0.0, 0.0, 0.94)
+	_confirmation_panel.color = Color.BLACK if _controller.building_generator.source_mode == 0 else Color(0.0, 0.0, 0.0, 0.94)
 	_confirmation_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	canvas.add_child(_confirmation_panel)
 	_confirmation_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -120,7 +131,9 @@ func _make_label(canvas: Control, label_name: String, right: bool, bottom: bool)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if bottom else VERTICAL_ALIGNMENT_TOP
 	label.add_theme_font_size_override("font_size", FONT_SIZE)
-	label.add_theme_color_override("font_color", Color.WHITE)
+	if _controller.building_generator.source_mode == 0:
+		label.add_theme_font_override("font", preload("res://scripts/game/config/cga.gd").pixel_font())
+	label.add_theme_color_override("font_color", preload("res://scripts/game/config/cga.gd").ink(_controller.classic_night) if _controller.building_generator.source_mode == 0 else Color.WHITE)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 2)
 	return label
@@ -151,6 +164,8 @@ func _refresh() -> void:
 		else:
 			var winner: PlayerState = players[0] if players[0].score > players[1].score else players[1]
 			_match_label.text = "%s WINS" % winner.player_name.to_upper()
+	_replay_label.visible = not _controller.sixteen_bit and _controller.phase == GameController.Phase.MATCH_OVER and _controller.confirmation == GameController.Confirmation.NONE
+	_replay_label.text = "[T] SAME ROOFS  /  [R] RESTART" if _controller.replay_available else "[R] RESTART"
 	_confirmation_panel.visible = _controller.confirmation != GameController.Confirmation.NONE
 	if _controller.confirmation == GameController.Confirmation.RESTART:
 		_confirmation_label.text = "RESTART MATCH?\nY / N"

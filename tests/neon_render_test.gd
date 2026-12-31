@@ -44,9 +44,9 @@ func _run() -> void:
 			var t := float(frame)/(FRAMES-1 if not output.is_empty() else 2)
 			var pan := .5 - .5*cos(PI*t)
 			if phase%2: pan = 1.0-pan
-			game._set_camera_target(lerpf(district.HALF_WIDTH,1280-district.HALF_WIDTH,pan))
+			game._set_camera_target(lerpf(game._camera_half_view().x,1280-game._camera_half_view().x,pan))
 			game._camera.force_update_scroll()
-			neon.advance(1.0/30, roundf(game._camera.position.x-district.HALF_WIDTH),true,true)
+			neon.advance(1.0/30, roundf(game._camera.position.x-game._camera_half_view().x),true,true)
 			await RenderingServer.frame_post_draw
 			var img := viewport.get_texture().get_image()
 			assert(img.get_size() == Vector2i(1280,720))

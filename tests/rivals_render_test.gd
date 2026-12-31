@@ -35,7 +35,7 @@ func _run() -> void:
 		assert(sheet.save_png(out.path_join("districts.png")) == OK)
 	var city := game.building_generator
 	var pixel := Vector2i(game.gorilla_positions[0]) + Vector2i(0,42)
-	var view_pixel := Vector2i((Vector2(pixel) - game._camera.position) * district.ZOOM) + Vector2i(640,360)
+	var view_pixel := Vector2i((Vector2(pixel) - game._camera.position) * game._camera.zoom) + Vector2i(640,360)
 	await RenderingServer.frame_post_draw
 	var before := viewport.get_texture().get_image().get_pixelv(view_pixel)
 	city.clear_radius(pixel,12.0)
@@ -43,5 +43,37 @@ func _run() -> void:
 	assert(not city.contains_solid_at(pixel))
 	assert(before != viewport.get_texture().get_image().get_pixelv(view_pixel))
 	scene.free()
+	await _wide_sky_coverage()
 	print("Rendered four 16-bit districts and verified crater transparency")
 	quit()
+
+
+func _wide_sky_coverage() -> void:
+	for scene_name in ["16bit", "neon", "glassgarden", "ember", "polar"]:
+		var scene := (load("res://scenes/prototype/prototype_%s.tscn" % scene_name) as PackedScene).instantiate()
+		root.add_child(scene)
+		var game: GameController = scene.get_node("GameController")
+		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
+		game.start_match(18)
+		game.wind = 3
+		game.district.particles = false
+		for zoom in [1.0, 1.25, 1.5]:
+			game.camera_zoom = zoom
+			for moving in [false, true]:
+				game.district.motion = moving
+				for edge in [0.0, 1280.0]:
+					game._set_camera_target(edge)
+					game.district.update_camera_view()
+					await process_frame
+					await RenderingServer.frame_post_draw
+					var frame := viewport.get_texture().get_image()
+					for part: Polygon2D in [game._visuals._wind_line, game._visuals._wind_head.get_child(0)]:
+						var center := (part.polygon[0] + part.polygon[2]) * 0.5
+						var pixel := Vector2i(part.get_global_transform_with_canvas() * center)
+						assert(pixel.y >= 680 and pixel.y < frame.get_height())
+						var color := frame.get_pixelv(pixel)
+						assert(color.r > 0.9 and color.g > 0.9 and color.b < 0.5, "%s zoom %s motion %s edge %s wind pixel %s: %s" % [scene_name, zoom, moving, edge, pixel, color])
+					var y := roundi((20.0 - game._camera.position.y) * zoom + 360.0)
+					for x in range(2, 1279, 8):
+						assert(frame.get_pixel(x, y).a > 0.99, "%s zoom %s motion %s edge %s x %s" % [scene_name, zoom, moving, edge, x])
+		scene.free()

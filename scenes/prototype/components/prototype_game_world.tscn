@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://4e06enlar82o"]
+
+[ext_resource type="Script" uid="uid://bbfj6koy3icun" path="res://scripts/skyline/building_skyline_generator.gd" id="1_etces"]
+[ext_resource type="TileSet" uid="uid://d3o6m1f0feveu" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="2_i13a0"]
+
+[node name="GameWorld" type="Node2D" unique_id=1757524508 node_paths=PackedStringArray("building_fills", "outlines", "windows")]
+texture_filter = 1
+script = ExtResource("1_etces")
+building_fills = NodePath("Buildings")
+outlines = NodePath("Outlines")
+windows = NodePath("Windows")
+source_mode = 2
+
+[node name="Background" type="TileMapLayer" parent="." unique_id=726583909]
+
+[node name="DayNight" type="TileMapLayer" parent="." unique_id=692678386]
+
+[node name="Atmosphere" type="TileMapLayer" parent="." unique_id=400618161]
+
+[node name="Buildings" type="TileMapLayer" parent="." unique_id=179788760]
+z_index = 1
+tile_set = ExtResource("2_i13a0")
+
+[node name="Outlines" type="TileMapLayer" parent="." unique_id=1067789786]
+z_index = 2
+tile_set = ExtResource("2_i13a0")
+
+[node name="Windows" type="TileMapLayer" parent="." unique_id=2139616530]
+z_index = 3
+tile_set = ExtResource("2_i13a0")
+
+[node name="Utilities" type="TileMapLayer" parent="." unique_id=2089465396]
+
+[node name="Balconies" type="TileMapLayer" parent="." unique_id=848375391]
+
+[node name="Decoration" type="TileMapLayer" parent="." unique_id=1357633473]
+
+[node name="Sidewalk" type="TileMapLayer" parent="." unique_id=265378983]
+
+[node name="Street" type="TileMapLayer" parent="." unique_id=1814905910]
+
+[node name="Foreground" type="TileMapLayer" parent="." unique_id=978146188]

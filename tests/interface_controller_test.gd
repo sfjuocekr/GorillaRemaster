@@ -51,6 +51,12 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	var score: Label = interface._score_label
 	var match_label: Label = interface._match_label
 	var message: Label = interface._message_label
+	if controller._is_cga:
+		for label: Label in [labels[0], labels[1], round_label, score, match_label, message, interface._replay_label, interface._confirmation_label]:
+			var font := label.get_theme_font("font") as SystemFont
+			assert(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)
+			assert(font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED and not font.generate_mipmaps)
+		assert(interface._confirmation_panel.color == Color.BLACK)
 	var screen: Vector2 = root.get_visible_rect().size
 	assert(interface.get_parent() == controller)
 	assert(interface.get_viewport() == root)
@@ -117,6 +123,15 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	controller.phase = GameController.Phase.MATCH_OVER
 	controller._update_hud()
 	assert(match_label.text == "MATCH DRAW")
+	assert(interface._replay_label.visible and interface._replay_label.text.contains("[T]"))
+	controller.replay_available = false
+	controller._update_hud()
+	assert(not interface._replay_label.text.contains("[T]") and interface._replay_label.text.contains("[R]"))
+	prompt_key.keycode = KEY_R
+	controller._unhandled_input(prompt_key)
+	assert(interface._confirmation_panel.visible and not interface._replay_label.visible)
+	prompt_key.keycode = KEY_N
+	controller._unhandled_input(prompt_key)
 	controller.player_two.score = 1
 	controller.phase = GameController.Phase.MATCH_OVER
 	controller._update_hud()

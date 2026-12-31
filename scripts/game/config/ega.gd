@@ -2,7 +2,8 @@ extends RefCounted
 
 const SCREEN_SIZE := Vector2(640, 350)
 const WORLD_SIZE := Vector2(640, 350)
-const SUN_COLOR := Color(1, 1, 0)
+const SUN_COLOR := Color("ffff55")
+const MOON_COLOR := Color("aaaaaa")
 const EXPLOSION_RADIUS := 10.5
 const TILE_SIZE := Vector2i(10, 15)
 const BOTTOM_LINE := 335

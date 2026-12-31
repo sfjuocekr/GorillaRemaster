@@ -15,7 +15,73 @@ func press(game: GameController, code: Key) -> void:
 	game._unhandled_input(event)
 
 
+func finish_round(game: GameController, loser: int, owner: int) -> void:
+	game._projectile_owner = owner
+	game._resolve_gorilla_hit(loser)
+	game._process(game.impact_hold + .05)
+	game._process(5)
+	game._process(game.round_pause + .05)
+
+
 func _run() -> void:
+	for path in ["prototype_CGA", "prototype_CGA_RGB", "prototype_EGA", "prototype_EGA_Night", "prototype_8bit"]:
+		var level: Node = load("res://scenes/prototype/%s.tscn" % path).instantiate()
+		root.add_child(level)
+		var controller: GameController = level.get_node("GameController")
+		controller.round_count = 2
+		controller.start_match(18)
+		var first_roofs := controller.building_generator.generated_buildings.duplicate(true)
+		finish_round(controller, 1, 1)
+		assert(controller.active_player_index == 1, path)
+		var second_roofs := controller.building_generator.generated_buildings.duplicate(true)
+		finish_round(controller, 0, 1)
+		assert(controller.match_loser() == 0, path)
+		press(controller, KEY_T)
+		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == first_roofs, path)
+		finish_round(controller, 0, 1)
+		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == second_roofs, path)
+		finish_round(controller, 1, 0)
+		press(controller, KEY_T)
+		assert(controller.phase == controller.Phase.MATCH_OVER and not controller.replay_available, path)
+		press(controller, KEY_R)
+		press(controller, KEY_Y)
+		assert(controller.active_player_index == 1 and controller.match_seed != 18 and controller.replay_available, path)
+		level.free()
+	for path in ["prototype_16bit", "prototype_neon", "prototype_glassgarden", "prototype_ember", "prototype_polar"]:
+		var level: Node = load("res://scenes/prototype/%s.tscn" % path).instantiate()
+		root.add_child(level)
+		var controller: GameController = level.get_node("GameController")
+		assert(controller.sixteen_bit and controller.district != null, path)
+		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.camera_zoom), path)
+		controller.start_match(0)
+		controller.camera_zoom = 2.0
+		assert(controller._camera.limit_top == 0)
+		controller.camera_follow_y = true
+		controller.player_one.angle_degrees = 85
+		controller.player_one.velocity = 80
+		controller._fire_shot()
+		for step in 30:
+			controller._advance_projectile(1.0 / 60.0)
+			assert(controller._camera.position.y >= controller._camera_half_view().y, path)
+		assert(controller.phase == GameController.Phase.PROJECTILE, path)
+		assert(controller._camera.position.y < 480.0 - controller._camera_half_view().y, path)
+		controller.round_count = 2
+		controller.start_match(18)
+		var first_roofs := controller.building_generator.generated_buildings.duplicate(true)
+		finish_round(controller, 1, 1)
+		assert(controller.active_player_index == 1, path)
+		finish_round(controller, 0, 1)
+		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
+		assert(controller.match_loser() == 0, path)
+		assert(controller.district.info.text.contains("[T]") and controller.district.info.text.contains("[R]"), path)
+		press(controller, KEY_T)
+		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == first_roofs, path)
+		finish_round(controller, 1, 0)
+		finish_round(controller, 0, 1)
+		assert(not controller.district.info.text.contains("[T]") and controller.district.info.text.contains("[R]"), path)
+		press(controller, KEY_T)
+		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
+		level.free()
 	var scene := SCENE.instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
@@ -30,12 +96,134 @@ func _run() -> void:
 		assert(game.wind == base.wind and game.gorilla_positions == base.gorilla_positions)
 		for index in 2:
 			assert(game._visuals.gorilla_collision_bounds(index) == base._visuals.gorilla_collision_bounds(index))
-		for target in [game,base]:
-			target._fire_shot()
-		for step in 15:
-			game._advance_projectile(1.0/60)
-			base._advance_projectile(1.0/60)
-			assert(game._visuals._banana.position == base._visuals._banana.position)
+		for outfit in 3:
+			for target in [game, base]:
+				target.start_match(seed_value)
+				target.player_one.angle_degrees = 45
+				target.player_one.velocity = 45
+			var band = game._visuals.bandanas[0]
+			band.style = 0 if outfit == 0 else 1
+			band.short_knot = outfit == 2
+			game._fire_shot()
+			base._fire_shot()
+			var case_id := "seed %d outfit %d angle 45 velocity 45" % [seed_value, outfit]
+			for step in 1200:
+				game._advance_projectile(1.0 / 60)
+				base._advance_projectile(1.0 / 60)
+				assert(game.phase == base.phase, case_id)
+				assert(game._visuals._banana.position == base._visuals._banana.position, case_id)
+				if game.phase != GameController.Phase.PROJECTILE:
+					break
+			assert(game.phase == GameController.Phase.IMPACT_PAUSE, case_id)
+			assert(game.player_one.score == base.player_one.score and game.player_two.score == base.player_two.score, case_id)
+			var center := game._visuals._impact_sprite.position
+			assert(game._visuals._impact_sprite.visible and center == base._visuals._impact_sprite.position, case_id)
+			assert(not game.building_generator.contains_solid_at(center), case_id)
+			assert(absf(center.x - game._camera.position.x) <= game._camera_half_view().x, case_id)
+			print(case_id, " impact ", center)
+	for edge in [0.0, 1280.0]:
+		game._set_camera_target(edge)
+		assert(is_equal_approx(absf(game._camera.position.x - edge), game._camera_half_view().x))
+	# Pre-ready zoom overrides and live framing use the same camera calculation.
+	var preset := SCENE.instantiate()
+	preset.get_node("GameController").camera_zoom = 1.25
+	root.add_child(preset)
+	assert(preset.get_node("GameController")._camera.zoom.is_equal_approx(Vector2.ONE * 1.25))
+	preset.free()
+	game.start_match(18)
+	game.wind = 3
+	for zoom in [1.0, 1.25, 1.5, 2.0]:
+		game.camera_zoom = zoom
+		var half: Vector2 = Vector2(1280, 720) / zoom / 2.0
+		assert(game._camera_half_view().is_equal_approx(half))
+		assert(game._camera.limit_top == 0 if zoom >= 1.5 else game._camera.limit_top < 0)
+		assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(game._camera_target.y)))
+		if zoom < 1.5:
+			assert(is_equal_approx(game._camera.position.y, 240.0))
+		assert(is_equal_approx(game._visuals._wind_line.polygon[0].y, game._camera.position.y + half.y - 8.0))
+	game.camera_zoom = 2.0
+	game._set_camera_target(600, 400)
+	assert(is_equal_approx(game._camera.position.y, 480.0 - game._camera_half_view().y))
+	game._set_camera_target(600, 100)
+	assert(game._camera.position.y < 480.0 - game._camera_half_view().y)
+	game._camera.zoom = Vector2.ONE
+	game._process(0.0)
+	assert(game._camera.zoom.is_equal_approx(Vector2.ONE * game.camera_zoom))
+	assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(100)))
+	game.gorilla_positions[game.active_player_index].y = 120.0
+	game._focus_active_player()
+	assert(is_equal_approx(game._camera.position.y - game._camera_half_view().y, 88.0))
+	# A real low shot retains the foreground while it remains below the dead zone.
+	game.start_match(0)
+	game.player_one.angle_degrees = 5
+	game.player_one.velocity = 45
+	game._fire_shot()
+	for step in 20:
+		if game.phase != GameController.Phase.PROJECTILE:
+			break
+		game._advance_projectile(1.0 / 60.0)
+		if game.phase == GameController.Phase.PROJECTILE and game._visuals._banana.position.y >= 480.0 - 2.0 * game._camera_half_view().y * (1.0 - game.CAMERA_TOP_FRACTION):
+			assert(is_equal_approx(game._camera.position.y, 480.0 - game._camera_half_view().y))
+	# A real high shot pans up and returns as the banana descends.
+	game.start_match(0)
+	game.camera_follow_y = true
+	game.player_one.angle_degrees = 85
+	game.player_one.velocity = 80
+	game._fire_shot()
+	var bottom: float = 480.0 - game._camera_half_view().y
+	var highest_camera: float = bottom
+	var saw_descent := false
+	for step in 1200:
+		if game.phase != GameController.Phase.PROJECTILE:
+			break
+		game._advance_projectile(1.0 / 60.0)
+		if game.phase != GameController.Phase.PROJECTILE:
+			break
+		highest_camera = minf(highest_camera, game._camera.position.y)
+		assert(game._camera.position.y >= game._camera_half_view().y)
+		assert(game._camera.position.y <= bottom)
+		if game._projectile_velocity.y > 0 and game._camera.position.y > highest_camera + 2.0:
+			saw_descent = true
+		if step == 20:
+			game.camera_zoom = 1.25
+			assert(is_equal_approx(game._camera.position.y, 240.0))
+			game.camera_zoom = 2.0
+			assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(game._visuals._banana.position.y)))
+	assert(highest_camera < bottom and saw_descent)
+	# Low targets preserve the foreground; disabling Y keeps the aim framing.
+	game.start_match(0)
+	game.camera_follow_y = false
+	game.camera_follow_x = false
+	game.player_one.angle_degrees = 85
+	game.player_one.velocity = 80
+	game._fire_shot()
+	var locked_y: float = game._camera.position.y
+	var locked_x: float = game._camera.position.x
+	for step in 30:
+		game._advance_projectile(1.0 / 60.0)
+	assert(is_equal_approx(game._camera.position.y, locked_y))
+	assert(is_equal_approx(game._camera.position.x, locked_x))
+	game.camera_follow_x = true
+	game.camera_follow_y = true
+	game._begin_impact_pause(Vector2(900, 50), GameController.ImpactResolution.MISS)
+	assert(game._camera.position.y < bottom)
+	assert(is_equal_approx(game._camera.position.y - game._camera_half_view().y, 18.0))
+	game._begin_impact_pause(Vector2(900, 10), GameController.ImpactResolution.MISS)
+	assert(is_equal_approx(game._camera.position.y, game._camera_half_view().y))
+	game._begin_impact_pause(Vector2(900, 50), GameController.ImpactResolution.MISS)
+	game.camera_zoom = 1.25
+	assert(is_equal_approx(game._camera.position.y, 240.0))
+	game.camera_zoom = 2.0
+	assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(18)))
+	game.impact_shake_y_enabled = true
+	game._impact_elapsed = 1.0 / 48.0
+	game._apply_impact_camera_shake()
+	var visible_bottom: float = game._camera.position.y + game._camera.offset.y + game._camera_half_view().y
+	assert(is_equal_approx(game._visuals._wind_line.polygon[0].y, visible_bottom - 8.0))
+	game._advance_impact_pause(game.impact_hold + 0.1)
+	game.impact_shake_y_enabled = false
+	game.camera_follow_x = true
+	game.camera_follow_y = true
 	original.free()
 	game.start_match(18)
 	var city := game.building_generator
@@ -59,10 +247,11 @@ func _run() -> void:
 	assert(not district.sound and not district.particles and not district.motion and district.music.volume_db < -50)
 	game._set_camera_target(800)
 	district._process(.01)
-	assert(district.layers[3].position.x == 373)
+	assert(district.layers[3].position.x == roundf(game._camera.position.x - game._camera_half_view().x))
 	press(game,KEY_P)
 	district._process(.01)
-	assert(district.layers[3].position.x == 149)
+	var left := roundf(game._camera.position.x - game._camera_half_view().x)
+	assert(district.layers[3].position.x == left - roundf(left * 0.6))
 	press(game,KEY_SPACE)
 	assert(not district.help.visible and district.last[0].contains("45"))
 	press(game,KEY_S)
@@ -88,6 +277,47 @@ func _run() -> void:
 		if game.phase == game.Phase.AIMING or game.phase == game.Phase.MATCH_OVER:
 			break
 	assert(game.phase == game.Phase.AIMING or game.phase == game.Phase.MATCH_OVER)
+	# The defeated player starts the next round, including after a self-hit.
+	game.round_count = 3
+	game.start_match(123456)
+	var sequence: Array = [city.generated_buildings.duplicate(true)]
+	finish_round(game, 1, 1)
+	assert(game.active_player_index == 1 and game.player_one.score == 1)
+	sequence.append(city.generated_buildings.duplicate(true))
+	finish_round(game, 1, 0)
+	assert(game.active_player_index == 1 and game.player_one.score == 2)
+	sequence.append(city.generated_buildings.duplicate(true))
+	finish_round(game, 0, 1)
+	assert(game.phase == game.Phase.MATCH_OVER and game.last_round_loser == 0)
+	assert(district.info.text.contains("[T]") and district.info.text.contains("[R]"))
+	press(game, KEY_T)
+	assert(game.active_player_index == 1 and game.match_seed == 123456)
+	assert(city.generated_buildings == sequence[0] and not game.replay_available)
+	finish_round(game, 0, 1)
+	assert(game.active_player_index == 0 and city.generated_buildings == sequence[1])
+	finish_round(game, 0, 1)
+	assert(game.active_player_index == 0 and city.generated_buildings == sequence[2])
+	finish_round(game, 1, 0)
+	assert(game.phase == game.Phase.MATCH_OVER)
+	assert(game.last_round_loser == 1 and game.match_loser() == 0)
+	assert(not district.info.text.contains("[T]") and district.info.text.contains("[R]"))
+	press(game, KEY_T)
+	assert(game.phase == game.Phase.MATCH_OVER and game.match_seed == 123456)
+	press(game, KEY_R)
+	assert(game.confirmation == game.Confirmation.RESTART)
+	press(game, KEY_N)
+	assert(game.phase == game.Phase.MATCH_OVER and not game.replay_available)
+	press(game, KEY_R)
+	press(game, KEY_Y)
+	assert(game.phase == game.Phase.AIMING and game.active_player_index == 0)
+	assert(game.match_seed != 123456 and game.replay_available)
+	# A drawn match uses the final round loser for the next match.
+	game.round_count = 2
+	finish_round(game, 1, 0)
+	finish_round(game, 0, 1)
+	assert(game.player_one.score == game.player_two.score)
+	press(game, KEY_T)
+	assert(game.active_player_index == 0)
 	scene.free()
 	print("Rivals mode, three seeds, four districts, controls and rematch passed")
 	quit()

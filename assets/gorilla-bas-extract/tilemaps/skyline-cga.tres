@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" format=3 uid="uid://de6j0fswmcpj3"]
+[gd_resource type="TileSet" format=3 uid="uid://dgueus0pyajxo"]
 
 [ext_resource type="Texture2D" uid="uid://dqkjjsepl7m6r" path="res://assets/gorilla-bas-extract/textures/building-window-cga-sheet.png" id="1_f4m7r"]
 
@@ -19,6 +19,20 @@ texture_region_size = Vector2i(4, 5)
 10:0/0 = 0
 11:0/0 = 0
 12:0/0 = 0
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(0, 0, 4, 0, 4, 5, 0, 5)
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+4:1/0 = 0
+5:1/0 = 0
+6:1/0 = 0
+7:1/0 = 0
+8:1/0 = 0
+9:1/0 = 0
+10:1/0 = 0
+11:1/0 = 0
+12:1/0 = 0
 
 [resource]
 resource_name = "Gorilla BAS Skyline CGA"

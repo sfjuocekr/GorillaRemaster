@@ -45,7 +45,13 @@ func toggle_knot() -> void:
 
 
 func cycle() -> void:
-	style = (style + 1) % NAMES.size()
+	set_style((style + 1) % NAMES.size())
+
+
+func set_style(value: int) -> void:
+	if value < 0 or value >= NAMES.size():
+		return
+	style = value
 	var settings := ConfigFile.new()
 	settings.load(settings_path)
 	settings.set_value("players", str(player), style)

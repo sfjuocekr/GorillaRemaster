@@ -6,12 +6,15 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	for mode: String in ["CGA", "EGA", "8bit"]:
+	for mode: String in ["CGA", "CGA_RGB", "EGA", "EGA_Night", "8bit"]:
 		var scene: Node = (load("res://scenes/prototype/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
 		var sun: TileMapLayer = visuals._sun
+		assert(sun.z_index == -1)
+		if mode != "8bit":
+			assert(sun.has_node("SunRays") == (mode in ["CGA_RGB", "EGA"]))
 		for night: bool in ([false, true] if mode == "8bit" else [false]):
 			visuals.set_sun_night(night)
 			for reacting: bool in [false, true]:
@@ -25,6 +28,11 @@ func _run() -> void:
 				for y: int in range(sun.tile_set.tile_size.y):
 					for x: int in range(sun.tile_set.tile_size.x):
 						var pixel: Color = image.get_pixelv(region.position + Vector2i(x, y))
+						if mode != "8bit":
+							var ray := image.get_pixel(96 + x, y)
+							assert(ray.a == 0 or pixel.a == 0)
+							if not game.classic_night and ray.a > 0:
+								pixel = ray
 						var expected: bool = pixel.a > 0.5 and (mode == "8bit" or pixel.is_equal_approx(game._sun_color))
 						var point: Vector2 = sun.position + Vector2(x + 0.5, y + 0.5)
 						assert(visuals._point_is_sun_color(point) == expected, "%s night=%s reacting=%s pixel=%s" % [mode, night, reacting, Vector2i(x, y)])
