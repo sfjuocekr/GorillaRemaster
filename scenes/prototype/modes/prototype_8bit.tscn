@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://bsigv7hnqf20g"]
+
+[ext_resource type="PackedScene" path="res://scenes/skyline/skyline-8bit.tscn" id="1_level"]
+[ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="2_game"]
+[ext_resource type="Script" uid="uid://bxny4tpnx4q6" path="res://scripts/game/viewport_controller.gd" id="3_viewport"]
+[ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="4_interface"]
+[ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="5_audio"]
+[ext_resource type="Resource" uid="uid://opby8x4sd02l" path="res://resources/audio/8bit_gameplay_cues.tres" id="6_cues"]
+[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="7_state"]
+
+[node name="Prototype8Bit" type="Node" unique_id=2107674011]
+
+[node name="Background" type="ColorRect" parent="." unique_id=726924457]
+mouse_filter = 2
+color = Color(0.031373, 0.054902, 0.188235, 1)
+
+[node name="GameViewportContainer" type="SubViewportContainer" parent="." unique_id=1791569361]
+texture_filter = 1
+offset_right = 640.0
+offset_bottom = 480.0
+
+[node name="GameViewport" type="SubViewport" parent="GameViewportContainer" unique_id=1865031467]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(640, 480)
+render_target_update_mode = 4
+
+[node name="GameWorld" parent="GameViewportContainer/GameViewport" unique_id=252085077 instance=ExtResource("1_level")]
+
+[node name="GameController" type="Node" parent="." unique_id=1735892453 node_paths=PackedStringArray("building_generator", "world_root")]
+script = ExtResource("2_game")
+building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
+world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
+
+[node name="ThemeController" type="Node" parent="GameController" unique_id=1935386262]
+script = ExtResource("7_state")
+
+[node name="AudioController" type="Node" parent="GameController" unique_id=1030937258]
+script = ExtResource("5_audio")
+cue_set = ExtResource("6_cues")
+
+[node name="Music" type="AudioStreamPlayer" parent="GameController/AudioController" unique_id=2004441044]
+volume_db = -10.0
+
+[node name="InterfaceController" type="CanvasLayer" parent="GameController" unique_id=871260165]
+script = ExtResource("4_interface")
+
+[node name="ViewportController" type="Node" parent="." unique_id=2002362571 node_paths=PackedStringArray("background", "viewport_container", "game_viewport")]
+script = ExtResource("3_viewport")
+background = NodePath("../Background")
+background_color = Color(0.031373, 0.054902, 0.188235, 1)
+viewport_container = NodePath("../GameViewportContainer")
+game_viewport = NodePath("../GameViewportContainer/GameViewport")

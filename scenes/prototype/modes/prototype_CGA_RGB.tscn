@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://drea0m24b82ap"]
+
+[ext_resource type="PackedScene" uid="uid://c7sh5dtwett3j" path="res://scenes/prototype/modes/prototype_CGA.tscn" id="1_base"]
+
+[node name="PrototypeCGARGB" unique_id=1453576966 instance=ExtResource("1_base")]
+
+[node name="GameController" parent="." index="2" unique_id=656613221]
+classic_night = false

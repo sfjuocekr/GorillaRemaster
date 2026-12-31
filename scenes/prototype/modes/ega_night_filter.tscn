@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bstf3ymi7ghat"]
 
 [sub_resource type="Shader" id="Palette"]
 code = "shader_type canvas_item;
@@ -53,7 +53,7 @@ void fragment() {
 [sub_resource type="ShaderMaterial" id="Ink"]
 shader = SubResource("Palette")
 
-[node name="EgaNightFilter" type="ColorRect"]
+[node name="EgaNightFilter" type="ColorRect" unique_id=965546806]
 material = SubResource("Ink")
 anchors_preset = 15
 anchor_right = 1.0

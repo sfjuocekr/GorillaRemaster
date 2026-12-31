@@ -1,11 +1,13 @@
 [gd_scene format=3 uid="uid://doyf40aamshna"]
 
+[ext_resource type="Script" uid="uid://bkygrhocpvsqk" path="res://scripts/game/state_controller.gd" id="1_20mrc"]
 [ext_resource type="PackedScene" uid="uid://b24ejokdv68xp" path="res://scenes/prototype/components/prototype_audio_controller.tscn" id="1_x5ggc"]
 [ext_resource type="PackedScene" uid="uid://bjom8jj3aodlo" path="res://scenes/prototype/components/prototype_main_menu.tscn" id="2_20mrc"]
 
 [node name="GorillaGame" type="Node" unique_id=1394035678]
 
 [node name="StateController" type="Node" parent="." unique_id=144778025]
+script = ExtResource("1_20mrc")
 
 [node name="AudioController" parent="." unique_id=2014231908 instance=ExtResource("1_x5ggc")]
 

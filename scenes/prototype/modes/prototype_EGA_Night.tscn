@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bkicbb5aocsca"]
+
+[ext_resource type="PackedScene" uid="uid://d0dc4uq65xy3n" path="res://scenes/prototype/modes/prototype_EGA.tscn" id="1_base"]
+[ext_resource type="PackedScene" uid="uid://bstf3ymi7ghat" path="res://scenes/prototype/modes/ega_night_filter.tscn" id="2_filter"]
+
+[node name="PrototypeEGANight" unique_id=1117347223 instance=ExtResource("1_base")]
+
+[node name="GameController" parent="." index="2" unique_id=1671727052]
+classic_night = true
+
+[node name="Palette" type="CanvasLayer" parent="." index="4" unique_id=1438403591]
+layer = 10
+
+[node name="EgaNightFilter" parent="Palette" index="0" unique_id=1435042367 instance=ExtResource("2_filter")]

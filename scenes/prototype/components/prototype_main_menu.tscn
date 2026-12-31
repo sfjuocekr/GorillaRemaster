@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c440j0u77pw66" path="res://scripts/ui/prototype_main_menu.gd" id="1_ja5go"]
 [ext_resource type="Script" uid="uid://d3tveh1f8dmbx" path="res://scripts/rivals/city_title.gd" id="2_r65on"]
 [ext_resource type="Script" uid="uid://0pf71s1sa3k6" path="res://scripts/game/bandana.gd" id="3_l7ete"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/ega_night_filter.tscn" id="4_yqsc4"]
+[ext_resource type="PackedScene" uid="uid://bstf3ymi7ghat" path="res://scenes/prototype/modes/ega_night_filter.tscn" id="4_yqsc4"]
 
 [sub_resource type="SystemFont" id="SystemFont_17epl"]
 font_names = PackedStringArray("DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace")

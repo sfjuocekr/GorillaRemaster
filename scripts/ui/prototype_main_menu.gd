@@ -24,16 +24,16 @@ class LevelData:
 
 
 var _levels: Array[LevelData] = [
-	LevelData.new("CGA · Day", preload("res://scenes/prototype/prototype_CGA_RGB.tscn"), Intro.CGA),
-	LevelData.new("CGA · Night", preload("res://scenes/prototype/prototype_CGA.tscn"), Intro.CGA, true),
-	LevelData.new("EGA · Day", preload("res://scenes/prototype/prototype_EGA.tscn"), Intro.EGA),
-	LevelData.new("EGA · Night", preload("res://scenes/prototype/prototype_EGA_Night.tscn"), Intro.EGA, true),
-	LevelData.new("8-bit", preload("res://scenes/prototype/prototype_8bit.tscn"), Intro.NES),
-	LevelData.new("16-bit · Rooftop Rivals", preload("res://scenes/prototype/prototype_16bit.tscn"), Intro.RIVALS),
-	LevelData.new("16-bit · Neon Rain", preload("res://scenes/prototype/prototype_neon.tscn"), Intro.NEON_RAIN),
-	LevelData.new("16-bit · Glassgarden", preload("res://scenes/prototype/prototype_glassgarden.tscn"), Intro.GLASSGARDEN),
-	LevelData.new("16-bit · Ember Steps", preload("res://scenes/prototype/prototype_ember.tscn"), Intro.EMBER),
-	LevelData.new("16-bit · Polar Harbor", preload("res://scenes/prototype/prototype_polar.tscn"), Intro.POLAR),
+	LevelData.new("CGA · Day", preload("res://scenes/prototype/modes/prototype_CGA_RGB.tscn"), Intro.CGA),
+	LevelData.new("CGA · Night", preload("res://scenes/prototype/modes/prototype_CGA.tscn"), Intro.CGA, true),
+	LevelData.new("EGA · Day", preload("res://scenes/prototype/modes/prototype_EGA.tscn"), Intro.EGA),
+	LevelData.new("EGA · Night", preload("res://scenes/prototype/modes/prototype_EGA_Night.tscn"), Intro.EGA, true),
+	LevelData.new("8-bit", preload("res://scenes/prototype/modes/prototype_8bit.tscn"), Intro.NES),
+	LevelData.new("16-bit · Rooftop Rivals", preload("res://scenes/prototype/modes/prototype_16bit.tscn"), Intro.RIVALS),
+	LevelData.new("16-bit · Neon Rain", preload("res://scenes/prototype/modes/prototype_neon.tscn"), Intro.NEON_RAIN),
+	LevelData.new("16-bit · Glassgarden", preload("res://scenes/prototype/modes/prototype_glassgarden.tscn"), Intro.GLASSGARDEN),
+	LevelData.new("16-bit · Ember Steps", preload("res://scenes/prototype/modes/prototype_ember.tscn"), Intro.EMBER),
+	LevelData.new("16-bit · Polar Harbor", preload("res://scenes/prototype/modes/prototype_polar.tscn"), Intro.POLAR),
 ]
 
 const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
@@ -41,8 +41,8 @@ const INTRO_INITIAL_REST: float = 1.0
 const INTRO_MELODY_REST: float = 0.3
 const INTRO_DANCE_REST: float = 0.1
 
-@onready var _audio: AudioController = $AudioController
-@onready var _city_intro: AudioStreamPlayer = $CityIntroAudio
+@onready var _audio: AudioController = $"../AudioController"
+@onready var _city_intro: AudioStreamPlayer = $"../AudioController/Music"
 @onready var _intro_panel: ColorRect = $IntroPanel
 @onready var _title = $IntroPanel/CityTitle
 @onready var _ega_filter: ColorRect = $IntroPanel/EgaNightFilter

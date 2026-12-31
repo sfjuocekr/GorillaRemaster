@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d0dc4uq65xy3n"]
 
-[ext_resource type="PackedScene" uid="uid://dh5jnxsdrknv3" path="res://scenes/prototype/EGA.tscn" id="1_level"]
+[ext_resource type="PackedScene" uid="uid://dh5jnxsdrknv3" path="res://scenes/prototype/modes/EGA.tscn" id="1_level"]
 [ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="2_game"]
 [ext_resource type="Script" uid="uid://bxny4tpnx4q6" path="res://scripts/game/viewport_controller.gd" id="3_viewport"]
 [ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="4_interface"]

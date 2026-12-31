@@ -1,59 +1,53 @@
-[gd_scene format=3]
-
+[gd_scene format=3 uid="uid://dgma8q8y57p4u"]
 
 [ext_resource type="PackedScene" path="res://scenes/skyline/skyline-8bit.tscn" id="1_level"]
 [ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://scripts/game/game_controller.gd" id="2_game"]
 [ext_resource type="Script" uid="uid://bxny4tpnx4q6" path="res://scripts/game/viewport_controller.gd" id="3_viewport"]
 [ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://scripts/game/interface_controller.gd" id="4_interface"]
 [ext_resource type="Script" uid="uid://iu2de00tcf10" path="res://scripts/game/audio_controller.gd" id="5_audio"]
-[ext_resource type="Resource" path="res://resources/audio/8bit_gameplay_cues.tres" id="6_cues"]
+[ext_resource type="Resource" uid="uid://opby8x4sd02l" path="res://resources/audio/8bit_gameplay_cues.tres" id="6_cues"]
+[ext_resource type="Script" uid="uid://c3y53ub1e7yd0" path="res://scripts/game/theme_controller.gd" id="7_state"]
 
+[node name="PrototypeNeon" type="Node" unique_id=2099763451]
 
-[ext_resource type="Script" path="res://scripts/game/theme_controller.gd" id="7_state"]
-
-[node name="Glassgarden" type="Node"]
-
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1535820606]
 mouse_filter = 2
 color = Color(0.031373, 0.054902, 0.188235, 1)
 
-[node name="GameViewportContainer" type="SubViewportContainer" parent="."]
+[node name="GameViewportContainer" type="SubViewportContainer" parent="." unique_id=894448312]
 texture_filter = 1
 offset_right = 1280.0
 offset_bottom = 720.0
 
-[node name="GameViewport" type="SubViewport" parent="GameViewportContainer"]
+[node name="GameViewport" type="SubViewport" parent="GameViewportContainer" unique_id=1018050357]
 transparent_bg = true
 handle_input_locally = false
 size = Vector2i(1280, 720)
 render_target_update_mode = 4
 
-[node name="GameWorld" parent="GameViewportContainer/GameViewport" instance=ExtResource("1_level")]
+[node name="GameWorld" parent="GameViewportContainer/GameViewport" unique_id=1465211421 instance=ExtResource("1_level")]
 neon_street = true
-texture_filter = 1
 
-[node name="GameController" type="Node" parent="." node_paths=PackedStringArray("building_generator", "world_root")]
+[node name="GameController" type="Node" parent="." unique_id=43572467 node_paths=PackedStringArray("building_generator", "world_root")]
 script = ExtResource("2_game")
 sixteen_bit = true
-biome = 1
 building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")
 
-
-[node name="ThemeController" type="Node" parent="GameController"]
+[node name="ThemeController" type="Node" parent="GameController" unique_id=1565215726]
 script = ExtResource("7_state")
 
-[node name="AudioController" type="Node" parent="GameController"]
+[node name="AudioController" type="Node" parent="GameController" unique_id=1949281752]
 script = ExtResource("5_audio")
 cue_set = ExtResource("6_cues")
 
-[node name="Music" type="AudioStreamPlayer" parent="GameController/AudioController"]
+[node name="Music" type="AudioStreamPlayer" parent="GameController/AudioController" unique_id=1133726211]
 volume_db = -10.0
 
-[node name="InterfaceController" type="CanvasLayer" parent="GameController"]
+[node name="InterfaceController" type="CanvasLayer" parent="GameController" unique_id=1930444292]
 script = ExtResource("4_interface")
 
-[node name="ViewportController" type="Node" parent="." node_paths=PackedStringArray("background", "viewport_container", "game_viewport")]
+[node name="ViewportController" type="Node" parent="." unique_id=2062193076 node_paths=PackedStringArray("background", "viewport_container", "game_viewport")]
 script = ExtResource("3_viewport")
 background = NodePath("../Background")
 background_color = Color(0.031373, 0.054902, 0.188235, 1)

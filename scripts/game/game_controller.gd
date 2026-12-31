@@ -109,7 +109,7 @@ var _is_cga: bool = false
 var _is_8bit: bool = false
 
 @onready var theme_controller: ThemeController = $ThemeController
-@onready var state_controller: Node = get_node("/root/StateController")
+@onready var state_controller: Node = get_tree().root.find_child("StateController", true, false)
 var _sky: RoundSky
 var _starting_phase: int
 var _theme_rng := RandomNumberGenerator.new()
