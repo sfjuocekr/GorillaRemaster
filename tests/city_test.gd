@@ -13,11 +13,20 @@ func _run() -> void:
 	for i in range(5,10):
 		menu.level.select(i)
 		menu.level.item_selected.emit(i)
+		var clip: AudioStream = menu._levels[i].intro_theme
+		assert(menu._city_intro.playing and menu._city_intro.stream == clip, "selecting a city plays its theme")
+		assert(not (clip as AudioStreamOggVorbis).loop, "the theme plays once")
+		assert(not menu._audio._entries[689].player.playing, "the title cue must not play over the theme")
 		menu._on_view_intro_pressed()
 		assert(menu._city_intro.playing and not tracks.has(menu._city_intro.stream))
 		tracks.append(menu._city_intro.stream)
 		menu._process(20)
 		assert(not menu._city_intro.playing and not menu._intro_panel.visible)
+	menu.level.select(5)
+	menu.level.item_selected.emit(5)
+	menu.level.select(4)
+	menu.level.item_selected.emit(4)
+	assert(not menu._city_intro.playing and menu._audio._entries[689].player.playing, "leaving the cities stops the theme")
 	for i in range(7,10):
 		_check_city(menu._levels[i].instantiate_match())
 	menu_scene.free()

@@ -64,7 +64,7 @@ func _ready() -> void:
 		field.custom_minimum_size.x = ceilf(field.get_theme_font("font").get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x + margins + 8.0)
 	for spacer: Control in [$Scroll/Center/Form/PlaySpacerAbove, $Scroll/Center/Form/PlaySpacerBelow]:
 		spacer.custom_minimum_size.y = get_theme_default_font().get_height(get_theme_default_font_size())
-	_audio.play_cue(689)
+	_play_title_music()
 
 
 func _select_intro(mode: GameMode) -> void:
@@ -92,7 +92,17 @@ func _on_level_selected(index: int) -> void:
 		_sync_accent(player)
 	var previous := _audio.cue_set
 	_audio.select_cues(_levels[index].menu_cues)
-	if previous != _audio.cue_set:
+	_city_intro.stop()
+	if previous != _audio.cue_set or _levels[index].intro_theme:
+		_play_title_music()
+
+
+## A mode's own theme plays once; modes without one play the original title cue.
+func _play_title_music() -> void:
+	var mode := _levels[level.selected]
+	if mode.intro_theme:
+		_audio.play_music(mode.intro_theme, mode.intro_volume_db)
+	else:
 		_audio.play_cue(689)
 
 
@@ -126,7 +136,7 @@ func _on_view_intro_pressed() -> void:
 	_theme_pose_length = 0.0
 	var theme_music := _levels[level.selected].intro_theme
 	if theme_music:
-		_audio.play_music(theme_music, _levels[level.selected].intro_volume_db)
+		_play_title_music()
 		_theme_pose_length = theme_music.get_length() / (INTRO_LINES.size() + 1)
 	_intro_panel.show()
 	_intro_step = 0

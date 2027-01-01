@@ -132,10 +132,12 @@ func _run() -> void:
 		menu.level.select(mode)
 		menu.level.item_selected.emit(mode)
 		if mode >= 4:
-			assert(menu_cues == [689, 689])
+			# The 16-bit cities play their own theme instead of the title cue.
+			assert(menu_cues == ([689, 689] if mode == 4 else [689]))
 			var expected_count := 8 if mode == 4 else 2
 			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count + 1)
-			assert(audio._entries[689].player.playing)
+			assert(audio._entries[689].player.playing == (mode == 4))
+			assert(audio.get_node("Music").playing == (mode >= 5))
 			for line in audio._entries:
 				var era := "16bit/shared" if mode >= 5 else "8bit"
 				assert(audio._entries[line].player.stream.resource_path == "res://modes/%s/audio/sfx/play-%d.wav" % [era, line])
@@ -145,7 +147,7 @@ func _run() -> void:
 					menu.level.item_selected.emit(choice)
 					var era := "8bit" if choice == 4 else "16bit/shared"
 					assert(audio._entries[689].player.stream.resource_path == "res://modes/%s/audio/sfx/play-689.wav" % era)
-				assert(menu_cues == [689, 689, 689, 689])
+				assert(menu_cues == [689, 689])
 			menu.points.text = "0"
 			menu._on_play_pressed()
 			assert(menu_cues.back() == 572 and audio._entries[572].player.playing)

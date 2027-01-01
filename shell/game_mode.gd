@@ -6,7 +6,8 @@ extends Resource
 @export var scene: PackedScene
 @export var intro_scene: PackedScene
 @export var menu_cues: AudioCueSet
-## Music for the intro. Without it the intro plays the original cues.
+## Short theme, played once when the mode is selected in the menu and again during its
+## intro. Without it the menu and intro play the original cues.
 @export var intro_theme: AudioStream
 ## Evens out how loud the intro theme is; see tools/measure_loudness.py.
 @export_range(-24.0, 24.0, 0.5, "suffix:dB") var intro_volume_db: float = 0.0
