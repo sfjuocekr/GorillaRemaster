@@ -23,7 +23,7 @@ func _run() -> void:
 		var positions: Array[Vector2] = [Vector2(100.5, 120.5), Vector2(200.5, 120.5)]
 		visuals.place_gorillas(positions)
 		for player: int in range(2):
-			visuals._set_gorilla_frame(player, 0)
+			visuals.set_gorilla_pose(player, 0)
 			var layer: GameVisuals.GorillaActor = visuals._gorilla_sprites[player]
 			var source: TileSetAtlasSource = layer.tile_set.get_source(0) as TileSetAtlasSource
 			var region: Rect2i = source.get_tile_texture_region(layer.atlas_coords)
@@ -47,7 +47,7 @@ func _run() -> void:
 					edges[2] = edges[2] or pixel.x == bounds.end.x - 1
 					edges[3] = edges[3] or pixel.y == bounds.end.y - 1
 			assert(visible_count > 0 and not edges.has(false), mode)
-			game._projectile_owner = 1 - player
+			game._round.shooter = 1 - player
 			game._owner_was_cleared = true
 			assert(game._gorilla_at_sample(bounds.get_center()) == player, mode)
 			# Test the half-open rectangle at the head, feet, and transparent padding.
@@ -55,7 +55,7 @@ func _run() -> void:
 				assert(game._gorilla_at_sample(point) == player, mode)
 			for point: Vector2 in [Vector2(bounds.get_center().x, bounds.position.y - 0.01), Vector2(bounds.get_center().x, bounds.end.y), Vector2(bounds.position.x - 0.01, bounds.get_center().y), Vector2(bounds.end.x, bounds.get_center().y)]:
 				assert(game._gorilla_at_sample(point) == -1, mode)
-			game._projectile_owner = player
+			game._round.shooter = player
 			game._owner_was_cleared = false
 			assert(game._gorilla_at_sample(bounds.get_center()) == -1, mode)
 			assert(not game._owner_was_cleared, mode)
@@ -63,7 +63,7 @@ func _run() -> void:
 			assert(game._owner_was_cleared, mode)
 			assert(game._gorilla_at_sample(bounds.get_center()) == player, mode)
 			for frame: int in range(1, 4 if mode == "8bit" else 3):
-				visuals._set_gorilla_frame(player, frame)
+				visuals.set_gorilla_pose(player, frame)
 				assert(visuals.gorilla_collision_bounds(player) == bounds, mode)
 				assert(game._gorilla_at_sample(bounds.get_center()) == player, mode)
 				assert(game._gorilla_at_sample(Vector2(bounds.end.x, bounds.get_center().y)) == -1, mode)
@@ -77,13 +77,13 @@ func _run() -> void:
 				assert(game._gorilla_at_sample(Vector2(bounds.end.x, bounds.get_center().y)) == -1, mode)
 		for player: int in range(2):
 			game.start_match(12345)
-			game._projectile_owner = 1 - player
+			game._round.shooter = 1 - player
 			var center: Vector2 = visuals.gorilla_collision_bounds(player).get_center()
 			var radius: float = visuals.hit_burst_radius()
 			var before: Image = game.building_generator.destruction_image.duplicate()
 			game._resolve_gorilla_hit(player)
 			assert(visuals._hit_burst.position == center, mode)
-			assert(game._impact_camera_x == center.x, mode)
+			assert(game._round.impact_focus.x == center.x, mode)
 			assert(game._camera.position.x == game._camera_center_for(center.x), mode)
 			assert(game._player(1 - player).score == 1, mode)
 			var changed: int = 0

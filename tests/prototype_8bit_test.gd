@@ -167,7 +167,7 @@ func _ready() -> void:
 	game._process(0.6)
 	for frozen_phase: GameController.Phase in [GameController.Phase.PROJECTILE, GameController.Phase.IMPACT_PAUSE, GameController.Phase.TURN_PAUSE, GameController.Phase.ROUND_PAUSE, GameController.Phase.MATCH_OVER]:
 		game.phase = frozen_phase
-		game._phase_timer = 5.0
+		game._round.phase_timer = 5.0
 		game._process(0.6)
 		for index: int in range(2):
 			assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(2 if index == 1 else 0, index))
@@ -214,15 +214,15 @@ func _ready() -> void:
 	visuals._banana.position = Vector2(1200, -1000)
 	game._advance_projectile(0.01)
 	assert(game._camera.position.x == 960.0, "The 8-bit camera should follow the banana and clamp at the far edge")
-	game._projectile_owner = 0
-	game._handoff_turn()
+	game._round.shooter = 0
+	game._round.hand_off_turn()
 	assert(game.active_player_index == 1)
 	assert(game._camera.position.x == game._camera_center_for(positions[1].x))
 	game.start_match(12345)
-	game._projectile_owner = 0
-	game._begin_impact_pause(Vector2(640, 200), GameController.ImpactResolution.MISS)
-	game._impact_elapsed = 1.0 / 48.0
-	game._apply_impact_camera_shake()
+	game._round.shooter = 0
+	game._round.begin_impact_pause(Vector2(640, 200), RoundController.ImpactResolution.MISS)
+	game._round.impact_elapsed = 1.0 / 48.0
+	game._round.shake_camera()
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE and game.active_player_index == 0)
 	assert(game._camera.offset.x == 2.0, "Impact shake should offset the camera a couple of pixels horizontally")
 	game._process(0.25)
@@ -231,7 +231,7 @@ func _ready() -> void:
 	assert(game.phase == GameController.Phase.TURN_PAUSE and game.active_player_index == 1)
 	game.start_match(12345)
 	assert(world.contains_solid_at(center))
-	game._projectile_owner = 0
+	game._round.shooter = 0
 	game._owner_was_cleared = true
 	assert(game._gorilla_at_sample(game._visuals.gorilla_collision_bounds(1).get_center()) == 1)
 	assert(game._gorilla_at_sample(game._visuals.gorilla_collision_bounds(1).end + Vector2.ONE) == -1)
@@ -254,12 +254,12 @@ func _ready() -> void:
 	assert(game.phase == GameController.Phase.VICTORY_DANCE and game.active_player_index == 1)
 	assert(not visuals._hit_burst.visible and not visuals.impact.visible)
 	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(2, 0))
-	game._advance_victory_dance(0.2)
+	game._round.advance(0.2)
 	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(3, 0))
-	game._start_victory_dance(1)
+	game._round.start_victory_dance(1)
 	for frame: int in [64, 96, 128]:
 		assert(visuals._gorilla_sprites[1].atlas_coords == Vector2i(frame / 32, 1))
-		game._advance_victory_dance(0.2)
+		game._round.advance(0.2)
 	game.start_match(12345)
 	assert(game.player_one.score == 0 and game.active_player_index == 0)
 	_check_launch_camera(game)
@@ -305,7 +305,7 @@ func _ready() -> void:
 		assert(tracks.get(expected) != title)
 		tracks[expected] = title
 		game.phase = GameController.Phase.ROUND_PAUSE
-		game._phase_timer = 0.0
+		game._round.phase_timer = 0.0
 		game._process(0.1)
 	assert(colors.size() == 4 and game.phase == GameController.Phase.MATCH_OVER)
 	music.seek(music.stream.get_length() - 0.25)

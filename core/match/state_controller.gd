@@ -43,12 +43,12 @@ func capture(game: GameController) -> void:
 			_player_data(game.player_two),
 		],
 		"projectile": {
-			"owner": game._projectile_owner,
+			"owner": game._round.shooter,
 			"position": [projectile_position.x, projectile_position.y],
 			"velocity": [game._projectile_velocity.x, game._projectile_velocity.y],
 			"elapsed": game._projectile_elapsed,
 		},
-		"victory": {"winner": game._victory_winner, "step": game._victory_step},
+		"victory": {"winner": game._round.victory_winner, "step": game._round.victory_step},
 		"theme_phase": game.environment.time_of_day(),
 	}
 	revision += 1

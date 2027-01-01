@@ -123,7 +123,7 @@ func _check(index: int) -> bool:
 
 func _check_classic_ui(game: GameController, palette: Array) -> void:
 	game.set_process(false)
-	game._start_victory_dance(0)
+	game._round.start_victory_dance(0)
 	game._visuals.start_hit_burst(Vector2(160, 100))
 	game._update_hud()
 	await process_frame

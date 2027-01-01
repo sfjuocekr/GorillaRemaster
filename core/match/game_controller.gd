@@ -7,7 +7,6 @@ signal exit_requested
 
 enum Phase { AIMING, PROJECTILE, IMPACT_PAUSE, TURN_PAUSE, VICTORY_DANCE, ROUND_PAUSE, MATCH_OVER }
 enum Confirmation { NONE, RESTART, EXIT }
-enum ImpactResolution { NONE, MISS, GORILLA_HIT }
 
 class ProjectileCollision:
 	var gorilla_index: int = -1
@@ -71,11 +70,8 @@ var menu_settings_applied: bool = false
 var phase: Phase = Phase.AIMING
 var confirmation: Confirmation = Confirmation.NONE
 var match_seed: int = -1
-var first_player := 0
-var last_round_loser := 0
 var replay_available := true
 var initial_seed: int = -1
-var _match_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var round_number: int = 1
 var active_player_index: int = 0
 var wind: int = 0
@@ -92,35 +88,27 @@ var _camera_target: Vector2:
 var _projectile_velocity: Vector2:
 	get: return _visuals._banana.velocity
 	set(value): _visuals._banana.velocity = value
-var _projectile_owner: int = 0
 var _projectile_elapsed: float:
 	get: return _visuals._banana.elapsed
 	set(value): _visuals._banana.elapsed = value
-var _phase_timer: float = 0.0
-var _impact_resolution: ImpactResolution
-var _impact_camera_x: float
-var _impact_camera_y: float
-var _impact_elapsed: float = 0.0
 @onready var _shot_resolver = $ShotResolver
 var _owner_was_cleared: bool:
 	get: return _shot_resolver.owner_was_cleared
 	set(value): _shot_resolver.owner_was_cleared = value
-var _victory_winner: int
-var _victory_step: int
 var shared_audio: AudioController
 @onready var _audio: AudioController = shared_audio if shared_audio != null else $AudioController
 var _aim = preload("res://core/match/aim_controller.gd").new()
-var _round = preload("res://core/match/round_controller.gd").new()
+var _round := RoundController.new()
 
 
 func _ready() -> void:
 	_camera_target = Vector2(0, 0)
-	_impact_resolution = ImpactResolution.NONE
-	_impact_camera_x = 0.0
-	_impact_camera_y = 0.0
-	_victory_winner = -1
-	_victory_step = 0
-	_round.game = self
+	_round.match_started.connect(_on_match_started)
+	_round.round_started.connect(_begin_round)
+	_round.shot_ended.connect(_on_shot_ended)
+	_round.turn_changed.connect(_focus_active_player)
+	_round.camera_moved.connect(_update_camera_wind)
+	_round.state_changed.connect(_update_hud)
 	_round.victory_pose_started.connect(victory_pose_started.emit)
 	_aim.aim_changed.connect(_update_hud)
 	_aim.shot_requested.connect(_on_shot_requested)
@@ -170,7 +158,7 @@ func _ready() -> void:
 	_configure_camera()
 	environment = _find_environment()
 	environment.setup(self)
-	_match_rng.randomize()
+	_round.setup(self, _visuals, _camera)
 	start_match(initial_seed)
 
 
@@ -277,12 +265,19 @@ func replay_prompt() -> String:
 	return "[T] SAME ROOFS  /  [R] RESTART" if replay_available else "[R] RESTART"
 
 
-func match_loser() -> int:
-	return _round.match_loser()
-
-
 func _return_to_menu() -> void:
 	get_tree().call_deferred("change_scene_to_file", ProjectSettings.get_setting("application/run/main_scene"))
+
+
+func _on_match_started() -> void:
+	environment.begin_match()
+	if is_instance_valid(_audio):
+		_audio.stop_all()
+
+
+func _on_shot_ended() -> void:
+	_reset_sun_after_shot()
+	_visuals.set_projectile_visible(false)
 
 
 func _begin_round() -> void:
@@ -397,10 +392,10 @@ func _gorilla_position_for_building(building: Rect2i, next_building: Rect2i) -> 
 func _fire_shot() -> void:
 	_aim.clear()
 	_reset_sun_after_shot()
-	_projectile_owner = active_player_index
-	var state: PlayerState = _player(_projectile_owner)
+	_round.shooter = active_player_index
+	var state: PlayerState = _player(_round.shooter)
 	_owner_was_cleared = false
-	_visuals.start_projectile(_projectile_owner, state.angle_degrees, state.velocity)
+	_visuals.start_projectile(_round.shooter, state.angle_degrees, state.velocity)
 	_camera.begin_flight()
 	phase = Phase.PROJECTILE
 	environment.launch(state)
@@ -435,18 +430,18 @@ func _step_projectile(delta: float) -> void:
 		_visuals._start_impact(collision.building_impact)
 		_visuals.set_projectile_visible(false)
 		_reset_sun_after_shot()
-		_begin_impact_pause(collision.building_impact, ImpactResolution.MISS)
+		_round.begin_impact_pause(collision.building_impact, RoundController.ImpactResolution.MISS)
 		return
 	environment.banana_moved(previous, next_position)
 	_visuals._banana.position = next_position
 	if _projectile_left_world(next_position):
-		_resolve_miss()
+		_round.resolve_miss()
 		return
 	_follow_banana(next_position.x, next_position.y)
 
 
 func _follow_banana(x: float, y: float = INF) -> void:
-	var direction := 1.0 if _projectile_owner == 0 else -1.0
+	var direction := 1.0 if _round.shooter == 0 else -1.0
 	_camera.follow(Vector2(x, y), direction, _projectile_elapsed, camera_follow_x, camera_follow_y)
 	_update_camera_wind()
 
@@ -456,11 +451,11 @@ func _projectile_left_world(position: Vector2) -> bool:
 
 
 func _sample_projectile_segment(previous: Vector2, next_position: Vector2) -> ProjectileCollision:
-	return _shot_resolver.sample_segment(previous, next_position, _projectile_owner, gorilla_positions.size())
+	return _shot_resolver.sample_segment(previous, next_position, _round.shooter, gorilla_positions.size())
 
 
 func _gorilla_at_sample(point: Vector2) -> int:
-	return _shot_resolver.gorilla_at_sample(point, _projectile_owner, gorilla_positions.size())
+	return _shot_resolver.gorilla_at_sample(point, _round.shooter, gorilla_positions.size())
 
 
 func _resolve_gorilla_hit(index: int) -> void:
@@ -472,44 +467,12 @@ func _resolve_gorilla_hit(index: int) -> void:
 	var center: Vector2 = _visuals.gorilla_collision_bounds(index).get_center()
 	building_generator.clear_radius(center, _visuals.hit_burst_radius())
 	_visuals.start_hit_burst(center)
-	_begin_impact_pause(center, ImpactResolution.GORILLA_HIT, winner)
+	_round.begin_impact_pause(center, RoundController.ImpactResolution.GORILLA_HIT, winner)
 	_update_hud()
-
-
-
-func _begin_impact_pause(center: Vector2, resolution: ImpactResolution, winner: int = -1) -> void:
-	_round._begin_impact_pause(center, resolution, winner)
-
-
-func _advance_impact_pause(delta: float) -> void:
-	_round._advance_impact_pause(delta)
-
-
-func _apply_impact_camera_shake() -> void:
-	if not is_instance_valid(_camera):
-		return
-	_camera.apply_impact_shake(_impact_elapsed, _phase_timer / impact_hold, environment.shakes_camera())
-	_update_camera_wind()
-
-
-func _start_victory_dance(winner: int) -> void:
-	_round._start_victory_dance(winner)
-
-
-func _show_victory_pose() -> void:
-	_round._show_victory_pose()
-
-
-func _advance_victory_dance(delta: float) -> void:
-	_round._advance_victory_dance(delta)
 
 
 func _clear_crater(center: Vector2) -> void:
 	building_generator.clear_radius(center, _explosion_radius)
-
-
-func _resolve_miss() -> void:
-	_round._resolve_miss()
 
 
 func _check_sun_sample(point: Vector2) -> void:
@@ -518,10 +481,6 @@ func _check_sun_sample(point: Vector2) -> void:
 
 func _reset_sun_after_shot() -> void:
 	_shot_resolver.reset_sun()
-
-
-func _handoff_turn(next_player: int = -1) -> void:
-	_round._handoff_turn(next_player)
 
 
 func _player(index: int) -> PlayerState:

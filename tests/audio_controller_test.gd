@@ -166,7 +166,7 @@ func _run() -> void:
 		cues.clear()
 		game._fire_shot()
 		assert(cues == [931] and audio._entries[931].player.playing, "%s cue 931: shot sequence" % mode)
-		game._resolve_miss()
+		game._round.resolve_miss()
 		assert(cues == [931], "%s cue 931: miss sequence" % mode)
 		game.start_match()
 		cues.clear()

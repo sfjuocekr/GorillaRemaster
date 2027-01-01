@@ -110,7 +110,7 @@ func _check_descending_roof_impact(controller: GameController) -> void:
 	controller._visuals._banana.position = Vector2(x + 0.5, roof - 2.5)
 	controller._projectile_velocity = Vector2(0, 40)
 	controller._advance_projectile(0.1)
-	controller._advance_impact_pause(controller.impact_hold)
+	controller._round.advance(controller.impact_hold)
 	controller.gravity = previous_gravity
 	if not (controller.phase == GameController.Phase.TURN_PAUSE):
 		_fail_check()
@@ -182,7 +182,7 @@ func _check_side_impacts(controller: GameController) -> void:
 		controller._visuals._banana.position = start
 		controller._projectile_velocity = Vector2(direction * 40.0, 0)
 		controller._advance_projectile(0.2)
-		controller._advance_impact_pause(controller.impact_hold)
+		controller._round.advance(controller.impact_hold)
 		if not (controller.phase == GameController.Phase.TURN_PAUSE):
 			_fail_check()
 			return
@@ -343,7 +343,7 @@ func _check_toss_orientation(controller: GameController) -> void:
 			_check_orientation(controller)
 			if not _check_gorilla_pose_stability(controller, positions, offsets):
 				return
-			controller._handoff_turn()
+			controller._round.hand_off_turn()
 			_check_orientation(controller)
 			if not _check_gorilla_pose_stability(controller, positions, offsets):
 				return
@@ -358,7 +358,7 @@ func _check_toss_orientation(controller: GameController) -> void:
 			_fail_check()
 			return
 		_check_orientation(controller)
-		controller._handoff_turn()
+		controller._round.hand_off_turn()
 		if not (controller._visuals._gorilla_sprites[player].atlas_coords.x == 0):
 			_fail_check()
 			return
@@ -403,7 +403,7 @@ func _check_projectile_resolution(controller: GameController) -> void:
 			assert(controller.phase == GameController.Phase.IMPACT_PAUSE)
 			assert(controller._visuals._hit_burst.visible)
 			assert(controller._visuals._hit_burst.position == hit_center)
-			assert(controller._impact_camera_x == hit_center.x)
+			assert(controller._round.impact_focus.x == hit_center.x)
 			assert(controller._camera.position.x == controller._camera_center_for(hit_center.x))
 			controller._process(0.25)
 			assert(controller._visuals._burst_frame == 5)
@@ -798,7 +798,7 @@ func _check_restart_confirmation(controller: GameController, generator: Building
 		return
 	for saved_phase: GameController.Phase in [GameController.Phase.AIMING, GameController.Phase.PROJECTILE, GameController.Phase.TURN_PAUSE, GameController.Phase.VICTORY_DANCE, GameController.Phase.ROUND_PAUSE, GameController.Phase.MATCH_OVER]:
 		controller.phase = saved_phase
-		controller._phase_timer = 0.37
+		controller._round.phase_timer = 0.37
 		var position_before: Vector2 = controller._visuals._banana.position
 		var elapsed_before: float = controller._projectile_elapsed
 		var angle_before: float = controller.player_one.angle_degrees
@@ -812,7 +812,7 @@ func _check_restart_confirmation(controller: GameController, generator: Building
 		restart.keycode = KEY_SPACE
 		controller._unhandled_input(restart)
 		controller._process(2.0)
-		if not (controller.phase == saved_phase and controller._phase_timer == 0.37):
+		if not (controller.phase == saved_phase and controller._round.phase_timer == 0.37):
 			_fail_check()
 			return
 		if not (controller._visuals._banana.position == position_before and controller._projectile_elapsed == elapsed_before):
@@ -823,7 +823,7 @@ func _check_restart_confirmation(controller: GameController, generator: Building
 			return
 		restart.keycode = KEY_N
 		controller._unhandled_input(restart)
-		if not (controller.confirmation == GameController.Confirmation.NONE and controller.phase == saved_phase and controller._phase_timer == 0.37):
+		if not (controller.confirmation == GameController.Confirmation.NONE and controller.phase == saved_phase and controller._round.phase_timer == 0.37):
 			_fail_check()
 			return
 	controller.exit_requested.disconnect(controller._return_to_menu)
@@ -888,7 +888,7 @@ func _check_shot_requests(controller: GameController) -> void:
 			return
 		controller.confirmation = GameController.Confirmation.NONE
 		controller._unhandled_input(_key_press(KEY_SPACE))
-		if controller.phase != GameController.Phase.PROJECTILE or controller._projectile_owner != player_index:
+		if controller.phase != GameController.Phase.PROJECTILE or controller._round.shooter != player_index:
 			_fail_check()
 			return
 	controller.start_match(123)
@@ -1014,7 +1014,7 @@ func _check_input_repeat(controller: GameController) -> void:
 			_fail_check()
 			return
 		controller._fire_shot()
-		controller._resolve_miss()
+		controller._round.resolve_miss()
 		controller._process(0.5)
 		if not (state.velocity == 68.0 and controller.phase == GameController.Phase.AIMING):
 			_fail_check()
@@ -1121,7 +1121,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 		_fail_check()
 		return
 	controller.start_match()
-	if not (controller.phase == GameController.Phase.AIMING and controller._victory_winner == -1):
+	if not (controller.phase == GameController.Phase.AIMING and controller._round.victory_winner == -1):
 		_fail_check()
 		return
 	if not (not controller._audio._entries[1138].player.playing and not controller._audio._entries[1141].player.playing):
@@ -1152,7 +1152,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 	controller._projectile_velocity = Vector2.ZERO
 	controller._advance_projectile(0.001)
 	if controller.phase == GameController.Phase.IMPACT_PAUSE:
-		controller._advance_impact_pause(controller.impact_hold)
+		controller._round.advance(controller.impact_hold)
 	if not (controller.phase == GameController.Phase.TURN_PAUSE and victory_events.is_empty()):
 		_fail_check()
 		return

@@ -77,7 +77,7 @@ func _check_projectile(controller: GameController) -> void:
 		controller._advance_projectile(1.0 / 60.0)
 		steps += 1
 	if controller.phase == GameController.Phase.IMPACT_PAUSE:
-		controller._advance_impact_pause(controller.impact_hold)
+		controller._round.advance(controller.impact_hold)
 	assert(steps < 1200 and controller.active_player_index == 1)
 	controller._process(0.5)
 	assert(controller.phase == GameController.Phase.AIMING)

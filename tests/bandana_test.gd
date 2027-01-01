@@ -66,7 +66,7 @@ func _run() -> void:
 		for index: int in 2:
 			assert(visuals.bandanas[index].position == Vector2(32 * index, -2))
 			for pose: int in 4:
-				visuals._set_gorilla_frame(index, pose)
+				visuals.set_gorilla_pose(index, pose)
 				assert(visuals.bandanas[index].position == Vector2(32 * index, 0))
 		game._unhandled_input(_key(KEY_SPACE))
 		game._unhandled_input(_key(KEY_B))

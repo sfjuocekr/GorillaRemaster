@@ -122,5 +122,9 @@ func _point_is_sun_color(point: Vector2) -> bool:
 	return is_instance_valid(_sun) and _sun.contains_color(world_root.to_global(point))
 
 
-func _set_gorilla_frame(index: int, frame: int) -> void:
-	_gorilla_sprites[index].set_pose(frame)
+func set_gorilla_pose(index: int, pose: int) -> void:
+	_gorilla_sprites[index].set_pose(pose)
+
+
+func show_victory(index: int, step: int) -> void:
+	_gorilla_sprites[index].show_victory(step)

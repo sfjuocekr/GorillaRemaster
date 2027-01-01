@@ -16,7 +16,7 @@ func press(game: GameController, code: Key) -> void:
 
 
 func finish_round(game: GameController, loser: int, owner: int) -> void:
-	game._projectile_owner = owner
+	game._round.shooter = owner
 	game._resolve_gorilla_hit(loser)
 	game._process(game.impact_hold + .05)
 	game._process(5)
@@ -35,7 +35,7 @@ func _run() -> void:
 		assert(controller.active_player_index == 1, path)
 		var second_roofs := controller.building_generator.generated_buildings.duplicate(true)
 		finish_round(controller, 0, 1)
-		assert(controller.match_loser() == 0, path)
+		assert(controller._round.match_loser() == 0, path)
 		press(controller, KEY_T)
 		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == first_roofs, path)
 		finish_round(controller, 0, 1)
@@ -87,7 +87,7 @@ func _run() -> void:
 		assert(controller.active_player_index == 1, path)
 		finish_round(controller, 0, 1)
 		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
-		assert(controller.match_loser() == 0, path)
+		assert(controller._round.match_loser() == 0, path)
 		assert(controller.get_node("InterfaceController")._replay_label.visible and controller.get_node("InterfaceController")._replay_label.text.contains("[T]"), path)
 		press(controller, KEY_T)
 		assert(controller.active_player_index == 0 and controller.building_generator.generated_buildings == first_roofs, path)
@@ -221,28 +221,28 @@ func _run() -> void:
 	assert(is_equal_approx(game._camera.position.x, locked_x))
 	game.camera_follow_x = true
 	game.camera_follow_y = true
-	game._begin_impact_pause(Vector2(900, 50), GameController.ImpactResolution.MISS)
+	game._round.begin_impact_pause(Vector2(900, 50), RoundController.ImpactResolution.MISS)
 	assert(game._camera.position.y < bottom)
 	assert(is_equal_approx(game._camera.position.y - game._camera_half_view().y, 18.0))
-	game._begin_impact_pause(Vector2(900, 10), GameController.ImpactResolution.MISS)
+	game._round.begin_impact_pause(Vector2(900, 10), RoundController.ImpactResolution.MISS)
 	assert(is_equal_approx(game._camera.position.y, game._camera_half_view().y))
-	game._begin_impact_pause(Vector2(900, 50), GameController.ImpactResolution.MISS)
+	game._round.begin_impact_pause(Vector2(900, 50), RoundController.ImpactResolution.MISS)
 	game.camera_zoom = 1.25
 	assert(is_equal_approx(game._camera.position.y, 240.0))
 	game.camera_zoom = 2.0
 	assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(18)))
 	game._camera.impact_shake_y_enabled = true
-	game._impact_elapsed = 1.0 / 48.0
-	game._apply_impact_camera_shake()
+	game._round.impact_elapsed = 1.0 / 48.0
+	game._round.shake_camera()
 	var visible_bottom: float = game._camera.position.y + game._camera.offset.y + game._camera_half_view().y
 	assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, visible_bottom - 8.0))
 	assert(game._camera.offset == Vector2(2, 2))
 	district.motion = false
-	game._apply_impact_camera_shake()
+	game._round.shake_camera()
 	assert(game._camera.offset == Vector2.ZERO)
 	assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, game._camera.position.y + game._camera_half_view().y - 8.0))
 	district.motion = true
-	game._advance_impact_pause(game.impact_hold + 0.1)
+	game._round.advance(game.impact_hold + 0.1)
 	game._camera.impact_shake_y_enabled = false
 	# Camera presets are editable, including immediate transitions at zero blend.
 	game._camera.subject_headroom = 40.0
@@ -324,7 +324,7 @@ func _run() -> void:
 	assert(game.active_player_index == 1 and game.player_one.score == 2)
 	sequence.append(city.generated_buildings.duplicate(true))
 	finish_round(game, 0, 1)
-	assert(game.phase == game.Phase.MATCH_OVER and game.last_round_loser == 0)
+	assert(game.phase == game.Phase.MATCH_OVER and game._round.last_round_loser == 0)
 	assert(game.get_node("InterfaceController")._replay_label.visible and game.get_node("InterfaceController")._replay_label.text.contains("[T]"))
 	press(game, KEY_T)
 	assert(game.active_player_index == 1 and game.match_seed == 123456)
@@ -335,7 +335,7 @@ func _run() -> void:
 	assert(game.active_player_index == 0 and city.generated_buildings == sequence[2])
 	finish_round(game, 1, 0)
 	assert(game.phase == game.Phase.MATCH_OVER)
-	assert(game.last_round_loser == 1 and game.match_loser() == 0)
+	assert(game._round.last_round_loser == 1 and game._round.match_loser() == 0)
 	assert(game.get_node("InterfaceController")._replay_label.visible and not game.get_node("InterfaceController")._replay_label.text.contains("[T]") and game.get_node("InterfaceController")._replay_label.text.contains("[R]"))
 	press(game, KEY_T)
 	assert(game.phase == game.Phase.MATCH_OVER and game.match_seed == 123456)

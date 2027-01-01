@@ -128,7 +128,7 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	if not _check_velocity_repeat(controller, labels[0]):
 		return false
 	controller._fire_shot()
-	controller._resolve_miss()
+	controller._round.resolve_miss()
 	assert(labels[0].text == "PLAYER 1")
 	assert(labels[1].text.contains("PLAYER 2\nANGLE 45\nVELOCITY 060"))
 	controller.phase = GameController.Phase.AIMING
