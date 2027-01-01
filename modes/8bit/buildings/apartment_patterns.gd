@@ -1,5 +1,5 @@
 @tool
-class_name SkylineApartmentPatterns
+class_name ApartmentPatterns
 extends Resource
 
-@export var patterns: Array[SkylineWindowPattern] = []
+@export var patterns: Array[WindowPattern] = []

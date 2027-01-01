@@ -1,5 +1,5 @@
 @tool
-class_name SkylineBuildingLayerTemplate
+class_name BuildingLayerTemplate
 extends Resource
 
 ## Fixed 8-bit facade dimensions and color-family atlas row.

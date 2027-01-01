@@ -1,5 +1,5 @@
 @tool
-class_name SkylineWindowPattern
+class_name WindowPattern
 extends Resource
 
 ## Opening widths in tiles; one masonry tile separates neighboring openings.

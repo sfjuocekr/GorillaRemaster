@@ -47,7 +47,7 @@ func _make_layer(parent: TileMapLayer, layer_name: String) -> TileMapLayer:
 func _has_valid_building_style() -> bool:
 	if building_style == null or building_style.apartments == null or building_style.apartments.patterns.is_empty():
 		return false
-	for pattern: SkylineWindowPattern in building_style.apartments.patterns:
+	for pattern: WindowPattern in building_style.apartments.patterns:
 		if pattern == null or pattern.widths.is_empty():
 			return false
 		for width: int in pattern.widths:
@@ -67,12 +67,12 @@ func _build(source_bounds: Rect2i, bounds: Rect2i, color_attribute: int, buildin
 	fill.position = Vector2(bounds.position)
 	var edge: TileMapLayer = _make_layer(outlines, "BuildingOutline_%02d" % building_index)
 	edge.position = fill.position
-	var template: SkylineBuildingLayerTemplate = building_style.find_template(columns, rows, family_row) if building_style != null else null
+	var template: BuildingLayerTemplate = building_style.find_template(columns, rows, family_row) if building_style != null else null
 	if template != null:
 		fill.tile_map_data = template.fill_cells
 		edge.tile_map_data = template.outline_cells
 	else:
-		populate_facade(fill, edge, columns, rows, family_row)
+		FacadePainter.populate_facade(fill, edge, columns, rows, family_row)
 	var detail: TileMapLayer = _make_layer(windows, "BuildingWindows_%02d" % building_index)
 	detail.position = Vector2(bounds.position)
 	var paired := columns >= DOUBLE_DRAIN_COLUMNS
@@ -167,7 +167,7 @@ func _build(source_bounds: Rect2i, bounds: Rect2i, color_attribute: int, buildin
 func _make_window_layout(start: int, span: int, building_index: int) -> Array[Vector2i]:
 	# Each pair records the left column and width of a complete opening.
 	var openings: Array[Vector2i] = []
-	var patterns: Array[SkylineWindowPattern] = building_style.apartments.patterns
+	var patterns: Array[WindowPattern] = building_style.apartments.patterns
 	var first := posmod(random_seed + building_index, patterns.size())
 	for attempt: int in range(patterns.size()):
 		var unit: Array[int] = patterns[(first + attempt) % patterns.size()].widths
@@ -234,14 +234,3 @@ func advance_window_lighting(delta: float) -> void:
 		var state: Dictionary = _window_light_states[_lighting_rng.randi_range(0, _window_light_states.size() - 1)]
 		state.lit = not bool(state.lit)
 		_write_window_tiles(state)
-
-
-## Shared by procedural generation and the fixed-layout baker.
-static func populate_facade(fill: TileMapLayer, edge: TileMapLayer, columns: int, rows: int, family_row: int) -> void:
-	for y: int in range(rows):
-		for x: int in range(columns):
-			fill.set_cell(Vector2i(x, y), 0, Vector2i(0, family_row))
-			if y == 0:
-				edge.set_cell(Vector2i(x, y), 0, Vector2i(5 if x == 0 else (6 if x == columns - 1 else 2), family_row))
-			elif x == 0 or x == columns - 1:
-				edge.set_cell(Vector2i(x, y), 0, Vector2i(3 if x == 0 else 4, family_row))

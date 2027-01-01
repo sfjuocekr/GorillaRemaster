@@ -25,8 +25,8 @@ func _initialize() -> void:
 			var edge := TileMapLayer.new()
 			fill.tile_set = tiles
 			edge.tile_set = tiles
-			ApartmentSkyline.populate_facade(fill, edge, columns, rows, family_row)
-			var template := SkylineBuildingLayerTemplate.new()
+			FacadePainter.populate_facade(fill, edge, columns, rows, family_row)
+			var template := BuildingLayerTemplate.new()
 			template.columns = columns
 			template.rows = rows
 			template.family_row = family_row
