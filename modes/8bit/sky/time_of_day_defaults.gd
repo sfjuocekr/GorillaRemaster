@@ -9,4 +9,3 @@ const SKY_PALETTES := [
 ]
 @export var wall_tints: Array[Color] = [Color("ffccda"), Color.WHITE, Color("ff9878"), Color("787cc0")]
 @export var sun_tints: Array[Color] = [Color("ffddcb"), Color.WHITE, Color("ffad77"), Color.WHITE]
-@export var window_colors: Array[Color] = [Color("6844fc"), Color("0058f8"), Color("4428bc"), Color("080e30")]

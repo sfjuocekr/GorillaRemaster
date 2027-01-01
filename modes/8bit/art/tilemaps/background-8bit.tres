@@ -1,0 +1,41 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://modes/8bit/art/skies/sunrise.png" id="sunrise"]
+[ext_resource type="Texture2D" path="res://modes/8bit/art/skies/day.png" id="day"]
+[ext_resource type="Texture2D" path="res://modes/8bit/art/skies/sunset.png" id="sunset"]
+[ext_resource type="Texture2D" path="res://modes/8bit/art/skies/night.png" id="night"]
+
+[sub_resource type="TileSetAtlasSource" id="source_sunrise"]
+resource_name = "sunrise"
+texture = ExtResource("sunrise")
+texture_region_size = Vector2i(1280, 480)
+use_texture_padding = false
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="source_day"]
+resource_name = "day"
+texture = ExtResource("day")
+texture_region_size = Vector2i(1280, 480)
+use_texture_padding = false
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="source_sunset"]
+resource_name = "sunset"
+texture = ExtResource("sunset")
+texture_region_size = Vector2i(1280, 480)
+use_texture_padding = false
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="source_night"]
+resource_name = "night"
+texture = ExtResource("night")
+texture_region_size = Vector2i(1280, 480)
+use_texture_padding = false
+0:0/0 = 0
+
+[resource]
+tile_size = Vector2i(1280, 480)
+sources/0 = SubResource("source_sunrise")
+sources/1 = SubResource("source_day")
+sources/2 = SubResource("source_sunset")
+sources/3 = SubResource("source_night")

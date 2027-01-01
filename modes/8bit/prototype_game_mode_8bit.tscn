@@ -7,6 +7,7 @@
 [ext_resource type="TileSet" path="res://modes/8bit/art/tilemaps/skyline-8bit.tres" id="5_skyline8bit"]
 [ext_resource type="PackedScene" path="res://modes/8bit/visuals.tscn" id="6_visuals"]
 [ext_resource type="PackedScene" path="res://modes/8bit/sky/round_sky.tscn" id="7_round_sky"]
+[ext_resource type="TileSet" path="res://modes/8bit/art/tilemaps/background-8bit.tres" id="8_background"]
 
 [node name="GameWorld" instance=ExtResource("3_prototype_game_world")]
 script = ExtResource("1_apartment_skyline")
@@ -26,4 +27,10 @@ tile_set = ExtResource("5_skyline8bit")
 
 [node name="RuntimeGameVisuals" parent="." instance=ExtResource("6_visuals")]
 
-[node name="RoundSky" parent="." instance=ExtResource("7_round_sky")]
+[node name="Background" type="TileMapLayer" parent="."]
+z_index = -10
+tile_map_data = PackedByteArray("AAAAAAAAAQAAAAAAAAA=")
+tile_set = ExtResource("8_background")
+
+[node name="RoundSky" parent="." node_paths=PackedStringArray("background") instance=ExtResource("7_round_sky")]
+background = NodePath("../Background")

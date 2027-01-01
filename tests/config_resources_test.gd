@@ -22,13 +22,12 @@ func _check() -> void:
 	var theme := ThemeController.new()
 	for phase: int in range(4):
 		theme.set_phase(phase)
-		assert(theme.window_color() == Color(ThemeController.SKY_PALETTES[phase][0]))
 		assert(theme.sky_palette() == TimeOfDayDefaults.SKY_PALETTES[phase])
 	var custom_theme := TimeOfDayDefaults.new()
-	custom_theme.window_colors[0] = Color("123456")
+	custom_theme.wall_tints[0] = Color("123456")
 	theme.defaults = custom_theme
 	theme.set_phase(0)
-	assert(theme.window_color() == Color("123456"))
+	assert(theme.wall_tint() == Color("123456"))
 	theme.free()
 	# A controller with no settings resources gets default instances, equal to the resource defaults.
 	var bare := GameController.new()

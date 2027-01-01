@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://bi0mkvt77bvcd"]
 
 [ext_resource type="Script" uid="uid://dfov6k1xrljc8" path="res://modes/8bit/sky/round_sky.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://cgnu6qpwbbx3" path="res://modes/8bit/art/skies/day.png" id="2"]
 
 [ext_resource type="Script" path="res://modes/8bit/sky/theme_controller.gd" id="theme"]
 [ext_resource type="Script" uid="uid://blqqxk7rk6ktl" path="res://core/audio/music_playlist.gd" id="playlist"]
@@ -43,14 +42,8 @@ volumes_db = Array[float]([-3.5, -2.0, -3.0, -4.0])
 wav_loop_mode = 1
 
 [node name="RoundSky" type="Node2D" unique_id=1863234577]
-z_index = -10
-texture_filter = 1
 script = ExtResource("1")
 playlists = Array[ExtResource("playlist")]([SubResource("phase_0"), SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])
-
-[node name="Sky" type="Sprite2D" parent="." unique_id=600508828]
-texture = ExtResource("2")
-centered = false
 
 [node name="ThemeController" type="Node" parent="."]
 script = ExtResource("theme")

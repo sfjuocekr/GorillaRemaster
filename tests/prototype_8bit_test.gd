@@ -293,8 +293,7 @@ func _ready() -> void:
 	for step: int in range(8):
 		var expected: int = (game.environment.starting_phase + step) % 4
 		assert(game.environment.theme.phase == expected)
-		var band: Color = game.environment.theme.window_color()
-		assert(scene.get_node("Background").color == band)
+		assert(scene.get_node("Background").color == Color("080e30"), "the window keeps one color at every time of day")
 		var source := AmbientPhase.is_night(expected)
 		assert(visuals._sun._night == source and not visuals._sun._reacting)
 		game._check_sun_sample(visuals._sun.position)

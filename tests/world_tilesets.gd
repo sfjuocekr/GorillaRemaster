@@ -45,6 +45,7 @@ func _run() -> void:
 			and (packed.building_fills.tile_set != null) == (family != Family.SIXTEEN_BIT))
 		assert(packed.has_node("MatchEnvironment/City") == (family == Family.SIXTEEN_BIT))
 		assert(packed.has_node("RoundSky") == (family == Family.EIGHT_BIT))
+		assert(packed.has_node("Background") == (family == Family.EIGHT_BIT))
 		assert(not preview.has_node("Palette"))
 		assert(packed.find_children("*Impact*", "", true, false).size() == 1)
 		assert(packed.find_children("RuntimeGameVisuals*", "", true, false).size() == 1)
@@ -79,11 +80,16 @@ func _run() -> void:
 		if family == Family.EIGHT_BIT:
 			var sky = game.environment
 			assert(sky.scene_file_path.ends_with("/round_sky.tscn"))
-			var sky_sprite := sky.get_node("Sky") as Sprite2D
+			assert(not sky.has_node("Sky"))
+			var background := game.world_root.get_node("Background") as TileMapLayer
+			assert(background.z_index < 0 and background.tile_set == packed.get_node("Background").tile_set)
 			for phase in 4:
 				sky.theme.set_phase(phase)
 				sky._apply_phase(game.building_generator, game._visuals)
-				assert(sky_sprite.texture == sky.SKIES[phase])
+				assert(background.get_used_cells() == [Vector2i.ZERO])
+				var picture := background.tile_set.get_source(background.get_cell_source_id(Vector2i.ZERO)) as TileSetAtlasSource
+				assert(picture.texture.resource_path.get_file() == ["sunrise", "day", "sunset", "night"][phase] + ".png")
+				assert(Vector2(picture.texture.get_size()) == game.building_generator.layout.world_size)
 				assert(game.building_generator.building_fills.modulate == sky.theme.wall_tint())
 				assert(game._visuals._sun.self_modulate == sky.theme.sun_tint())
 		var world := game.world_root

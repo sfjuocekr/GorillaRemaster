@@ -1,14 +1,10 @@
 extends ModeEnvironment
 
-## Sky, colors, music and window lights that follow the time of day.
+## Background, colors, music and window lights that follow the time of day.
 
-const SKIES: Array[Texture2D] = [
-	preload("res://modes/8bit/art/skies/sunrise.png"),
-	preload("res://modes/8bit/art/skies/day.png"),
-	preload("res://modes/8bit/art/skies/sunset.png"),
-	preload("res://modes/8bit/art/skies/night.png"),
-]
-
+## The GameWorld layer behind the city. Its tile set holds one world-sized picture
+## for each time of day, with source IDs in the order of AmbientPhase.Phase.
+@export var background: TileMapLayer
 ## One playlist for each time of day.
 @export var playlists: Array[MusicPlaylist] = []
 
@@ -30,7 +26,6 @@ func begin_match() -> void:
 func begin_round() -> void:
 	theme.set_phase((starting_phase + game.round_number - 1) % playlists.size())
 	_apply_phase(game.building_generator, game._visuals)
-	game.get_node("../ViewportController").set_background_color(theme.window_color())
 	_play_music()
 
 
@@ -58,7 +53,7 @@ func _apply_phase(city: BuildingSkylineGenerator, visuals: GameVisuals) -> void:
 	city.outlines.modulate = theme.wall_tint()
 	visuals._sun.self_modulate = theme.sun_tint()
 	visuals.set_sun_night(AmbientPhase.is_night(theme.phase))
-	$Sky.texture = SKIES[theme.phase]
+	background.set_cell(Vector2i.ZERO, theme.phase, Vector2i.ZERO)
 
 
 # Avoid repeating the track that last played at this time of day.

@@ -6,7 +6,6 @@ signal theme_changed(phase: int)
 # Shared theme data. Keep phase values stable for future state replication.
 const SKY_PALETTES = TimeOfDayDefaults.SKY_PALETTES
 @export var defaults: TimeOfDayDefaults = TimeOfDayDefaults.new()
-const WINDOW_BAND := 0
 
 var phase: int = AmbientPhase.Phase.DAY
 
@@ -19,10 +18,6 @@ func set_phase(value: int) -> void:
 
 func sky_palette() -> Array:
 	return SKY_PALETTES[phase]
-
-
-func window_color() -> Color:
-	return defaults.window_colors[phase]
 
 
 func wall_tint() -> Color:
