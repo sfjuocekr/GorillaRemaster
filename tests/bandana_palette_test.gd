@@ -2,8 +2,8 @@ extends SceneTree
 
 ## Every mode offers bandana colors from its own palette: cloths, shadows, highlights, ink.
 const CLASSIC := [
-	["ff5555", "00aaaa", "55ffff", "ffff55", "ff55ff"],
-	["aa0000", "555555", "00aaaa", "aa5500", "555555"],
+	["ff5555", "5555ff", "55ffff", "ffff55", "ff55ff"],
+	["aa0000", "0000aa", "00aaaa", "aa5500", "555555"],
 	["aaaaaa", "55ffff", "ffffff", "ffffff", "aaaaaa"],
 	"000000",
 ]

@@ -2,6 +2,7 @@
 """Write a mode's bandana palette from the closest colors in its palette image.
 
 Usage: match_bandana_palette.py PALETTE.png OUTPUT.tres
+The CGA and EGA ocean is set by hand (5555ff), so rerunning this for them undoes it.
 Closeness is distance in OKLab. Shades never repeat the cloth they belong to.
 """
 import sys
