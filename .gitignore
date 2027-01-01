@@ -2,6 +2,10 @@
 *.ts
 .codex/
 
+# Keep Claude out of the repo!
+.claude/
+CLAUDE.md
+
 # Godot and .NET generated files.
 /.godot/
 /.mono/
