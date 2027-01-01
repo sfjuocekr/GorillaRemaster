@@ -1,33 +1,24 @@
 [gd_scene format=3 uid="uid://cvbyc5ya2mlc8"]
 
-[ext_resource type="Script" path="res://modes/classic/shared/classic_skyline.gd" id="1_classic_skyline"]
+[ext_resource type="PackedScene" path="res://modes/classic/shared/prototype_game_mode_classic.tscn" id="1_game_mode_classic"]
 [ext_resource type="Resource" path="res://modes/classic/cga/world_layout.tres" id="2_world_layout"]
-[ext_resource type="PackedScene" path="res://core/match/world/prototype_game_world.tscn" id="3_prototype_game_world"]
-[ext_resource type="Resource" path="res://modes/classic/cga/celestial.tres" id="4_celestial"]
-[ext_resource type="TileSet" path="res://modes/classic/cga/art/skyline-cga.tres" id="5_skylinecga"]
-[ext_resource type="PackedScene" path="res://modes/classic/cga/visuals.tscn" id="6_visuals"]
-[ext_resource type="Script" path="res://core/match/world/mode_environment.gd" id="7_mode_environment"]
+[ext_resource type="Resource" path="res://modes/classic/cga/celestial.tres" id="3_celestial"]
+[ext_resource type="TileSet" path="res://modes/classic/cga/art/skyline-cga.tres" id="4_skylinecga"]
+[ext_resource type="PackedScene" path="res://modes/classic/cga/visuals.tscn" id="5_visuals"]
 
-[node name="GameWorld" instance=ExtResource("3_prototype_game_world")]
-script = ExtResource("1_classic_skyline")
+[node name="GameWorld" instance=ExtResource("1_game_mode_classic")]
 layout = ExtResource("2_world_layout")
-random_seed = 7
 
 [node name="DayNight" parent="." index="0"]
-appearance = ExtResource("4_celestial")
+appearance = ExtResource("3_celestial")
 
 [node name="Buildings" parent="." index="1"]
-tile_set = ExtResource("5_skylinecga")
+tile_set = ExtResource("4_skylinecga")
 
 [node name="Outlines" parent="." index="2"]
-tile_set = ExtResource("5_skylinecga")
-z_index = 0
+tile_set = ExtResource("4_skylinecga")
 
 [node name="Windows" parent="." index="3"]
-tile_set = ExtResource("5_skylinecga")
-z_index = 2
+tile_set = ExtResource("4_skylinecga")
 
-[node name="RuntimeGameVisuals" parent="." instance=ExtResource("6_visuals")]
-
-[node name="Environment" type="Node2D" parent="."]
-script = ExtResource("7_mode_environment")
+[node name="RuntimeGameVisuals" parent="." index="5" instance=ExtResource("5_visuals")]

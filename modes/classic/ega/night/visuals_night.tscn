@@ -1,32 +1,18 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://core/actors/game_visuals.tscn" id="1_game_visuals"]
-[ext_resource type="Texture2D" path="res://modes/classic/ega/art/banana-ega-sheet.png" id="2_bananaegasheet"]
-[ext_resource type="PackedScene" path="res://modes/classic/ega/gorilla.tscn" id="3_gorilla"]
-[ext_resource type="PackedScene" path="res://modes/classic/shared/building_impact.tscn" id="4_building_impact"]
+[ext_resource type="PackedScene" path="res://modes/classic/ega/visuals.tscn" id="1_visuals"]
 
-[node name="RuntimeGameVisuals" node_paths=PackedStringArray("impact") instance=ExtResource("1_game_visuals")]
-impact = NodePath("BuildingImpact")
-
-[node name="BananaProjectile" parent="." index="0"]
-texture = ExtResource("2_bananaegasheet")
-hframes = 4
+[node name="RuntimeGameVisuals" instance=ExtResource("1_visuals")]
 
 [node name="GorillaHitBurst" parent="." index="2"]
-radius = 40.0
-core_color = Color(1, 1, 1, 1)
 rim_color = Color(0.66666667, 0, 0, 1)
-flame_color = Color(1, 1, 0.33333333, 1)
 
-[node name="Player1Gorilla" parent="." instance=ExtResource("3_gorilla")]
+[node name="Player1Gorilla" parent="." index="3"]
 first_row = 2
 
-[node name="Player2Gorilla" parent="." instance=ExtResource("3_gorilla")]
+[node name="Player2Gorilla" parent="." index="4"]
 first_row = 2
 
-[node name="BuildingImpact" parent="." instance=ExtResource("4_building_impact")]
-radius = 7.0
-increment = 0.5
-aspect = 0.7291666666666666
+[node name="BuildingImpact" parent="." index="5"]
 explosion_color = Color(0.66666667, 0, 0, 1)
 sky_color = Color(0, 0, 0, 1)

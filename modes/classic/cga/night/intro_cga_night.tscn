@@ -1,30 +1,14 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="1_introduction"]
-[ext_resource type="SystemFont" path="res://modes/classic/shared/classic_font.tres" id="2_classic_font"]
-[ext_resource type="Texture2D" path="res://modes/classic/cga/art/gorilla-cga-sheet.png" id="3_gorillacgasheet"]
-[ext_resource type="Resource" path="res://modes/classic/cga/bandana_palette.tres" id="bandana_palette"]
+[ext_resource type="PackedScene" path="res://modes/classic/cga/intro_cga.tscn" id="1_intro_cga"]
 
-[node name="IntroPanel" instance=ExtResource("1_introduction")]
+[node name="IntroPanel" instance=ExtResource("1_intro_cga")]
 
 [node name="IntroHeading" parent="IntroContent" index="0"]
 theme_override_colors/font_color = Color(0.66666667, 0.33333333, 0, 1)
-theme_override_fonts/font = ExtResource("2_classic_font")
 
 [node name="Player1Sprite" parent="IntroContent/Stage" index="0"]
-texture = ExtResource("3_gorillacgasheet")
-hframes = 3
-vframes = 4
 frame = 6
 
 [node name="Player2Sprite" parent="IntroContent/Stage" index="1"]
-texture = ExtResource("3_gorillacgasheet")
-hframes = 3
-vframes = 4
 frame = 9
-
-[node name="Bandana" parent="IntroContent/Stage/Player1Sprite/Wrap" index="0"]
-palette = ExtResource("bandana_palette")
-
-[node name="Bandana" parent="IntroContent/Stage/Player2Sprite/Wrap" index="0"]
-palette = ExtResource("bandana_palette")

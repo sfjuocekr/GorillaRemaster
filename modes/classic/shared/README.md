@@ -1,5 +1,26 @@
 # Classic mode assets
 
+## Scene structure
+
+`cga/` and `ega/` stay separate and never refer to each other. This folder holds what both use, and never refers to either of them.
+
+- `prototype_game_mode_classic.tscn` is the base world for all four variants. It sets the skyline script, the random seed, the draw order of the building layers and the environment node. Its layout, sun, tile sets and actors are empty. Each variant fills them in, so the base does not run alone.
+- `building_impact.tscn`, `classic_font.tres`, `classic_skyline.gd` and the cue sets in `audio/` are also used by both.
+
+Each night scene changes only what differs by night:
+
+- `night/visuals_night.tscn` inherits from the day `visuals.tscn` of the same variant. It changes colors and sprite rows.
+- `night/intro_*_night.tscn` inherits from the day intro. It changes the gorilla frames and the heading color (CGA) or font (EGA).
+- `night/prototype_game_mode_*_night.tscn` inherits from the shared base world, not from the day world. An inherited scene cannot swap the actors scene inside it.
+
+A change to a day visuals or intro scene also reaches its night scene, unless the night scene overrides that value.
+
+In a world scene, `RuntimeGameVisuals` has `index="5"`. This keeps it before `Environment`.
+
+The launch scenes (`prototype_CGA.tscn`, `prototype_EGA.tscn` and their night versions) inherit straight from `core/match/prototype_unified.tscn`. Themes, suns, palettes, layouts, world profiles and tile sets are separate files, because Godot resources cannot inherit from each other.
+
+## Art and audio
+
 CGA art lives in `modes/classic/cga/art/`, EGA art in `modes/classic/ega/art/`, and the WAV files both share in `modes/classic/shared/audio/`. Raw records, palette and PLAY data, and full conversion notes live in [`assets/gorilla-bas-extract/README.md`](../../../../assets/gorilla-bas-extract/README.md).
 
 Rebuild the mode-specific sheets and audio from the repository root with `python3 tools/asset-extraction/extract_gorilla_assets.py`. Rebuild only banana PNGs with `python3 tools/asset-extraction/extract_gorilla_assets.py --bananas-only`. Rebuild the Godot skyline TileSets from the repository root with `godot-mono --headless --path src --script "$(pwd)/tools/asset-extraction/build_skyline_tilesets.gd"`. The game-ready banana, gorilla, sun, and building/window textures each have separate CGA and EGA sheets. Individual banana frame PNGs and 32×32 gorilla pose PNGs are kept in top-level `assets/gorilla-bas-extract/textures/`. Use nearest-neighbor filtering.

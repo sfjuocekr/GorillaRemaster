@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://core/match/world/prototype_game_world.tscn" id="1_prototype_game_world"]
+[ext_resource type="Script" path="res://modes/classic/shared/classic_skyline.gd" id="2_classic_skyline"]
+[ext_resource type="Script" path="res://core/match/world/mode_environment.gd" id="3_mode_environment"]
+
+[node name="GameWorld" instance=ExtResource("1_prototype_game_world")]
+script = ExtResource("2_classic_skyline")
+random_seed = 7
+
+[node name="Outlines" parent="." index="2"]
+z_index = 0
+
+[node name="Windows" parent="." index="3"]
+z_index = 2
+
+[node name="Environment" type="Node2D" parent="."]
+script = ExtResource("3_mode_environment")
