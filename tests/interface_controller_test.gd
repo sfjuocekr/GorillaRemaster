@@ -50,8 +50,11 @@ func _run() -> void:
 	assert(modern_ui.get_node("WindowHUD").theme.resource_path == "res://modes/16bit/shared/theme.tres")
 	assert(modern_ui._round_label.get_theme_font_size("font_size") == 21)
 	assert(modern_ui._confirmation_panel.scene_file_path.ends_with("confirmation_panel.tscn"))
+	_check_backgrounds(modern_ui)
 	modern_controller.phase = GameController.Phase.MATCH_OVER
 	modern_controller._update_hud()
+	await process_frame
+	assert(modern_ui._match_label.get_rect().grow(4.0).end.y <= modern_ui._replay_label.get_rect().grow(4.0).position.y + 0.5)
 	assert(modern_ui._replay_label.visible and modern_ui._replay_label.text.contains("[T]"))
 	var replay := InputEventKey.new()
 	replay.pressed = true
@@ -88,7 +91,6 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 			var font := label.get_theme_font("font") as SystemFont
 			assert(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)
 			assert(font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED and not font.generate_mipmaps)
-		assert(interface._confirmation_panel.color == Color.BLACK)
 	var screen: Vector2 = root.get_visible_rect().size
 	assert(interface.get_parent() == controller)
 	assert(interface.get_viewport() == root)
@@ -113,7 +115,6 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	prompt_key.keycode = KEY_E
 	controller._unhandled_input(prompt_key)
 	assert(interface._confirmation_label.text == "RETURN TO MENU?\nY / N")
-	assert(interface._confirmation_panel.color.a >= 0.9)
 	prompt_key.keycode = KEY_N
 	controller._unhandled_input(prompt_key)
 	assert(labels[0].text.contains("PLAYER 1\nANGLE 45\nVELOCITY 060"))
@@ -224,8 +225,7 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		assert(interface.get_node("WindowHUD").size == screen)
 		_assert_centered(score, screen, false)
 		_assert_centered(message, screen, true)
-		var backdrop := message.get_theme_stylebox("normal") as StyleBoxFlat
-		assert(backdrop.bg_color == interface.get_node("../../Background").color)
+		_check_backgrounds(interface)
 		assert(message.size == message.get_combined_minimum_size())
 		_assert_centered(interface._confirmation_panel, screen, true)
 		assert(message.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER and message.vertical_alignment == VERTICAL_ALIGNMENT_CENTER)
@@ -244,6 +244,7 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		for active_index: int in [0, 1]:
 			controller.active_player_index = active_index
 			controller._update_hud()
+			await process_frame # Labels resize to their text at the end of the frame.
 			assert(labels[active_index].text.contains("ANGLE") and labels[active_index].text.contains("VELOCITY"))
 			assert(labels[active_index].get_combined_minimum_size().x <= labels[active_index].size.x)
 		for label: Label in [labels[0], labels[1], round_label, score, match_label, message]:
@@ -257,6 +258,16 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		assert(labels[1].position.x + labels[1].size.x == screen.x - 24.0)
 		assert(round_label.position.y + round_label.size.y == screen.y - 24.0)
 	return true
+
+
+## All text sits on half-transparent black that is no larger than the words.
+func _check_backgrounds(interface: InterfaceController) -> void:
+	var half_black := Color(0, 0, 0, 0.5)
+	assert(interface._confirmation_panel.color == half_black)
+	for label: Label in interface.get_node("WindowHUD").find_children("*", "Label", false, false):
+		assert((label.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == half_black, str(label.name))
+		assert(label.size.x <= label.get_combined_minimum_size().x + 1.0, str(label.name))
+		assert(not label.visible or not label.text.is_empty(), str(label.name))
 
 
 func _assert_centered(control: Control, screen: Vector2, check_y: bool) -> void:

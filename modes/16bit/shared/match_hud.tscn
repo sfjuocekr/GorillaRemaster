@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://modes/16bit/shared/match_hud.gd" id="1"]
+[ext_resource type="StyleBox" path="res://core/hud/text_background.tres" id="background"]
 
 [node name="MatchHUD" type="Node2D"]
 script = ExtResource("1")
@@ -12,13 +13,12 @@ z_index = 100
 anchors_preset = 10
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -192.0
-offset_top = 62.0
-offset_right = 192.0
-offset_bottom = 112.0
+offset_top = 68.0
+offset_bottom = 68.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.141176, 0.117647, 0.262745, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = ExtResource("background")
 horizontal_alignment = 1

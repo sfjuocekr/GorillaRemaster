@@ -1,40 +1,19 @@
 [gd_resource type="Theme" format=3 uid="uid://loxn4c4ppcta"]
 
-[sub_resource type="StyleBoxFlat" id="confirmation"]
-bg_color = Color(0, 0, 0, 0.94)
-
-[sub_resource type="StyleBoxFlat" id="help"]
-content_margin_left = 10.0
-content_margin_top = 10.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
-bg_color = Color(0.0901961, 0.0862745, 0.203922, 0.929412)
-
-[sub_resource type="StyleBoxFlat" id="message"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 8.0
-
 [resource]
-ConfirmationPanel/styles/panel = SubResource("confirmation")
 HudBottomLabel/base_type = &"HudLabel"
 HudHelp/base_type = &"HudLabel"
 HudHelp/colors/font_outline_color = Color(0.141176, 0.117647, 0.262745, 1)
 HudHelp/constants/outline_size = 5
 HudHelp/constants/bottom_margin = 68
 HudHelp/font_sizes/font_size = 18
-HudHelp/styles/normal = SubResource("help")
 HudLabel/base_type = &"Label"
 HudLabel/colors/font_color = Color(1, 1, 1, 1)
 HudLabel/colors/font_outline_color = Color(0, 0, 0, 1)
 HudLabel/constants/footer_margin = 4
 HudLabel/constants/margin = 24
 HudLabel/constants/outline_size = 2
-HudLabel/constants/panel_height = 120
 HudLabel/constants/sun_clearance = 122
 HudLabel/font_sizes/font_size = 24
-HudMessage/base_type = &"HudLabel"
-HudMessage/styles/normal = SubResource("message")
 HudSmallLabel/base_type = &"HudLabel"
 HudSmallLabel/font_sizes/font_size = 21

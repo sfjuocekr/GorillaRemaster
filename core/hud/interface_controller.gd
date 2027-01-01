@@ -2,12 +2,12 @@ class_name InterfaceController
 extends CanvasLayer
 
 const COMMON_KEYS := "ARROWS  AIM / POWER     SPACE  THROW     [R] RESTART     [E] EXIT"
+const TEXT_BACKGROUND: StyleBoxFlat = preload("res://core/hud/text_background.tres")
 const CONFIRMATION_PANEL := preload("res://core/hud/confirmation_panel.tscn")
 ## Labels and panels of the mode. HudLabel constants may set sun_clearance (pixels kept
 ## free above the sun) and footer_margin (small labels close to the bottom edge).
 var hud_theme: Theme
 var _margin: float
-var _panel_height: float
 
 var _controller: GameController
 var _player_labels: Array[Label] = []
@@ -29,7 +29,6 @@ func _ready() -> void:
 		return
 	$WindowHUD.theme = hud_theme
 	_margin = $WindowHUD.theme.get_constant("margin", "HudLabel")
-	_panel_height = $WindowHUD.theme.get_constant("panel_height", "HudLabel")
 	var canvas: Control = _build_hud()
 	_build_confirmation_modal(canvas)
 
@@ -73,31 +72,23 @@ func _build_hud() -> Control:
 			label.offset_bottom = -hud_theme.get_constant("footer_margin", "HudLabel")
 			label.theme_type_variation = "HudSmallLabel"
 	_score_label = _make_label(canvas, "ScoreHud", false, false)
-	var top_labels: Array[Label] = [_player_labels[0], _score_label, _player_labels[1]]
-	for index: int in range(top_labels.size()):
-		var top_label: Label = top_labels[index]
-		top_label.anchor_left = float(index) / float(top_labels.size())
-		top_label.anchor_right = float(index + 1) / float(top_labels.size())
-	_round_label.anchor_right = 1.0 / 3.0
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_center(_score_label)
 	_match_label = _make_label(canvas, "MatchHud", false, true)
-	_match_label.anchor_left = 1.0 / 3.0
-	_match_label.anchor_right = 2.0 / 3.0
-	_match_label.offset_bottom -= 32.0
-	_match_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_center(_match_label)
 	_replay_label = _make_label(canvas, "ReplayHud", false, true)
-	_replay_label.anchor_left = 0.0
-	_replay_label.anchor_right = 1.0
-	_replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_center(_replay_label)
 	for label: Label in [_round_label, _match_label, _replay_label]:
 		label.theme_type_variation = "HudSmallLabel" if compact and label == _round_label else "HudBottomLabel"
+	# Stack the result on the prompt without letting their backgrounds overlap.
+	_match_label.offset_bottom -= _replay_label.get_line_height() + TEXT_BACKGROUND.expand_margin_top + TEXT_BACKGROUND.expand_margin_bottom
+	_match_label.offset_top = _match_label.offset_bottom
 	_message_label = _make_label(canvas, "MessageOverlay", false, false)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_message_label.text = "GORILLA HIT!"
-	_message_label.theme_type_variation = "HudMessage"
-	_message_label.add_theme_stylebox_override("normal", _message_label.get_theme_stylebox("normal").duplicate())
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_message_label.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_message_label.hide()
 	return canvas
 
@@ -105,7 +96,7 @@ func _build_hud() -> Control:
 func _build_confirmation_modal(canvas: Control) -> void:
 	_confirmation_panel = CONFIRMATION_PANEL.instantiate()
 	canvas.add_child(_confirmation_panel)
-	_confirmation_panel.color = canvas.theme.get_stylebox("panel", "ConfirmationPanel").bg_color
+	_confirmation_panel.color = TEXT_BACKGROUND.bg_color
 	_confirmation_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_confirmation_panel.offset_left = -240.0
 	_confirmation_panel.offset_right = 240.0
@@ -123,18 +114,30 @@ func _make_label(canvas: Control, label_name: String, right: bool, bottom: bool)
 		label.name = label_name
 		canvas.add_child(label)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.anchor_left = 0.5 if right else 0.0
-	label.anchor_right = 1.0 if right else 0.5
+	# Labels hug their text, so the background is only as large as the words.
+	label.anchor_left = 1.0 if right else 0.0
+	label.anchor_right = label.anchor_left
 	label.anchor_top = 1.0 if bottom else 0.0
 	label.anchor_bottom = 1.0 if bottom else 0.0
-	label.offset_left = _margin
-	label.offset_right = -_margin
-	label.offset_top = -_margin - _panel_height if bottom else _margin
-	label.offset_bottom = -_margin if bottom else _margin + _panel_height
+	label.offset_left = -_margin if right else _margin
+	label.offset_right = label.offset_left
+	label.offset_top = -_margin if bottom else _margin
+	label.offset_bottom = label.offset_top
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END
+	label.grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_END
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if bottom else VERTICAL_ALIGNMENT_TOP
 	label.theme_type_variation = "HudLabel"
 	return label
+
+
+func _center(label: Label) -> void:
+	label.anchor_left = 0.5
+	label.anchor_right = 0.5
+	label.offset_left = 0.0
+	label.offset_right = 0.0
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _refresh() -> void:
@@ -163,15 +166,15 @@ func _refresh() -> void:
 	_round_label.text = "ROUND %d/%d" % [_controller.round_number, _controller.round_count]
 	_score_label.text = "%d - %d" % [players[0].score, players[1].score]
 	_match_label.text = ""
-	var backdrop := _message_label.get_theme_stylebox("normal") as StyleBoxFlat
-	backdrop.bg_color = _controller.get_node("../ViewportController").background.color
-	_message_label.visible = _controller.phase == GameController.Phase.VICTORY_DANCE or _controller.phase == GameController.Phase.ROUND_PAUSE
+	_message_label.visible = (_controller.phase == GameController.Phase.VICTORY_DANCE or _controller.phase == GameController.Phase.ROUND_PAUSE) \
+		and _controller.confirmation == GameController.Confirmation.NONE
 	if _controller.phase == GameController.Phase.MATCH_OVER:
 		if players[0].score == players[1].score:
 			_match_label.text = "MATCH DRAW"
 		else:
 			var winner: PlayerState = players[0] if players[0].score > players[1].score else players[1]
 			_match_label.text = "%s WINS" % winner.player_name.to_upper()
+	_match_label.visible = not _match_label.text.is_empty()
 	_round_label.visible = _controller.phase != GameController.Phase.MATCH_OVER
 	_replay_label.text = _controller.replay_prompt()
 	_replay_label.visible = not _replay_label.text.is_empty()

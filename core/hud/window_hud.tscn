@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="StyleBox" path="res://core/hud/text_background.tres" id="background"]
+
 [node name="WindowHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -11,27 +13,35 @@ mouse_filter = 2
 
 [node name="PlayerOneHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="PlayerTwoHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="KeysHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="RoundHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="ScoreHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="MatchHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="ReplayHud" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="MessageOverlay" type="Label" parent="."]
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 
 [node name="HelpHud" type="Label" parent="."]
 visible = false
@@ -41,11 +51,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -320.0
 offset_top = -68.0
-offset_right = 320.0
 offset_bottom = -68.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
+theme_override_styles/normal = ExtResource("background")
 horizontal_alignment = 1

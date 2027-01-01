@@ -117,7 +117,7 @@ func _ready() -> void:
 	assert(scene.get_node("GameViewportContainer").texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
 	var hud: InterfaceController = game.get_node("InterfaceController")
 	var backdrop := hud._message_label.get_theme_stylebox("normal") as StyleBoxFlat
-	assert(backdrop.bg_color == scene.get_node("Background").color)
+	assert(backdrop.bg_color == Color(0, 0, 0, 0.5))
 	assert(game._screen_size == Vector2(640, 480) and game._world_size == Vector2(1280, 480))
 	assert(world.destruction_image.get_size() == Vector2i(1280, 480))
 	assert(game._camera != null and game._camera.enabled and game._camera.get_parent() == world)
@@ -292,7 +292,7 @@ func _ready() -> void:
 		var expected: int = (game.environment.starting_phase + step) % 4
 		assert(game.environment.theme.phase == expected)
 		var band: Color = game.environment.theme.window_color()
-		assert(scene.get_node("Background").color == band and backdrop.bg_color == band)
+		assert(scene.get_node("Background").color == band and backdrop.bg_color == Color(0, 0, 0, 0.5))
 		var source := expected == 3
 		assert(visuals._sun._night == source and not visuals._sun._reacting)
 		game._check_sun_sample(visuals._sun.position)
