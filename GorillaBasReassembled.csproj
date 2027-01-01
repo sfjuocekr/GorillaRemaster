@@ -14,4 +14,8 @@
   <ItemGroup>
     <EmbeddedResource Include="addons/godot_mcp/extensions.catalog.json" LogicalName="Godot-MCP.extensions.catalog.json" Condition="Exists('addons/godot_mcp/extensions.catalog.json')" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- gdUnit4's own C# tests are not part of the game. -->
+    <Compile Remove="third_party/**;addons/gdUnit4/**" />
+  </ItemGroup>
 </Project>
