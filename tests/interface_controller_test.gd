@@ -155,7 +155,7 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	controller.phase = GameController.Phase.MATCH_OVER
 	controller._update_hud()
 	assert(match_label.text == "MATCH DRAW")
-	assert(interface._replay_label.visible and interface._replay_label.text.contains("[T]"))
+	assert(interface._replay_label.visible and interface._replay_label.text == "[T] SAME ROOFS  /  [R] RESTART  /  [E] EXIT")
 	var replay_seed := controller.match_seed
 	prompt_key.keycode = KEY_T
 	controller._unhandled_input(prompt_key)
@@ -166,7 +166,13 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	assert(controller.phase == GameController.Phase.MATCH_OVER and controller.match_seed == replay_seed)
 	controller.replay_available = false
 	controller._update_hud()
-	assert(not interface._replay_label.text.contains("[T]") and interface._replay_label.text.contains("[R]"))
+	assert(interface._replay_label.text == "[R] RESTART  /  [E] EXIT")
+	prompt_key.keycode = KEY_E
+	controller._unhandled_input(prompt_key)
+	assert(interface._confirmation_label.text == "RETURN TO MENU?\nY / N" and interface._confirmation_panel.visible)
+	prompt_key.keycode = KEY_N
+	controller._unhandled_input(prompt_key)
+	assert(controller.phase == GameController.Phase.MATCH_OVER and interface._replay_label.visible)
 	prompt_key.keycode = KEY_R
 	controller._unhandled_input(prompt_key)
 	assert(interface._confirmation_panel.visible and not interface._replay_label.visible)

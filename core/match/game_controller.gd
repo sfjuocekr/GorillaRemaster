@@ -262,7 +262,7 @@ func start_match(seed_override: int = -1, same_roofs: bool = false) -> void:
 func replay_prompt() -> String:
 	if phase != Phase.MATCH_OVER or confirmation != Confirmation.NONE:
 		return ""
-	return "[T] SAME ROOFS  /  [R] RESTART" if replay_available else "[R] RESTART"
+	return ("[T] SAME ROOFS  /  " if replay_available else "") + "[R] RESTART  /  [E] EXIT"
 
 
 func _return_to_menu() -> void:
