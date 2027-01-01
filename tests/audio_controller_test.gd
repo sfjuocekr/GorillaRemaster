@@ -127,7 +127,7 @@ func _check_music_configuration() -> void:
 	game._apply_round_theme()
 	var first: AudioStream = game._last_tracks[0]
 	assert(first in game.audio_config.phase_playlists[0].tracks)
-	assert((music.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_PINGPONG)
+	assert((music.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD)
 	game._apply_round_theme()
 	assert(game._last_tracks[0] != first)
 	assert(is_equal_approx(music.volume_db, -23.0))

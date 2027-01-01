@@ -300,7 +300,7 @@ func _create_8bit_building(bounds: Rect2i, color_attribute: int, building_index:
 	# Shops pair a display window with an entrance. Larger bays add a side room.
 	var residential := span >= 16
 	var bay_width := 6 if residential else 4
-	var bay_count := floori(float(span) / float(bay_width + 1))
+	var bay_count := floori(float(span + 1) / float(bay_width + 1))
 	# Reserve the main entrance independently of the private doors.
 	# A one-tile door can only be centered on an odd number of columns.
 	var entrances := [start, start + span - 1]

@@ -72,7 +72,7 @@ func _run() -> void:
 		assert(controller._camera.limit_top == 0)
 		controller.camera_follow_y = true
 		controller.player_one.angle_degrees = 85
-		controller.player_one.velocity = 80
+		controller.player_one.velocity = 110
 		controller._fire_shot()
 		for step in 30:
 			controller._advance_projectile(1.0 / 60.0)

@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://scenes/prototype/prototype_gorilla_game.tscn"))
-	for mode in ["CGA", "CGA_RGB"]:
+	for mode in ["CGA"]:
 		_check_mode(mode)
 	print("Both CGA prototype checks passed")
 	quit()

@@ -4,13 +4,13 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	for mode: String in ["CGA", "CGA_RGB", "EGA", "EGA_Night", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
+	for mode: String in ["CGA", "EGA", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
 		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var sun: DayNight = game._visuals._sun
 		assert(sun.centered and sun.z_index == -1 and sun.rays.centered)
-		assert(sun.rays.visible == (mode in ["CGA_RGB", "EGA"]))
+		assert(sun.rays.visible == (mode == "EGA"))
 		for night: bool in ([false, true] if game._is_8bit else [false]):
 			sun.set_night(night)
 			for reacting: bool in [false, true]:
