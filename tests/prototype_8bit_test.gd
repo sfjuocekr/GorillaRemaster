@@ -111,8 +111,10 @@ func _ready() -> void:
 		for track: AudioStream in playlist.tracks:
 			var wav := track as AudioStreamWAV
 			assert(wav != null and wav.get_length() > 0)
-	for line in [931, 267, 475, 1138, 1141]:
-		assert(game.get_node("AudioController")._entries[line].player.stream.resource_path == "res://modes/8bit/audio/sfx/play-%d.wav" % line)
+	var sfx_files := {AudioKeys.GAMEPLAY_LAUNCH: 931, AudioKeys.GAMEPLAY_BUILDING_HIT: 267, AudioKeys.GAMEPLAY_GORILLA_HIT: 475, AudioKeys.GAMEPLAY_VICTORY_A: 1138, AudioKeys.GAMEPLAY_VICTORY_B: 1141}
+	for key: StringName in sfx_files:
+		var line: int = sfx_files[key]
+		assert(game.get_node("AudioController").get_cue_player(key).stream.resource_path == "res://modes/8bit/soundbank/play-%d.wav" % line)
 	assert(scene.get_node("ViewportController").get_parent() == scene)
 	assert(scene.get_node("GameViewportContainer").texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
 	var hud: InterfaceController = game.get_node("InterfaceController")
@@ -172,7 +174,7 @@ func _ready() -> void:
 		for index: int in range(2):
 			assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(2 if index == 1 else 0, index))
 	game.start_match(12345)
-	var sky_y: int = 176 if game.environment.theme.phase == 3 else 48
+	var sky_y: int = 176 if AmbientPhase.is_night(game.environment.theme.phase) else 48
 	assert(visuals._sun.texture == ATLAS)
 	assert(visuals._sun.region_rect.size == Vector2(48, 48))
 	hud._position_sun(0.0, 1)
@@ -293,7 +295,7 @@ func _ready() -> void:
 		assert(game.environment.theme.phase == expected)
 		var band: Color = game.environment.theme.window_color()
 		assert(scene.get_node("Background").color == band)
-		var source := expected == 3
+		var source := AmbientPhase.is_night(expected)
 		assert(visuals._sun._night == source and not visuals._sun._reacting)
 		game._check_sun_sample(visuals._sun.position)
 		assert(visuals._sun._night == source and visuals._sun._reacting)

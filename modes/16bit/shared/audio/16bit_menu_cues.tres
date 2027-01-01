@@ -2,18 +2,18 @@
 
 [ext_resource type="Script" uid="uid://dspqoqrmpfx6f" path="res://core/audio/audio_cue_set.gd" id="1_set"]
 [ext_resource type="Script" uid="uid://8rew0ujcds23" path="res://core/audio/audio_cue.gd" id="2_cue"]
-[ext_resource type="AudioStream" uid="uid://c5pb45tvjmihs" path="res://modes/16bit/shared/audio/sfx/play-572.wav" id="audio_572"]
-[ext_resource type="AudioStream" uid="uid://e4ihtlqt4esr" path="res://modes/16bit/shared/audio/sfx/play-689.wav" id="audio_689"]
+[ext_resource type="AudioStream" uid="uid://c5pb45tvjmihs" path="res://modes/16bit/soundbank/play-572.wav" id="audio_572"]
+[ext_resource type="AudioStream" uid="uid://e4ihtlqt4esr" path="res://modes/16bit/soundbank/play-689.wav" id="audio_689"]
 
 [sub_resource type="Resource" id="cue_689"]
 script = ExtResource("2_cue")
-source_line = 689
+key = &"menu.title"
 stream = ExtResource("audio_689")
 volume_db = -9.0
 
 [sub_resource type="Resource" id="cue_572"]
 script = ExtResource("2_cue")
-source_line = 572
+key = &"menu.beep"
 stream = ExtResource("audio_572")
 volume_db = -4.5
 

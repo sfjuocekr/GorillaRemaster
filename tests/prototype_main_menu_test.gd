@@ -3,10 +3,21 @@ extends SceneTree
 const Bandana = preload("res://core/actors/bandana/bandana.gd")
 
 var entered_settings: Dictionary = {}
-var menu_cues: Array[int] = []
+var menu_cues: Array[StringName] = []
+# The sound file number behind each menu cue (play-<number>.wav, or beep-572.wav).
+const CUE_NUMBERS := {
+	AudioKeys.MENU_TITLE: 689,
+	AudioKeys.MENU_BEEP: 572,
+	AudioKeys.MENU_INTRO_MELODY_1: 638,
+	AudioKeys.MENU_INTRO_MELODY_2: 643,
+	AudioKeys.MENU_INTRO_MELODY_3: 648,
+	AudioKeys.MENU_INTRO_MELODY_4: 653,
+	AudioKeys.MENU_INTRO_DANCE_A: 659,
+	AudioKeys.MENU_INTRO_DANCE_B: 663,
+}
 
-func _record_cue(line: int) -> void:
-	menu_cues.append(line)
+func _record_cue(key: StringName) -> void:
+	menu_cues.append(key)
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -74,14 +85,15 @@ func _run() -> void:
 		menu_cues.clear()
 		app.get_node("AudioController").cue_started.connect(_record_cue)
 		root.add_child(app)
-		assert(menu_cues == [689])
-		assert(menu.points.text == str(GameController.Defaults.ROUND_COUNT))
-		assert(menu.gravity.text == str(GameController.Defaults.GRAVITY))
+		assert(menu_cues == [AudioKeys.MENU_TITLE])
+		var gameplay_defaults := preload("res://core/config/gameplay_defaults.gd").new()
+		assert(menu.points.text == str(gameplay_defaults.round_count))
+		assert(menu.gravity.text == str(gameplay_defaults.gravity))
 		var audio: AudioController = app.get_node("AudioController")
-		assert(audio._entries.size() == 8)
-		for line: int in [689, 638, 643, 648, 653, 659, 663, 572]:
-			var filename := "beep-572.wav" if line == 572 else "play-%d.wav" % line
-			assert(audio._entries[line].player.stream == load("res://modes/classic/shared/audio/sfx/" + filename))
+		assert(audio.cue_keys().size() == 8)
+		for key: StringName in CUE_NUMBERS:
+			var filename := "beep-572.wav" if key == AudioKeys.MENU_BEEP else "play-%d.wav" % CUE_NUMBERS[key]
+			assert(audio.get_cue_stream(key) == load("res://modes/classic/soundbank/" + filename))
 		current_scene = app
 		await process_frame
 		await process_frame
@@ -133,24 +145,24 @@ func _run() -> void:
 		menu.level.item_selected.emit(mode)
 		if mode >= 4:
 			# The 16-bit cities play their own theme instead of the title cue.
-			assert(menu_cues == ([689, 689] if mode == 4 else [689]))
+			assert(menu_cues == ([AudioKeys.MENU_TITLE, AudioKeys.MENU_TITLE] if mode == 4 else [AudioKeys.MENU_TITLE]))
 			var expected_count := 8 if mode == 4 else 2
-			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count + 1)
-			assert(audio._entries[689].player.playing == (mode == 4))
+			assert(audio.cue_keys().size() == expected_count and audio.get_child_count() == expected_count + 1)
+			assert(audio.get_cue_player(AudioKeys.MENU_TITLE).playing == (mode == 4))
 			assert(audio.get_node("Music").playing == (mode >= 5))
-			for line in audio._entries:
-				var era := "16bit/shared" if mode >= 5 else "8bit"
-				assert(audio._entries[line].player.stream.resource_path == "res://modes/%s/audio/sfx/play-%d.wav" % [era, line])
+			for key: StringName in audio.cue_keys():
+				var era := "16bit" if mode >= 5 else "8bit"
+				assert(audio.get_cue_stream(key).resource_path == "res://modes/%s/soundbank/play-%d.wav" % [era, CUE_NUMBERS[key]])
 			if mode == 5:
 				for choice in [4, 5, 6, 5]:
 					menu.level.select(choice)
 					menu.level.item_selected.emit(choice)
-					var era := "8bit" if choice == 4 else "16bit/shared"
-					assert(audio._entries[689].player.stream.resource_path == "res://modes/%s/audio/sfx/play-689.wav" % era)
-				assert(menu_cues == [689, 689])
+					var era := "8bit" if choice == 4 else "16bit"
+					assert(audio.get_cue_stream(AudioKeys.MENU_TITLE).resource_path == "res://modes/%s/soundbank/play-689.wav" % era)
+				assert(menu_cues == [AudioKeys.MENU_TITLE, AudioKeys.MENU_TITLE])
 			menu.points.text = "0"
 			menu._on_play_pressed()
-			assert(menu_cues.back() == 572 and audio._entries[572].player.playing)
+			assert(menu_cues.back() == AudioKeys.MENU_BEEP and audio.get_cue_player(AudioKeys.MENU_BEEP).playing)
 			menu.points.text = "3"
 		menu.level.grab_focus()
 		menu._unhandled_key_input(intro_key)
@@ -172,12 +184,12 @@ func _run() -> void:
 		assert(not menu._intro_sprites[1].flip_h)
 		if mode < 4:
 			assert(menu._intro_sprites[0].frame_coords == Vector2i(0, 2 if mode in [1, 3] else 0) and menu._intro_sprites[1].frame_coords == Vector2i(0, 3 if mode in [1, 3] else 1))
-		assert(not audio._entries[689].player.playing)
+		assert(not audio.get_cue_player(AudioKeys.MENU_TITLE).playing)
 		menu_cues.clear()
 		menu._process(menu._intro_remaining - 0.1)
 		assert(menu_cues.is_empty())
 		menu._process(0.11)
-		assert(menu_cues == ([638] if mode < 5 else []))
+		assert(menu_cues == ([AudioKeys.MENU_INTRO_MELODY_1] if mode < 5 else []))
 		for index: int in range(12):
 			for player: int in range(2):
 				var sprite: Sprite2D = menu._intro_sprites[player]
@@ -187,11 +199,11 @@ func _run() -> void:
 					assert(sprite.region_rect == Rect2([0, 2, 3][frame] * 32, 112 + player * 32, 32, 32))
 				else:
 					assert(sprite.frame_coords == Vector2i(frame, player + (2 if mode in [1, 3] else 0)))
-			var line: int = menu.INTRO_LINES[index]
+			var key: StringName = menu.INTRO_LINES[index]
 			var rest: float = 0.3 if index < 4 else 0.1
 			var remaining: float = menu._intro_remaining
 			if mode < 5:
-				assert(remaining > audio._entries[line].cue.stream.get_length() + rest - 0.02)
+				assert(remaining > audio.get_cue_stream(key).get_length() + rest - 0.02)
 			menu._process(remaining + 0.001)
 		assert(menu_cues == (menu.INTRO_LINES if mode < 5 else []))
 		assert(not menu._intro_panel.visible and menu._intro_step == -1)

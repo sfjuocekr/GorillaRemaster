@@ -1,6 +1,14 @@
 extends Node
 
 # Collision sampling is kept separate from flight integration and match effects.
+
+## Result of sampling one projectile segment: the gorilla hit, or the building impact point.
+class ProjectileCollision:
+	## Index of the gorilla hit by the segment, or -1 when none was hit.
+	var gorilla_index: int = -1
+	## Impact point on a building, or null when the segment hit no building.
+	var building_impact: Variant = null
+
 var owner_was_cleared := false
 var _sun_hit_this_shot := false
 var _shot_in_sun := false
@@ -17,8 +25,9 @@ func projectile_left_world(position: Vector2, world_size: Vector2) -> bool:
 	return position.x < -12.0 or position.x > world_size.x + 12.0 or position.y > world_size.y + 12.0
 
 
-func sample_segment(previous: Vector2, next_position: Vector2, _owner: int, gorilla_count: int) -> GameController.ProjectileCollision:
-	var collision := GameController.ProjectileCollision.new()
+## Samples the segment from previous to next_position and reports the first gorilla or building it touches.
+func sample_segment(previous: Vector2, next_position: Vector2, _owner: int, gorilla_count: int) -> ProjectileCollision:
+	var collision := ProjectileCollision.new()
 	var sample_count: int = maxi(1, int(ceil(previous.distance_to(next_position) / 4.0)))
 	var segment_start: Vector2 = previous
 	for sample_index: int in range(1, sample_count + 1):

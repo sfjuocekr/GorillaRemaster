@@ -14,7 +14,7 @@ func _run() -> void:
 	var neon = district.scenery
 	for seed_value in [0,18,123456]:
 		game.start_match(seed_value)
-		assert(neon.phase == 3)
+		assert(neon.phase == AmbientPhase.Phase.NIGHT)
 		var skyline := city.generated_buildings.duplicate()
 		for rect in city.generated_buildings:
 			assert(rect.end.y == 384 and rect.position.y <= 288)
@@ -30,7 +30,7 @@ func _run() -> void:
 			assert(not city.contains_solid_at(hit))
 			assert(neon.planes[4].material.get_shader_parameter("destruction_mask") == city.destruction_texture)
 			assert(neon.signs.material == neon.cornice.material)
-			assert(game._visuals._sun._night == (index == 3))
+			assert(game._visuals._sun._night == AmbientPhase.is_night(index))
 		neon.advance(.1,400,true,true)
 		var time: float = neon.clock
 		assert(neon.planes[1].position.x > neon.planes[2].position.x)

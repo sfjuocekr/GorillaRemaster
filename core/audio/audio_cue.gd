@@ -1,7 +1,8 @@
 class_name AudioCue
 extends Resource
 
-@export var source_line: int
+## Name the controller looks the cue up by; see AudioKeys.
+@export var key: StringName
 @export var stream: AudioStream
 ## Evens out how loud the recording is; see tools/measure_loudness.py.
 @export_range(-24.0, 24.0, 0.5, "suffix:dB") var volume_db: float = 0.0

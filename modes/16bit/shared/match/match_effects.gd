@@ -1,6 +1,6 @@
 extends Node2D
 
-const INK := Color("241e43")
+const CityScenery := preload("res://modes/16bit/shared/city/city_scenery.gd")
 @onready var match_component = get_parent()
 
 func _draw() -> void:
@@ -24,6 +24,6 @@ func _draw() -> void:
 		for i in 16:
 			var v := Vector2.from_angle(i*2.4)*(40+i%5*21)
 			var pos := burst_pos + v*burst_time + Vector2.DOWN*(180*burst_time*burst_time)
-			draw_rect(Rect2(pos.round(),Vector2(5,3)),Color("ffbe70") if i%2 else INK)
+			draw_rect(Rect2(pos.round(),Vector2(5,3)),Color("ffbe70") if i%2 else CityScenery.INK)
 		if burst_time < .26:
 			draw_arc(burst_pos,5+burst_time*145,0,TAU,24,Color(1,.84,.59,1-burst_time/.26),2)

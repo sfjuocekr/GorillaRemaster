@@ -16,7 +16,7 @@ func _run() -> void:
 		var clip: AudioStream = menu._levels[i].intro_theme
 		assert(menu._city_intro.playing and menu._city_intro.stream == clip, "selecting a city plays its theme")
 		assert(not (clip as AudioStreamOggVorbis).loop, "the theme plays once")
-		assert(not menu._audio._entries[689].player.playing, "the title cue must not play over the theme")
+		assert(not menu._audio.get_cue_player(AudioKeys.MENU_TITLE).playing, "the title cue must not play over the theme")
 		menu._on_view_intro_pressed()
 		assert(menu._city_intro.playing and not tracks.has(menu._city_intro.stream))
 		tracks.append(menu._city_intro.stream)
@@ -26,7 +26,7 @@ func _run() -> void:
 	menu.level.item_selected.emit(5)
 	menu.level.select(4)
 	menu.level.item_selected.emit(4)
-	assert(not menu._city_intro.playing and menu._audio._entries[689].player.playing, "leaving the cities stops the theme")
+	assert(not menu._city_intro.playing and menu._audio.get_cue_player(AudioKeys.MENU_TITLE).playing, "leaving the cities stops the theme")
 	for i in range(7,10):
 		_check_city(menu._levels[i].instantiate_match())
 	menu_scene.free()
@@ -58,7 +58,7 @@ func _check_city(scene: Node) -> void:
 			assert(not city.contains_solid_at(hit))
 			assert(neon.planes[4].material.get_shader_parameter("destruction_mask") == city.destruction_texture)
 			assert(neon.planes[4].material == neon.cornice.material)
-			assert(game._visuals._sun._night == (neon.phase == 3))
+			assert(game._visuals._sun._night == AmbientPhase.is_night(neon.phase))
 		neon.advance(.1,400,true,true)
 		var time: float = neon.clock
 		assert(neon.planes[1].position.x > neon.planes[2].position.x)

@@ -113,7 +113,7 @@ func begin_impact_pause(center: Vector2, resolution: ImpactResolution, winner: i
 	if winner >= 0:
 		victory_winner = winner
 	impact_elapsed = 0.0
-	phase_timer = _game.impact_hold
+	phase_timer = _game.impact_values().hold
 	_game.phase = GameController.Phase.IMPACT_PAUSE
 	_camera.stop_tracking()
 	impact_focus = Vector2(center.x, center.y - _camera.subject_headroom)
@@ -123,7 +123,7 @@ func begin_impact_pause(center: Vector2, resolution: ImpactResolution, winner: i
 
 ## Applies the shake that belongs to the elapsed impact time.
 func shake_camera() -> void:
-	_camera.apply_impact_shake(impact_elapsed, phase_timer / _game.impact_hold, _game.environment.shakes_camera())
+	_camera.apply_impact_shake(impact_elapsed, phase_timer / _game.impact_values().hold, _game.environment.shakes_camera())
 	camera_moved.emit()
 
 
@@ -132,7 +132,7 @@ func resolve_miss() -> void:
 	shot_ended.emit()
 	hand_off_turn()
 	_game.phase = GameController.Phase.TURN_PAUSE
-	phase_timer = _game.turn_pause
+	phase_timer = _game.gameplay_values().turn_pause
 	state_changed.emit()
 
 
@@ -147,7 +147,7 @@ func start_victory_dance(winner: int) -> void:
 	_game.phase = GameController.Phase.VICTORY_DANCE
 	victory_winner = winner
 	victory_step = 0
-	phase_timer = _game.victory_pose_duration
+	phase_timer = _game.gameplay_values().victory_pose_duration
 	_show_victory_pose()
 
 
@@ -157,7 +157,7 @@ func _advance_pause(delta: float) -> void:
 		return
 	if _game.phase == GameController.Phase.TURN_PAUSE:
 		_game.phase = GameController.Phase.AIMING
-	elif _game.round_number >= _game.round_count:
+	elif _game.round_number >= _game.gameplay_values().round_count:
 		_game.phase = GameController.Phase.MATCH_OVER
 	else:
 		_game.round_number += 1
@@ -169,7 +169,7 @@ func _advance_impact_pause(delta: float) -> void:
 	phase_timer -= delta
 	impact_elapsed += delta
 	if impact_resolution == ImpactResolution.GORILLA_HIT:
-		_visuals.update_hit_burst(1.0 - phase_timer / _game.impact_hold)
+		_visuals.update_hit_burst(1.0 - phase_timer / _game.impact_values().hold)
 	shake_camera()
 	if phase_timer > 0.0:
 		return
@@ -189,12 +189,13 @@ func _advance_victory_dance(delta: float) -> void:
 	phase_timer -= delta
 	while phase_timer <= 0.0 and _game.phase == GameController.Phase.VICTORY_DANCE:
 		victory_step += 1
-		if victory_step >= _game.victory_pose_count:
+		var settings := _game.gameplay_values()
+		if victory_step >= settings.victory_pose_count:
 			_game.phase = GameController.Phase.ROUND_PAUSE
-			phase_timer += _game.round_pause
+			phase_timer += settings.round_pause
 			state_changed.emit()
 		else:
-			phase_timer += _game.victory_pose_duration
+			phase_timer += settings.victory_pose_duration
 			_show_victory_pose()
 
 

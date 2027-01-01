@@ -1,4 +1,4 @@
-extends "res://modes/16bit/shared/city/tiled_city.gd"
+extends "res://modes/16bit/shared/city/city_scenery.gd"
 
 ## Neon signs above the storefronts and rain falling over the street.
 

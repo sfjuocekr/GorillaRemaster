@@ -65,7 +65,7 @@ func _run() -> void:
 func _particle_x(district) -> float:
 	if district.scenery.has_method("biome_particle_x"):
 		return district.scenery.biome_particle_x(2)
-	if "weather_drift" in district.scenery:
+	if district.scenery.has_method("weather_particle_x"):
 		return district.scenery.weather_particle_x(2, 0)
 	return district.weather_particle_x(2, 856.0)
 

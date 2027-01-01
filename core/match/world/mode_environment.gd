@@ -62,7 +62,7 @@ func on_off(value: bool) -> String:
 
 
 func launch(_state: PlayerState) -> void:
-	game._audio.play_cue(931)
+	game._audio.play_cue(AudioKeys.GAMEPLAY_LAUNCH)
 
 
 func banana_apex() -> void:
@@ -74,7 +74,7 @@ func banana_moved(_from: Vector2, _to: Vector2) -> void:
 
 
 func building_hit() -> void:
-	game._audio.play_cue(267)
+	game._audio.play_cue(AudioKeys.GAMEPLAY_BUILDING_HIT)
 
 
 ## Any impact, on a building or a gorilla.
@@ -83,7 +83,7 @@ func impact(_center: Vector2) -> void:
 
 
 func victory_pose(step: int) -> void:
-	game._audio.play_cue(1138 if step % 2 == 0 else 1141)
+	game._audio.play_cue(AudioKeys.GAMEPLAY_VICTORY_A if step % 2 == 0 else AudioKeys.GAMEPLAY_VICTORY_B)
 
 
 ## The camera zoom changed outside the normal frame update.
@@ -95,6 +95,7 @@ func shakes_camera() -> bool:
 	return true
 
 
-## Time of day stored in match snapshots; 1 is day.
-func time_of_day() -> int:
-	return 1
+## Ambient phase (AmbientPhase.Phase) for this match. Stored as the "ambient_phase" key
+## in match snapshots. The default is DAY; modes with a time of day override it.
+func ambient_phase() -> int:
+	return AmbientPhase.Phase.DAY

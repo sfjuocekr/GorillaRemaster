@@ -24,7 +24,7 @@ func _initialize() -> void:
 		image.fill_rect(Rect2i(0, 466, 1280, 14), Color("080e30"))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 814
-		if phase == 3:
+		if AmbientPhase.is_night(phase):
 			for i in 145:
 				var point := Vector2i(rng.randi_range(1, 1278), rng.randi_range(4, 260))
 				image.fill_rect(Rect2i(point, Vector2i(2, 2)), Color(palette[4 + i % 2]))

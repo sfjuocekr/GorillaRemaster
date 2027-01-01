@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Harness := preload("res://tests/render_harness.gd")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -21,8 +23,8 @@ func _run() -> void:
 		var duration: float = menu._city_intro.stream.get_length()
 		var count := 1 if output.is_empty() else roundi(duration*24)
 		for step in count:
-			await RenderingServer.frame_post_draw
-			var img := root.get_texture().get_image()
+			await Harness.frame(self, 0)
+			var img := Harness.capture_root(self)
 			assert(img.get_pixel(120,120) != img.get_pixel(960,600))
 			if not output.is_empty():
 				assert(img.save_jpg(output.path_join("%04d.jpg"%frame),.98)==OK)

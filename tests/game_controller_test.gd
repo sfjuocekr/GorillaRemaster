@@ -502,7 +502,7 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 	if not (controller.phase == GameController.Phase.VICTORY_DANCE):
 		_fail_check()
 		return
-	if not (controller._audio._entries[1138].player.stream == load("res://modes/classic/shared/audio/sfx/play-1138.wav")):
+	if not (controller._audio.get_cue_stream(AudioKeys.GAMEPLAY_VICTORY_A) == load("res://modes/classic/soundbank/play-1138.wav")):
 		_fail_check()
 		return
 	var angle: float = controller._player(controller.active_player_index).angle_degrees
@@ -1124,7 +1124,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 	if not (controller.phase == GameController.Phase.AIMING and controller._round.victory_winner == -1):
 		_fail_check()
 		return
-	if not (not controller._audio._entries[1138].player.playing and not controller._audio._entries[1141].player.playing):
+	if not (not controller._audio.get_cue_player(AudioKeys.GAMEPLAY_VICTORY_A).playing and not controller._audio.get_cue_player(AudioKeys.GAMEPLAY_VICTORY_B).playing):
 		_fail_check()
 		return
 	controller._process(2.0)

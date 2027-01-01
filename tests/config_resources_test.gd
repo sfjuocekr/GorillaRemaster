@@ -30,15 +30,31 @@ func _check() -> void:
 	theme.set_phase(0)
 	assert(theme.window_color() == Color("123456"))
 	theme.free()
+	# A controller with no settings resources gets default instances, equal to the resource defaults.
+	var bare := GameController.new()
+	bare._apply_resource_settings()
+	assert(bare.aim_settings != null and bare.gameplay_settings != null and bare.impact_settings != null)
+	assert(bare.aim_settings.aim_default == AimDefaults.new().aim_default and bare.aim_default == AimDefaults.new().aim_default)
+	assert(bare.gameplay_settings.round_count == GameplayDefaults.new().round_count and bare.round_count == GameplayDefaults.new().round_count)
+	assert(bare.gameplay_settings.gravity == GameplayDefaults.new().gravity and bare.gravity == GameplayDefaults.new().gravity)
+	assert(bare.impact_settings.hold == ImpactDefaults.new().hold and bare.impact_hold == ImpactDefaults.new().hold)
+	bare.free()
 	var game := GameController.new()
 	game.aim_default = 37.0
 	game._apply_resource_settings()
 	assert(game.aim_default == 37.0)
-	game.aim_settings = load("res://core/config/aim_defaults.tres")
-	game.gameplay_settings = load("res://core/config/gameplay_defaults.tres")
-	game.impact_settings = load("res://core/config/impact_defaults.tres")
+	var aim_resource: AimDefaults = load("res://core/config/aim_defaults.tres")
+	var gameplay_resource: GameplayDefaults = load("res://core/config/gameplay_defaults.tres")
+	var impact_resource: ImpactDefaults = load("res://core/config/impact_defaults.tres")
+	game.aim_settings = aim_resource
+	game.gameplay_settings = gameplay_resource
+	game.impact_settings = impact_resource
 	game._apply_resource_settings()
-	assert(game.aim_default == 45.0 and game.round_count == 3 and game.impact_hold == 0.5)
+	# The controller works on copies: its values match the resources it was given.
+	assert(game.aim_settings != aim_resource and game.gameplay_settings != gameplay_resource and game.impact_settings != impact_resource)
+	assert(game.aim_default == aim_resource.aim_default and game.round_count == gameplay_resource.round_count and game.impact_hold == impact_resource.hold)
+	assert(game.aim_settings.aim_default == game.aim_default and game.gameplay_settings.round_count == game.round_count)
+	assert(game.aim_default == AimDefaults.new().aim_default and game.round_count == GameplayDefaults.new().round_count and game.impact_hold == ImpactDefaults.new().hold)
 	game.aim_settings = game.aim_settings.duplicate() as AimDefaults
 	game.gameplay_settings = game.gameplay_settings.duplicate() as GameplayDefaults
 	game.impact_settings = game.impact_settings.duplicate() as ImpactDefaults

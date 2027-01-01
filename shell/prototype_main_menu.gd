@@ -2,12 +2,16 @@ extends Control
 
 const Bandana := preload("res://core/actors/bandana/bandana.gd")
 
-const Defaults = preload("res://core/config/game_defaults.gd")
+const GAMEPLAY := preload("res://core/config/gameplay_defaults.gd")
 
 @export var mode_catalog: GameModeCatalog = preload("res://shell/catalog.tres")
 var _levels: Array[GameMode] = []
 
-const INTRO_LINES: Array[int] = [638, 643, 648, 653, 659, 663, 659, 663, 659, 663, 659, 663]
+const INTRO_LINES: Array[StringName] = [
+	AudioKeys.MENU_INTRO_MELODY_1, AudioKeys.MENU_INTRO_MELODY_2, AudioKeys.MENU_INTRO_MELODY_3, AudioKeys.MENU_INTRO_MELODY_4,
+	AudioKeys.MENU_INTRO_DANCE_A, AudioKeys.MENU_INTRO_DANCE_B, AudioKeys.MENU_INTRO_DANCE_A, AudioKeys.MENU_INTRO_DANCE_B,
+	AudioKeys.MENU_INTRO_DANCE_A, AudioKeys.MENU_INTRO_DANCE_B, AudioKeys.MENU_INTRO_DANCE_A, AudioKeys.MENU_INTRO_DANCE_B,
+]
 
 @onready var _audio: AudioController = $"../AudioController"
 @onready var _city_intro: AudioStreamPlayer = $"../AudioController/Music"
@@ -103,7 +107,7 @@ func _play_title_music() -> void:
 	if mode.intro_theme:
 		_audio.play_music(mode.intro_theme, mode.intro_volume_db)
 	else:
-		_audio.play_cue(689)
+		_audio.play_cue(AudioKeys.MENU_TITLE)
 
 
 func _on_accent_selected(style: int, index: int) -> void:
@@ -151,14 +155,14 @@ func _process(delta: float) -> void:
 		if _intro_step == INTRO_LINES.size():
 			_finish_intro()
 			return
-		var line: int = INTRO_LINES[_intro_step]
+		var key: StringName = INTRO_LINES[_intro_step]
 		_intro_panel.show_pose(_intro_step)
 		if _theme_pose_length > 0.0:
 			_intro_remaining += _theme_pose_length
 		else:
-			_audio.play_cue(line)
-			var cue: AudioCue = _audio._entries[line].cue
-			_intro_remaining += cue.stream.get_length() + (_intro_panel.melody_rest if _intro_step < 4 else _intro_panel.dance_rest)
+			_audio.play_cue(key)
+			var stream := _audio.get_cue_stream(key)
+			_intro_remaining += stream.get_length() + (_intro_panel.melody_rest if _intro_step < 4 else _intro_panel.dance_rest)
 		_intro_step += 1
 
 
@@ -233,9 +237,9 @@ func _on_play_pressed() -> void:
 	var points_text := points.text.strip_edges()
 	var gravity_text := gravity.text.strip_edges()
 	if points_text.is_empty():
-		points_text = str(Defaults.ROUND_COUNT)
+		points_text = str(GAMEPLAY.new().round_count)
 	if gravity_text.is_empty():
-		gravity_text = str(Defaults.GRAVITY)
+		gravity_text = str(GAMEPLAY.new().gravity)
 	if points_text.length() > 2 or not points_text.is_valid_int():
 		_show_error("Enter a positive one- or two-digit point count.", points)
 		return
@@ -276,8 +280,8 @@ func _has_only_ascii_digits(text: String) -> bool:
 
 
 func _show_error(message: String, field: Control) -> void:
-	if _audio._entries.has(572):
-		_audio.play_cue(572)
+	if _audio.has_cue(AudioKeys.MENU_BEEP):
+		_audio.play_cue(AudioKeys.MENU_BEEP)
 	error_label.text = message
 	field.grab_focus()
 

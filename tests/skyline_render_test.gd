@@ -1,14 +1,15 @@
 extends SceneTree
 
+const Harness := preload("res://tests/render_harness.gd")
+
 # Requires a rendering display: run with xvfb-run on machines without a desktop.
 func _initialize() -> void:
 	call_deferred("_run")
 
 
 func _frame(viewport: SubViewport) -> Image:
-	await process_frame
-	await RenderingServer.frame_post_draw
-	return viewport.get_texture().get_image()
+	await Harness.frame(self, 1)
+	return Harness.capture_viewport(viewport)
 
 
 func _create_viewport(size: Vector2i) -> SubViewport:

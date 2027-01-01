@@ -8,17 +8,16 @@ const Facades := preload("res://modes/16bit/rooftop_rivals/facades.gd")
 @onready var roofs: Node2D = $Roofs
 @onready var tram: Path2D = $Tram
 @onready var tram_car: PathFollow2D = $Tram/Car
-@onready var weather: Node2D = $Weather
 var match_view: Node2D
 var game: GameController
 var season := 0
 var motion := true
 var particles := true
-var clock := 0.0
 var pennants: Array[Vector2] = []
 
 func _ready() -> void:
 	roofs.draw.connect(_draw_roofs)
+	weather = $Weather
 	weather.draw.connect(_draw_weather)
 
 func setup(view: Node2D) -> void:

@@ -1,5 +1,8 @@
 extends SceneTree
 
+const Harness := preload("res://tests/render_harness.gd")
+const ModePaths := preload("res://tests/mode_paths.gd")
+
 # Requires a rendering display. Set RIVALS_CAPTURE_DIR to an existing directory
 # to keep a native-resolution contact sheet of all four playable districts.
 func _initialize() -> void:
@@ -20,10 +23,8 @@ func _run() -> void:
 	district.clock = 12.0
 	var colors: Array[Color] = []
 	for i in 4:
-		await process_frame
-		await process_frame
-		await RenderingServer.frame_post_draw
-		var frame := viewport.get_texture().get_image()
+		await Harness.frame(self, 2)
+		var frame := Harness.capture_viewport(viewport)
 		assert(frame.get_size() == Vector2i(1280,720))
 		assert(not colors.has(frame.get_pixel(10,12)))
 		colors.append(frame.get_pixel(10,12))
@@ -40,12 +41,12 @@ func _run() -> void:
 	var city := game.building_generator
 	var pixel := Vector2i(game.gorilla_positions[0]) + Vector2i(0,42)
 	var view_pixel := Vector2i((Vector2(pixel) - game._camera.position) * game._camera.zoom) + Vector2i(640,360)
-	await RenderingServer.frame_post_draw
-	var before := viewport.get_texture().get_image().get_pixelv(view_pixel)
+	await Harness.frame(self, 0)
+	var before := Harness.capture_viewport(viewport).get_pixelv(view_pixel)
 	city.clear_radius(pixel,12.0)
-	await RenderingServer.frame_post_draw
+	await Harness.frame(self, 0)
 	assert(not city.contains_solid_at(pixel))
-	assert(before != viewport.get_texture().get_image().get_pixelv(view_pixel))
+	assert(before != Harness.capture_viewport(viewport).get_pixelv(view_pixel))
 	var mask: ShaderMaterial = district.scenery.walls.material
 	for i in 4:
 		district.season = i
@@ -61,7 +62,7 @@ func _run() -> void:
 
 func _wide_sky_coverage() -> void:
 	for scene_name in ["16bit", "neon", "glassgarden", "ember", "polar"]:
-		var scene := (load(preload("res://tests/mode_paths.gd").scene(scene_name)) as PackedScene).instantiate()
+		var scene := (load(ModePaths.scene(scene_name)) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
@@ -80,9 +81,8 @@ func _wide_sky_coverage() -> void:
 						assert(game.environment.scenery.layers[3].position.x == left - roundf(left * (0.6 if moving else 0.0)))
 					else:
 						assert(game.environment.get_node_or_null("RooftopRivals") == null)
-					await process_frame
-					await RenderingServer.frame_post_draw
-					var frame := viewport.get_texture().get_image()
+					await Harness.frame(self, 1)
+					var frame := Harness.capture_viewport(viewport)
 					for part: Polygon2D in [game._visuals.wind_indicator.shaft, game._visuals.wind_indicator.arrow.get_child(0)]:
 						var center := (part.polygon[0] + part.polygon[2]) * 0.5
 						var pixel := Vector2i(part.get_global_transform_with_canvas() * center)

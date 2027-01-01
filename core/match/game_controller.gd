@@ -8,14 +8,13 @@ signal exit_requested
 enum Phase { AIMING, PROJECTILE, IMPACT_PAUSE, TURN_PAUSE, VICTORY_DANCE, ROUND_PAUSE, MATCH_OVER }
 enum Confirmation { NONE, RESTART, EXIT }
 
-class ProjectileCollision:
-	var gorilla_index: int = -1
-	var building_impact: Variant = null
+## Alias kept so existing callers can still use GameController.ProjectileCollision.
+const ProjectileCollision = preload("res://core/match/rules/shot_resolver.gd").ProjectileCollision
 
 ## Scenery and sounds of the mode, found in the world scene.
 var environment: ModeEnvironment
 
-const Defaults = preload("res://core/config/game_defaults.gd")
+## Authored values. Null resources are replaced by default instances when the controller starts.
 @export var aim_settings: AimDefaults
 @export var gameplay_settings: GameplayDefaults
 @export var impact_settings: ImpactDefaults
@@ -29,42 +28,148 @@ const SOURCE_SCREEN_WIDTH := 320.0
 @export_group("Match")
 @export var building_generator: BuildingSkylineGenerator
 @export var world_root: Node2D
-@export_range(1, 15) var round_count: int = Defaults.ROUND_COUNT
-@export_range(1.0, 30.0, 0.1) var gravity: float = Defaults.GRAVITY
-## Multiplies the width-adjusted projectile speed without changing the player's launch velocity.
-@export_range(0.1, 4.0, 0.1) var banana_speed: float = 1.0
-
-@export_group("Aim and velocity")
-@export var aim_min: float = Defaults.AIM_MIN
-@export var aim_max: float = Defaults.AIM_MAX
-@export var aim_default: float = Defaults.AIM_DEFAULT
-@export var velocity_min: float = Defaults.VELOCITY_MIN
-@export var velocity_max: float = Defaults.VELOCITY_MAX
-@export var velocity_default: float = Defaults.VELOCITY_DEFAULT
-
-@export_group("Timing")
-@export_range(0.001, 10.0, 0.001, "or_greater") var aim_repeat_initial_delay: float = 0.5
-@export_range(0.001, 10.0, 0.001, "or_greater") var aim_repeat_interval: float = 0.125
-@export_range(0.001, 10.0, 0.001, "or_greater") var impact_hold: float = 0.5
-@export_range(0.001, 10.0, 0.001, "or_greater") var victory_pose_duration: float = 0.2
-@export_range(1, 100) var victory_pose_count: int = 8
-@export_range(0.001, 10.0, 0.001, "or_greater") var turn_pause: float = 0.45
-@export_range(0.001, 10.0, 0.001, "or_greater") var round_pause: float = 1.35
-@export_range(0.001, 10.0, 0.001, "or_greater") var banana_frame_duration: float = 0.1
-@export_range(0.001, 10.0, 0.001, "or_greater") var idle_frame_duration: float = 0.5
-@export_range(0.001, 10.0, 0.001, "or_greater") var impact_step_duration: float = 0.05
 @export_group("Camera")
-@export_range(1.0, 2.0, 0.05) var camera_zoom: float = 2.0:
-	set(value):
-		camera_zoom = clampf(value, 1.0, 2.0)
-		if is_instance_valid(_camera) and _camera.zooms and _camera.is_inside_tree():
-			_apply_camera_zoom()
 @export var camera_follow_x: bool = true
 @export var camera_follow_y: bool = true
 
 @export_group("Players")
 @export var player_one: PlayerState = PlayerState.new()
 @export var player_two: PlayerState = PlayerState.new()
+
+
+## The gameplay resource of this controller. Created from GameplayDefaults when unset.
+func gameplay_values() -> GameplayDefaults:
+	if gameplay_settings == null:
+		gameplay_settings = GameplayDefaults.new()
+	return gameplay_settings
+
+
+## The aim resource of this controller. Created from AimDefaults when unset.
+func aim_values() -> AimDefaults:
+	if aim_settings == null:
+		aim_settings = AimDefaults.new()
+	return aim_settings
+
+
+## The impact resource of this controller. Created from ImpactDefaults when unset.
+func impact_values() -> ImpactDefaults:
+	if impact_settings == null:
+		impact_settings = ImpactDefaults.new()
+	return impact_settings
+
+
+# Compatibility accessors: the values live in the settings resources above.
+# They let older callers read and write by name; new code should use the resources.
+## Rounds per match. Stored in gameplay_settings.
+var round_count: int:
+	get: return gameplay_values().round_count
+	set(value):
+		var settings := gameplay_values()
+		settings.round_count = value
+## Gravity in world units per second squared. Stored in gameplay_settings.
+var gravity: float:
+	get: return gameplay_values().gravity
+	set(value):
+		var settings := gameplay_values()
+		settings.gravity = value
+## Projectile speed multiplier. Stored in gameplay_settings.
+var banana_speed: float:
+	get: return gameplay_values().banana_speed
+	set(value):
+		var settings := gameplay_values()
+		settings.banana_speed = value
+## Camera zoom, clamped to 1.0 to 2.0 on write. Stored in gameplay_settings.
+var camera_zoom: float:
+	get: return gameplay_values().camera_zoom
+	set(value):
+		var settings := gameplay_values()
+		settings.camera_zoom = clampf(value, 1.0, 2.0)
+		if is_instance_valid(_camera) and _camera.zooms and _camera.is_inside_tree():
+			_apply_camera_zoom()
+var victory_pose_duration: float:
+	get: return gameplay_values().victory_pose_duration
+	set(value):
+		var settings := gameplay_values()
+		settings.victory_pose_duration = value
+var victory_pose_count: int:
+	get: return gameplay_values().victory_pose_count
+	set(value):
+		var settings := gameplay_values()
+		settings.victory_pose_count = value
+var turn_pause: float:
+	get: return gameplay_values().turn_pause
+	set(value):
+		var settings := gameplay_values()
+		settings.turn_pause = value
+var round_pause: float:
+	get: return gameplay_values().round_pause
+	set(value):
+		var settings := gameplay_values()
+		settings.round_pause = value
+var banana_frame_duration: float:
+	get: return gameplay_values().banana_frame_duration
+	set(value):
+		var settings := gameplay_values()
+		settings.banana_frame_duration = value
+var idle_frame_duration: float:
+	get: return gameplay_values().idle_frame_duration
+	set(value):
+		var settings := gameplay_values()
+		settings.idle_frame_duration = value
+## Launch angle limits and start values in degrees. Stored in aim_settings.
+var aim_min: float:
+	get: return aim_values().aim_min
+	set(value):
+		var settings := aim_values()
+		settings.aim_min = value
+var aim_max: float:
+	get: return aim_values().aim_max
+	set(value):
+		var settings := aim_values()
+		settings.aim_max = value
+var aim_default: float:
+	get: return aim_values().aim_default
+	set(value):
+		var settings := aim_values()
+		settings.aim_default = value
+## Launch velocity limits and start value. Stored in aim_settings.
+var velocity_min: float:
+	get: return aim_values().velocity_min
+	set(value):
+		var settings := aim_values()
+		settings.velocity_min = value
+var velocity_max: float:
+	get: return aim_values().velocity_max
+	set(value):
+		var settings := aim_values()
+		settings.velocity_max = value
+var velocity_default: float:
+	get: return aim_values().velocity_default
+	set(value):
+		var settings := aim_values()
+		settings.velocity_default = value
+## Held-key repeat timing in seconds. Stored in aim_settings.
+var aim_repeat_initial_delay: float:
+	get: return aim_values().repeat_initial_delay
+	set(value):
+		var settings := aim_values()
+		settings.repeat_initial_delay = value
+var aim_repeat_interval: float:
+	get: return aim_values().repeat_interval
+	set(value):
+		var settings := aim_values()
+		settings.repeat_interval = value
+## Impact pause and step timing in seconds. Stored in impact_settings.
+var impact_hold: float:
+	get: return impact_values().hold
+	set(value):
+		var settings := impact_values()
+		settings.hold = value
+var impact_step_duration: float:
+	get: return impact_values().step_duration
+	set(value):
+		var settings := impact_values()
+		settings.step_duration = value
 
 var menu_settings_applied: bool = false
 var phase: Phase = Phase.AIMING
@@ -151,9 +256,9 @@ func _ready() -> void:
 	_explosion_radius = building_generator.layout.explosion_radius
 	_visuals = world_root.get_node("RuntimeGameVisuals") as GameVisuals
 	_shot_resolver.configure(_visuals, building_generator)
-	_visuals.banana_frame_duration = banana_frame_duration
-	_visuals.idle_frame_duration = idle_frame_duration
-	_visuals.impact_step_duration = impact_step_duration
+	_visuals.banana_frame_duration = gameplay_values().banana_frame_duration
+	_visuals.idle_frame_duration = gameplay_values().idle_frame_duration
+	_visuals.impact_step_duration = impact_values().step_duration
 	_visuals.configure(world_root, _screen_size, _world_size.x * 0.5)
 	_configure_camera()
 	environment = _find_environment()
@@ -162,33 +267,16 @@ func _ready() -> void:
 	start_match(initial_seed)
 
 
+## Makes sure all three settings resources exist, and gives this controller its own copies.
+## Match setup and runtime overrides then change these copies, never the authored resources.
 func _apply_resource_settings() -> void:
-	if aim_settings != null:
-		aim_min = aim_settings.aim_min
-		aim_max = aim_settings.aim_max
-		aim_default = aim_settings.aim_default
-		velocity_min = aim_settings.velocity_min
-		velocity_max = aim_settings.velocity_max
-		velocity_default = aim_settings.velocity_default
-		aim_repeat_initial_delay = aim_settings.repeat_initial_delay
-		aim_repeat_interval = aim_settings.repeat_interval
-	if gameplay_settings != null:
-		round_count = gameplay_settings.round_count
-		gravity = gameplay_settings.gravity
-		banana_speed = gameplay_settings.banana_speed
-		victory_pose_duration = gameplay_settings.victory_pose_duration
-		victory_pose_count = gameplay_settings.victory_pose_count
-		turn_pause = gameplay_settings.turn_pause
-		round_pause = gameplay_settings.round_pause
-		banana_frame_duration = gameplay_settings.banana_frame_duration
-		idle_frame_duration = gameplay_settings.idle_frame_duration
-	if impact_settings != null:
-		impact_hold = impact_settings.hold
-		impact_step_duration = impact_settings.step_duration
+	aim_settings = aim_values().duplicate() as AimDefaults
+	gameplay_settings = gameplay_values().duplicate() as GameplayDefaults
+	impact_settings = impact_values().duplicate() as ImpactDefaults
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_camera) and _camera.zooms and not _camera.zoom.is_equal_approx(Vector2.ONE * camera_zoom):
+	if is_instance_valid(_camera) and _camera.zooms and not _camera.zoom.is_equal_approx(Vector2.ONE * gameplay_values().camera_zoom):
 		_apply_camera_zoom()
 	_visuals._advance_impact(delta)
 	environment.tick(delta)
@@ -286,10 +374,11 @@ func _on_shot_ended() -> void:
 
 func _begin_round() -> void:
 	_aim.clear()
-	player_one.angle_degrees = clampf(aim_default, aim_min, aim_max)
-	player_two.angle_degrees = clampf(aim_default, aim_min, aim_max)
-	player_one.velocity = clampf(velocity_default, velocity_min, velocity_max)
-	player_two.velocity = clampf(velocity_default, velocity_min, velocity_max)
+	var aim := aim_values()
+	player_one.angle_degrees = clampf(aim.aim_default, aim.aim_min, aim.aim_max)
+	player_two.angle_degrees = clampf(aim.aim_default, aim.aim_min, aim.aim_max)
+	player_one.velocity = clampf(aim.velocity_default, aim.velocity_min, aim.velocity_max)
+	player_two.velocity = clampf(aim.velocity_default, aim.velocity_min, aim.velocity_max)
 	_visuals._reset_impact()
 	phase = Phase.AIMING
 	_reset_sun_after_shot()
@@ -330,31 +419,24 @@ func _configure_camera() -> void:
 
 
 func _apply_camera_zoom() -> void:
-	_camera.apply_zoom(camera_zoom)
+	_camera.apply_zoom(gameplay_values().camera_zoom)
 	_update_camera_wind()
 	if environment:
 		environment.update_camera_view()
 
+## Places both gorillas on the skyline and focuses the active player.
 func _place_gorillas() -> void:
-	var buildings: Array[Rect2i] = building_generator.generated_buildings
-	if buildings.size() < 4:
-		push_error("The building generator did not create enough buildings for the players.")
+	var positions := GorillaPlacer.place_gorillas(building_generator, _visuals)
+	if positions.is_empty():
 		return
-	var left_building_index: int = building_generator.next_source_random(2)
-	var right_building_index: int = buildings.size() - 1 - building_generator.next_source_random(2)
-	gorilla_positions = [
-		_gorilla_position_for_building(buildings[left_building_index], buildings[left_building_index + 1]),
-		_gorilla_position_for_building(buildings[right_building_index], buildings[right_building_index + 1]),
-	]
+	gorilla_positions = positions
 	_visuals.place_gorillas(gorilla_positions)
 	_focus_active_player()
 
 
+## Lowest bottom edge of the generated buildings.
 func _building_bottom() -> float:
-	var bottom := 0.0
-	for bounds: Rect2i in building_generator.generated_buildings:
-		bottom = maxf(bottom, float(bounds.end.y))
-	return bottom
+	return GorillaPlacer.building_bottom(building_generator)
 
 
 func _camera_half_view() -> Vector2:
@@ -389,8 +471,9 @@ func _focus_active_player() -> void:
 	_set_camera_target(gorilla_positions[active_player_index].x, gorilla_positions[active_player_index].y - _camera.subject_headroom)
 
 
+## Standing position on top of a building, given the building and the next one along.
 func _gorilla_position_for_building(building: Rect2i, next_building: Rect2i) -> Vector2:
-	return Vector2(building_generator.stand_x(building, next_building), float(building.position.y) - _visuals.gorilla_frame_size().y * 0.5)
+	return GorillaPlacer.position_for_building(building_generator, _visuals, building, next_building)
 
 
 func _fire_shot() -> void:
@@ -411,14 +494,15 @@ func _advance_projectile(delta: float) -> void:
 	var steps := maxi(1, roundi(_screen_size.x / SOURCE_SCREEN_WIDTH))
 	_visuals._banana.advance_spin(delta, _visuals.banana_frame_duration)
 	for step: int in range(steps):
-		_step_projectile(delta * banana_speed)
+		_step_projectile(delta * gameplay_values().banana_speed)
 		if phase != Phase.PROJECTILE:
 			break
 
 
 func _step_projectile(delta: float) -> void:
 	var previous: Vector2 = _visuals._banana.position
-	var acceleration := Vector2(float(wind) / 5.0, gravity)
+	var settings := gameplay_values()
+	var acceleration := Vector2(float(wind) / settings.wind_camera_divisor, settings.gravity)
 	var ascending := _projectile_velocity.y < 0
 	var next_position := _visuals._banana.integrate(delta, acceleration)
 	if ascending and _projectile_velocity.y >= 0:
@@ -463,7 +547,7 @@ func _gorilla_at_sample(point: Vector2) -> int:
 
 
 func _resolve_gorilla_hit(index: int) -> void:
-	_audio.play_cue(475)
+	_audio.play_cue(AudioKeys.GAMEPLAY_GORILLA_HIT)
 	_reset_sun_after_shot()
 	_visuals.set_projectile_visible(false)
 	var winner: int = _round.score_hit(index)

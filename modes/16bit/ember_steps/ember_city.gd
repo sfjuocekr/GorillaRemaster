@@ -8,7 +8,7 @@ func draw_planter(canvas: Node2D, index: int, at: Vector2) -> void:
 		super(canvas,index,at)
 		return
 	stamp(canvas,at-Vector2(0,28),Vector2(384,64),Vector2(32,32))
-	if phase == 3:
+	if AmbientPhase.is_night(phase):
 		var aim := at+Vector2(18,-21)
 		var ray := Vector2(13,0).rotated(-.8+.4*sin(clock*.5))
 		canvas.draw_line(aim,aim+ray,Color("f8ba67"),3)

@@ -1,5 +1,8 @@
 extends SceneTree
 
+const Harness := preload("res://tests/render_harness.gd")
+const ModePaths := preload("res://tests/mode_paths.gd")
+
 # Compare the center of the disk against the same scene with it hidden.
 func _initialize() -> void:
 	call_deferred("_run")
@@ -8,19 +11,17 @@ func _initialize() -> void:
 func _sample(view: SubViewport, sun: DayNight, center: Vector2i) -> Image:
 	sun.position = Vector2(center)
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	await process_frame
-	await RenderingServer.frame_post_draw
-	await process_frame
-	await RenderingServer.frame_post_draw
+	await Harness.frame(self, 1)
+	await Harness.frame(self, 1)
 	var at := Vector2i(view.get_canvas_transform() * Vector2(center))
 	var sample := Rect2i(at - Vector2i(3, 3), Vector2i(6, 6))
 	assert(Rect2i(Vector2i.ZERO, view.size).encloses(sample), str(sample))
-	return view.get_texture().get_image().get_region(sample)
+	return Harness.capture_viewport(view).get_region(sample)
 
 
 func _run() -> void:
 	for mode in ["CGA_Day", "CGA", "EGA", "EGA_Night", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
-		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
+		var scene: Node = load(ModePaths.scene(mode)).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var view: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
@@ -28,9 +29,7 @@ func _run() -> void:
 		var sixteen_bit: bool = mode in ["16bit", "neon", "glassgarden", "ember", "polar"]
 		if sixteen_bit:
 			game.camera_zoom = 1.5
-		await process_frame
-		await process_frame
-		await RenderingServer.frame_post_draw
+		await Harness.frame(self, 2)
 		scene.process_mode = Node.PROCESS_MODE_DISABLED
 		var sun := game._visuals._sun
 		var building: Rect2i = game.building_generator.generated_buildings[2]

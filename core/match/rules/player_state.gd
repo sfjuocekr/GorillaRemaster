@@ -1,12 +1,12 @@
 class_name PlayerState
 extends Resource
 
-const Defaults = preload("res://core/config/game_defaults.gd")
+const AIM := preload("res://core/config/aim_defaults.gd")
 
 ## Independent hot-seat settings and score for one player.
 @export var player_name: String = "Player"
-@export var angle_degrees: float = Defaults.AIM_DEFAULT
-@export var velocity: float = Defaults.VELOCITY_DEFAULT
+@export var angle_degrees: float = AIM.new().aim_default
+@export var velocity: float = AIM.new().velocity_default
 @export_range(0, 999) var score: int = 0
 
 

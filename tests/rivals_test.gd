@@ -273,7 +273,7 @@ func _run() -> void:
 	for i in 4:
 		assert(district.season == i)
 		assert(district.scenery.layers[0].texture.resource_path.ends_with("sky%d.png" % i))
-		assert(game._visuals._sun._night == (i == 3))
+		assert(game._visuals._sun._night == AmbientPhase.is_night(i))
 		assert(not city.contains_solid_at(point))
 		assert(game._audio.get_node("Music").playing)
 		press(game,KEY_S)

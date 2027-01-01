@@ -28,9 +28,15 @@ func set_reacting(reacting: bool) -> void:
 	region_rect = Rect2(appearance.night_reacting if reacting else appearance.night_normal) if _night else Rect2(appearance.day_reacting if reacting else appearance.day_normal)
 
 
+## Switches between day and night art. Prefer set_phase() when you hold an AmbientPhase value.
 func set_night(night: bool) -> void:
 	_night = night
 	set_reacting(false)
+
+
+## Shows night art for AmbientPhase.Phase.NIGHT and day art for every other phase.
+func set_phase(phase: int) -> void:
+	set_night(AmbientPhase.is_night(phase))
 
 
 func contains_color(global_point: Vector2) -> bool:

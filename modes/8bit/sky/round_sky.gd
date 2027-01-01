@@ -2,8 +2,6 @@ extends ModeEnvironment
 
 ## Sky, colors, music and window lights that follow the time of day.
 
-enum TimeOfDay { SUNRISE, DAY, SUNSET, NIGHT }
-
 const SKIES: Array[Texture2D] = [
 	preload("res://modes/8bit/art/skies/sunrise.png"),
 	preload("res://modes/8bit/art/skies/day.png"),
@@ -51,7 +49,7 @@ func help_lines() -> PackedStringArray:
 	return PackedStringArray(["[B] BANDANA    " + audio_help()])
 
 
-func time_of_day() -> int:
+func ambient_phase() -> int:
 	return theme.phase
 
 
@@ -59,7 +57,7 @@ func _apply_phase(city: BuildingSkylineGenerator, visuals: GameVisuals) -> void:
 	city.building_fills.modulate = theme.wall_tint()
 	city.outlines.modulate = theme.wall_tint()
 	visuals._sun.self_modulate = theme.sun_tint()
-	visuals.set_sun_night(theme.phase == TimeOfDay.NIGHT)
+	visuals.set_sun_night(AmbientPhase.is_night(theme.phase))
 	$Sky.texture = SKIES[theme.phase]
 
 

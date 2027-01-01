@@ -14,6 +14,9 @@ const SCENES := {
 	"polar": "res://modes/16bit/polar_harbor/prototype_polar.tscn",
 }
 
+## The city-district modes that share the city render checks, in sheet order.
+const CITY_SLUGS := ["glassgarden", "ember", "polar"]
+
 
 static func scene(mode: String) -> String:
 	return SCENES[mode.trim_prefix("prototype_")]

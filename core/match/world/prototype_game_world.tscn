@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://4e06enlar82o"]
 
-[ext_resource type="Script" uid="uid://bbfj6koy3icun" path="res://core/skyline/building_skyline_generator.gd" id="1_etces"]
+[ext_resource type="Script" uid="uid://bbfj6koy3icun" path="res://core/skyline/generators/building_skyline_generator.gd" id="1_etces"]
 [ext_resource type="PackedScene" path="res://core/sky/day_night.tscn" id="4_daynight"]
 [ext_resource type="PackedScene" path="res://core/camera/gameplay_camera.tscn" id="6_camera"]
 

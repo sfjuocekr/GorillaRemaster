@@ -30,7 +30,7 @@ def measure(path):
 
 
 if __name__ == "__main__":
-    files = sorted(p for p in ROOT.glob("modes/**/audio/*/*") if p.suffix in (".wav", ".ogg"))
+    files = sorted(p for pattern in ("modes/**/audio/*/*", "modes/**/soundbank/*") for p in ROOT.glob(pattern) if p.suffix in (".wav", ".ogg"))
     with ThreadPoolExecutor(8) as pool:
         for path, loudness, peak, trim in pool.map(measure, files):
             print(f"{str(path):62} {loudness:6.1f} LUFS  peak {peak:6.1f}  volume_db {trim:+.1f}")

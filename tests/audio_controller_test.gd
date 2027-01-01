@@ -1,20 +1,20 @@
 extends SceneTree
 
-var cues: Array[int] = []
+var cues: Array[StringName] = []
 
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 
-func _record_cue(line: int) -> void:
-	cues.append(line)
+func _record_cue(key: StringName) -> void:
+	cues.append(key)
 
 
 func _check_selected_set() -> void:
 	var cue: AudioCue = AudioCue.new()
-	cue.source_line = 42
-	cue.stream = load("res://modes/classic/shared/audio/sfx/play-931.wav")
+	cue.key = &"test.cue"
+	cue.stream = load("res://modes/classic/soundbank/play-931.wav")
 	cue.max_polyphony = 3
 	cue.restart_on_play = false
 	var selected: AudioCueSet = AudioCueSet.new()
@@ -22,14 +22,14 @@ func _check_selected_set() -> void:
 	var audio: AudioController = AudioController.new()
 	audio.cue_set = selected
 	root.add_child(audio)
-	assert(audio._entries.size() == 1 and audio._entries.has(42), "selected set, cue 42: entry count or lookup")
-	assert(audio.get_child_count() == 1, "selected set, cue 42: player count")
-	assert(audio._entries[42].player.stream == cue.stream, "selected set, cue 42: stream")
-	assert(audio._entries[42].player.max_polyphony == 3, "selected set, cue 42: polyphony")
+	assert(audio.cue_keys().size() == 1 and audio.has_cue(&"test.cue"), "selected set, cue test.cue: entry count or lookup")
+	assert(audio.get_child_count() == 1, "selected set, cue test.cue: player count")
+	assert(audio.get_cue_player(&"test.cue").stream == cue.stream, "selected set, cue test.cue: stream")
+	assert(audio.get_cue_player(&"test.cue").max_polyphony == 3, "selected set, cue test.cue: polyphony")
 	audio.cue_started.connect(_record_cue)
 	cues.clear()
-	audio.play_cue(42)
-	assert(cues == [42], "selected set, cue 42: started signal")
+	audio.play_cue(&"test.cue")
+	assert(cues == [&"test.cue"], "selected set, cue test.cue: started signal")
 	audio.free()
 
 
@@ -47,22 +47,22 @@ func _check_district_audio() -> void:
 	var district = game.environment
 	assert(game._audio.district_players.size() == 5)
 	assert(game._audio.get_node("Music").bus == &"Music")
-	var player: AudioStreamPlayer = game._audio.district_players["bell"]
+	var player: AudioStreamPlayer = game._audio.district_players[AudioKeys.DISTRICT_BELL]
 	assert(player.bus == &"SFX" and player.max_polyphony == 32)
 	var player_id := player.get_instance_id()
 	for i in 40:
-		district.cue("bell")
-	assert(game._audio.district_players["bell"].get_instance_id() == player_id and player.playing)
+		district.cue(AudioKeys.DISTRICT_BELL)
+	assert(game._audio.district_players[AudioKeys.DISTRICT_BELL].get_instance_id() == player_id and player.playing)
 	var event := InputEventAction.new()
 	event.action = &"sound"
 	event.pressed = true
 	district.handle(event)
 	assert(not game._audio.sound_enabled and not player.playing)
-	district.cue("bell")
+	district.cue(AudioKeys.DISTRICT_BELL)
 	assert(not player.playing)
 	district.handle(event)
-	district.cue("bell")
-	assert(player.playing and game._audio.district_players["bell"].get_instance_id() == player_id)
+	district.cue(AudioKeys.DISTRICT_BELL)
+	assert(player.playing and game._audio.district_players[AudioKeys.DISTRICT_BELL].get_instance_id() == player_id)
 	scene.free()
 	assert(not is_instance_id_valid(player_id), "district player survived scene teardown")
 
@@ -77,7 +77,7 @@ func _check_shared_lifecycle() -> void:
 	menu._switch_scene(game_scene)
 	var game: GameController = game_scene.get_node("GameController")
 	assert(game._audio == audio and audio.district_players.size() == 5)
-	var bell: AudioStreamPlayer = audio.district_players["bell"]
+	var bell: AudioStreamPlayer = audio.district_players[AudioKeys.DISTRICT_BELL]
 	var bell_id := bell.get_instance_id()
 	var count := audio.get_child_count()
 	for season in 4:
@@ -86,17 +86,17 @@ func _check_shared_lifecycle() -> void:
 		assert(audio.get_node("Music").playing)
 		assert((audio.get_node("Music").stream as AudioStreamOggVorbis).loop == game.environment.audio_config.district_loop)
 		assert(is_equal_approx(audio.get_node("Music").stream.get_length(), game.environment.audio_config.district_themes[season].get_length()))
-		assert(audio.get_child_count() == count and audio.district_players["bell"].get_instance_id() == bell_id)
+		assert(audio.get_child_count() == count and audio.district_players[AudioKeys.DISTRICT_BELL].get_instance_id() == bell_id)
 	audio.set_music_enabled(false)
-	game.environment.cue("bell")
+	game.environment.cue(AudioKeys.DISTRICT_BELL)
 	assert(bell.playing and not audio.music_enabled)
 	audio.set_sound_enabled(false)
 	assert(not bell.playing and not audio.sound_enabled)
-	for id: String in ["apex", "bell", "brick", "snap", "victory"]:
-		audio.play_district_cue(id)
-		assert(not audio.district_players[id].playing)
-	audio.play_cue(475)
-	assert(not audio._entries[475].player.playing)
+	for key: StringName in [AudioKeys.DISTRICT_APEX, AudioKeys.DISTRICT_BELL, AudioKeys.DISTRICT_BRICK, AudioKeys.DISTRICT_SNAP, AudioKeys.DISTRICT_VICTORY]:
+		audio.play_district_cue(key)
+		assert(not audio.district_players[key].playing)
+	audio.play_cue(AudioKeys.GAMEPLAY_GORILLA_HIT)
+	assert(not audio.get_cue_player(AudioKeys.GAMEPLAY_GORILLA_HIT).playing)
 	audio.set_music_enabled(true)
 	assert(audio.music_enabled and not audio.sound_enabled)
 	game.start_match()
@@ -133,8 +133,8 @@ func _check_levels() -> void:
 		assert(level > -40.0 and level <= 6.0, bus)
 	var config: GameAudioConfig = load("res://modes/16bit/shared/audio/district_audio.tres")
 	assert(config.theme_volumes_db.size() == config.district_themes.size())
-	for id: String in config.district_cues:
-		assert(config.cue_volumes_db.has(id), id)
+	for key: StringName in config.district_cues:
+		assert(config.cue_volumes_db.has(key), String(key))
 	var main: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(main)
 	var menu: Control = main.get_node("MainMenu")
@@ -149,15 +149,15 @@ func _check_levels() -> void:
 		menu._finish_intro()
 		var scene: Node = mode.instantiate_match()
 		menu._switch_scene(scene)
-		for entry: AudioController.CueEntry in audio._entries.values():
-			assert(is_equal_approx(entry.player.volume_db, entry.cue.volume_db), mode.label)
+		for key: StringName in audio.cue_keys():
+			assert(is_equal_approx(audio.get_cue_player(key).volume_db, audio.get_cue(key).volume_db), mode.label)
 		var sky: ModeEnvironment = scene.get_node("GameController").environment
 		if "playlists" in sky:
 			for playlist: MusicPlaylist in sky.playlists:
 				assert(playlist.volumes_db.size() == playlist.tracks.size(), mode.label)
 			assert(is_equal_approx(audio.get_node("Music").volume_db, _track_volume(sky)), mode.label)
-		for id: String in audio.district_players:
-			assert(is_equal_approx(audio.district_players[id].volume_db, config.cue_volumes_db[id]), id)
+		for key: StringName in audio.district_players:
+			assert(is_equal_approx(audio.district_players[key].volume_db, config.cue_volumes_db[key]), String(key))
 			assert(is_equal_approx(audio.get_node("Music").volume_db, config.theme_volumes_db[sky.season]), mode.label)
 		menu._restore_menu(scene)
 		scene.free()
@@ -211,6 +211,14 @@ func _run() -> void:
 	_check_district_audio()
 	_check_shared_lifecycle()
 	var classic: AudioCueSet = load("res://modes/classic/shared/audio/classic_gameplay_cues.tres")
+	# Each gameplay cue with its sound file number (play-<number>.wav).
+	var gameplay_files := [
+		[AudioKeys.GAMEPLAY_LAUNCH, 931],
+		[AudioKeys.GAMEPLAY_BUILDING_HIT, 267],
+		[AudioKeys.GAMEPLAY_GORILLA_HIT, 475],
+		[AudioKeys.GAMEPLAY_VICTORY_A, 1138],
+		[AudioKeys.GAMEPLAY_VICTORY_B, 1141],
+	]
 	for mode: String in ["CGA", "EGA", "8bit"]:
 		var prototype: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
 		root.add_child(prototype)
@@ -219,21 +227,23 @@ func _run() -> void:
 		assert(audio.cue_bus == &"SFX" and audio.get_node("Music").bus == &"Music")
 		assert(audio.get_parent() == game, "%s: audio controller parent" % mode)
 		assert(audio.cue_set == (load("res://modes/8bit/audio/8bit_gameplay_cues.tres") if mode == "8bit" else classic), "%s: cue set" % mode)
-		assert(audio._entries.size() == 5 and audio.get_child_count() == 6, "%s: cue entries or player count (931, 267, 475, 1138, 1141)" % mode)
-		assert(game.find_children("*", "AudioStreamPlayer", false, false).is_empty(), "%s: unexpected game audio players (cues 931, 267, 475, 1138, 1141)" % mode)
-		for line: int in [931, 267, 475, 1138, 1141]:
-			var player: AudioStreamPlayer = audio.get_node("Cue%d" % line)
-			assert(player.get_parent() == audio, "%s cue %d: player parent" % [mode, line])
-			assert(player.stream == load("res://modes/%s/audio/sfx/play-%d.wav" % ["8bit" if mode == "8bit" else "classic/shared", line]), "%s cue %d: stream" % [mode, line])
-			assert(not player.playing, "%s cue %d: initial playback" % [mode, line])
-			assert(player.max_polyphony == (8 if line in [1138, 1141] else 1), "%s cue %d: polyphony" % [mode, line])
-			assert(audio._entries[line].cue.restart_on_play == (line not in [1138, 1141]), "%s cue %d: restart behavior" % [mode, line])
+		assert(audio.cue_keys().size() == 5 and audio.get_child_count() == 6, "%s: cue entries or player count (launch, building hit, gorilla hit, victory a, victory b)" % mode)
+		assert(game.find_children("*", "AudioStreamPlayer", false, false).is_empty(), "%s: unexpected game audio players (launch, building hit, gorilla hit, victory a, victory b)" % mode)
+		for pair: Array in gameplay_files:
+			var key: StringName = pair[0]
+			var number: int = pair[1]
+			var player: AudioStreamPlayer = audio.get_cue_player(key)
+			assert(player.get_parent() == audio, "%s cue %s: player parent" % [mode, key])
+			assert(player.stream == load("res://modes/%s/soundbank/play-%d.wav" % ["8bit" if mode == "8bit" else "classic", number]), "%s cue %s: stream" % [mode, key])
+			assert(not player.playing, "%s cue %s: initial playback" % [mode, key])
+			assert(player.max_polyphony == (8 if key in [AudioKeys.GAMEPLAY_VICTORY_A, AudioKeys.GAMEPLAY_VICTORY_B] else 1), "%s cue %s: polyphony" % [mode, key])
+			assert(audio.get_cue(key).restart_on_play == (key not in [AudioKeys.GAMEPLAY_VICTORY_A, AudioKeys.GAMEPLAY_VICTORY_B]), "%s cue %s: restart behavior" % [mode, key])
 		audio.cue_started.connect(_record_cue)
 		cues.clear()
 		game._fire_shot()
-		assert(cues == [931] and audio._entries[931].player.playing, "%s cue 931: shot sequence" % mode)
+		assert(cues == [AudioKeys.GAMEPLAY_LAUNCH] and audio.get_cue_player(AudioKeys.GAMEPLAY_LAUNCH).playing, "%s cue launch: shot sequence" % mode)
 		game._round.resolve_miss()
-		assert(cues == [931], "%s cue 931: miss sequence" % mode)
+		assert(cues == [AudioKeys.GAMEPLAY_LAUNCH], "%s cue launch: miss sequence" % mode)
 		game.start_match()
 		cues.clear()
 		game._fire_shot()
@@ -241,29 +251,29 @@ func _run() -> void:
 		game._visuals._banana.position = Vector2(building.position) + Vector2(building.size) * 0.5
 		game._projectile_velocity = Vector2.ZERO
 		game._advance_projectile(0.001)
-		assert(audio._entries[267].player.playing)
-		assert(cues == [931, 267], "%s cues 931, 267: building hit sequence" % mode)
+		assert(audio.get_cue_player(AudioKeys.GAMEPLAY_BUILDING_HIT).playing)
+		assert(cues == [AudioKeys.GAMEPLAY_LAUNCH, AudioKeys.GAMEPLAY_BUILDING_HIT], "%s cues launch, building hit: building hit sequence" % mode)
 		game.start_match()
 		cues.clear()
 		game._fire_shot()
 		var hit_index: int = game._gorilla_at_sample(game._visuals.gorilla_collision_bounds(1).get_center())
-		assert(hit_index == 1, "%s cue 475: gorilla hit target" % mode)
+		assert(hit_index == 1, "%s cue gorilla hit: gorilla hit target" % mode)
 		game._resolve_gorilla_hit(hit_index)
-		assert(audio._entries[475].player.playing and cues == [931, 475])
+		assert(audio.get_cue_player(AudioKeys.GAMEPLAY_GORILLA_HIT).playing and cues == [AudioKeys.GAMEPLAY_LAUNCH, AudioKeys.GAMEPLAY_GORILLA_HIT])
 		game._process(0.5)
-		assert(audio._entries[1138].player.playing)
-		assert(cues == [931, 475, 1138], "%s cues 931, 475, 1138: gorilla hit sequence" % mode)
+		assert(audio.get_cue_player(AudioKeys.GAMEPLAY_VICTORY_A).playing)
+		assert(cues == [AudioKeys.GAMEPLAY_LAUNCH, AudioKeys.GAMEPLAY_GORILLA_HIT, AudioKeys.GAMEPLAY_VICTORY_A], "%s cues launch, gorilla hit, victory a: gorilla hit sequence" % mode)
 		for step: int in range(7):
 			game._process(0.2)
-		assert(audio._entries[1141].player.playing)
-		assert(cues == [931, 475, 1138, 1141, 1138, 1141, 1138, 1141, 1138, 1141], "%s cues 1138, 1141: celebration sequence" % mode)
+		assert(audio.get_cue_player(AudioKeys.GAMEPLAY_VICTORY_B).playing)
+		assert(cues == [AudioKeys.GAMEPLAY_LAUNCH, AudioKeys.GAMEPLAY_GORILLA_HIT, AudioKeys.GAMEPLAY_VICTORY_A, AudioKeys.GAMEPLAY_VICTORY_B, AudioKeys.GAMEPLAY_VICTORY_A, AudioKeys.GAMEPLAY_VICTORY_B, AudioKeys.GAMEPLAY_VICTORY_A, AudioKeys.GAMEPLAY_VICTORY_B, AudioKeys.GAMEPLAY_VICTORY_A, AudioKeys.GAMEPLAY_VICTORY_B], "%s cues victory a, victory b: celebration sequence" % mode)
 		game._process(0.2)
-		assert(cues.size() == 10, "%s cues 1138, 1141: celebration count" % mode)
+		assert(cues.size() == 10, "%s cues victory a, victory b: celebration count" % mode)
 		game.start_match()
 		if mode == "8bit":
 			assert(audio.get_node("Music").playing, "music continues after match reset")
-		for entry: AudioController.CueEntry in audio._entries.values():
-			assert(not entry.player.playing, "%s cue %d: playback after match reset" % [mode, entry.cue.source_line])
+		for key: StringName in audio.cue_keys():
+			assert(not audio.get_cue_player(key).playing, "%s cue %s: playback after match reset" % [mode, key])
 		prototype.free()
 	await create_timer(0.2).timeout
 	print("Audio controller checks passed")

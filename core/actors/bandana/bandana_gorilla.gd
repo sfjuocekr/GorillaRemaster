@@ -3,12 +3,15 @@ extends "res://core/actors/gorilla/gorilla_actor.gd"
 ## An animated gorilla that breathes while idle and wears a bandana.
 
 const ATLAS_POSES := [0, 2, 3, 4]
+const GAMEPLAY := preload("res://core/config/gameplay_defaults.gd")
 
 var clip_column: int:
 	set(value):
 		_set_column(value)
 
 var _idle_elapsed := 0.0
+## Timing of the bandana animation, read from the gameplay resource.
+var _timing: GameplayDefaults = GAMEPLAY.new()
 
 
 func configure(player: int) -> void:
@@ -28,7 +31,7 @@ func throw_origin() -> Vector2:
 
 
 func show_victory(step: int) -> void:
-	_sample_clip("victory", float(step % 3) * 0.2 + 0.001)
+	_sample_clip("victory", float(step % 3) * _timing.bandana_pose_spacing + 0.001)
 
 
 func set_pose(pose: int) -> void:
@@ -38,7 +41,7 @@ func set_pose(pose: int) -> void:
 func advance_idle(delta: float, duration: float) -> void:
 	_idle_elapsed = fposmod(_idle_elapsed + delta, duration * 2.0)
 	if visible:
-		_sample_clip("idle", float(floori(_idle_elapsed / duration)) * 0.5 + 0.001)
+		_sample_clip("idle", float(floori(_idle_elapsed / duration)) * _timing.bandana_idle_half_cycle + 0.001)
 
 
 func _set_column(column: int) -> void:

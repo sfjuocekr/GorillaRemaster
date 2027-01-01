@@ -3,14 +3,12 @@ extends Node
 
 signal theme_changed(phase: int)
 
-enum TimeOfDay { SUNRISE, DAY, SUNSET, NIGHT }
-
 # Shared theme data. Keep phase values stable for future state replication.
 const SKY_PALETTES = TimeOfDayDefaults.SKY_PALETTES
 @export var defaults: TimeOfDayDefaults = TimeOfDayDefaults.new()
 const WINDOW_BAND := 0
 
-var phase: int = TimeOfDay.DAY
+var phase: int = AmbientPhase.Phase.DAY
 
 
 func set_phase(value: int) -> void:

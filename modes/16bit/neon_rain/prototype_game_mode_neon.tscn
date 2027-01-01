@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ob27hgkkiufv"]
 
-[ext_resource type="Script" path="res://core/skyline/grid_skyline.gd" id="1_grid_skyline"]
+[ext_resource type="Script" path="res://core/skyline/generators/grid_skyline.gd" id="1_grid_skyline"]
 [ext_resource type="Resource" path="res://modes/16bit/shared/city/street_layout.tres" id="2_street_layout"]
 [ext_resource type="PackedScene" path="res://core/match/world/prototype_game_world.tscn" id="3_prototype_game_world"]
 [ext_resource type="Resource" path="res://modes/16bit/shared/sky/celestial_beacons.tres" id="4_celestial_beacons"]

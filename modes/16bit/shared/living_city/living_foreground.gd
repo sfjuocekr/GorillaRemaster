@@ -9,7 +9,7 @@ var city: Node2D
 func _draw() -> void:
 	var phase: int = city.phase
 	var clock: float = city.clock
-	var night := phase == 3
+	var night := AmbientPhase.is_night(phase)
 	var dim := Color("bdc9eb") if night else Color.WHITE
 	for i in 10:
 		var p := Vector2(128*i,390+(i%3)*3)

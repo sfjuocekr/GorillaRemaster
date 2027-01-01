@@ -2,60 +2,60 @@
 
 [ext_resource type="Script" uid="uid://dspqoqrmpfx6f" path="res://core/audio/audio_cue_set.gd" id="1_set"]
 [ext_resource type="Script" uid="uid://8rew0ujcds23" path="res://core/audio/audio_cue.gd" id="2_cue"]
-[ext_resource type="AudioStream" uid="uid://be18vlh33qy4w" path="res://modes/classic/shared/audio/sfx/beep-572.wav" id="audio_572"]
-[ext_resource type="AudioStream" uid="uid://bsre2tp7pc7yi" path="res://modes/classic/shared/audio/sfx/play-638.wav" id="audio_638"]
-[ext_resource type="AudioStream" uid="uid://o4mlrr6gb51c" path="res://modes/classic/shared/audio/sfx/play-643.wav" id="audio_643"]
-[ext_resource type="AudioStream" uid="uid://coudwom4ljgk1" path="res://modes/classic/shared/audio/sfx/play-648.wav" id="audio_648"]
-[ext_resource type="AudioStream" uid="uid://c105pvj73y6uk" path="res://modes/classic/shared/audio/sfx/play-653.wav" id="audio_653"]
-[ext_resource type="AudioStream" uid="uid://da488kf78080" path="res://modes/classic/shared/audio/sfx/play-659.wav" id="audio_659"]
-[ext_resource type="AudioStream" uid="uid://cps0vptveh20p" path="res://modes/classic/shared/audio/sfx/play-663.wav" id="audio_663"]
-[ext_resource type="AudioStream" uid="uid://cbp6ycngiwewv" path="res://modes/classic/shared/audio/sfx/play-689.wav" id="audio_689"]
+[ext_resource type="AudioStream" uid="uid://be18vlh33qy4w" path="res://modes/classic/soundbank/beep-572.wav" id="audio_572"]
+[ext_resource type="AudioStream" uid="uid://bsre2tp7pc7yi" path="res://modes/classic/soundbank/play-638.wav" id="audio_638"]
+[ext_resource type="AudioStream" uid="uid://o4mlrr6gb51c" path="res://modes/classic/soundbank/play-643.wav" id="audio_643"]
+[ext_resource type="AudioStream" uid="uid://coudwom4ljgk1" path="res://modes/classic/soundbank/play-648.wav" id="audio_648"]
+[ext_resource type="AudioStream" uid="uid://c105pvj73y6uk" path="res://modes/classic/soundbank/play-653.wav" id="audio_653"]
+[ext_resource type="AudioStream" uid="uid://da488kf78080" path="res://modes/classic/soundbank/play-659.wav" id="audio_659"]
+[ext_resource type="AudioStream" uid="uid://cps0vptveh20p" path="res://modes/classic/soundbank/play-663.wav" id="audio_663"]
+[ext_resource type="AudioStream" uid="uid://cbp6ycngiwewv" path="res://modes/classic/soundbank/play-689.wav" id="audio_689"]
 
 [sub_resource type="Resource" id="cue_689"]
 script = ExtResource("2_cue")
-source_line = 689
+key = &"menu.title"
 stream = ExtResource("audio_689")
 volume_db = -6.0
 
 [sub_resource type="Resource" id="cue_638"]
 script = ExtResource("2_cue")
-source_line = 638
+key = &"menu.intro_melody_1"
 stream = ExtResource("audio_638")
 volume_db = -6.5
 
 [sub_resource type="Resource" id="cue_643"]
 script = ExtResource("2_cue")
-source_line = 643
+key = &"menu.intro_melody_2"
 stream = ExtResource("audio_643")
 volume_db = -7.5
 
 [sub_resource type="Resource" id="cue_648"]
 script = ExtResource("2_cue")
-source_line = 648
+key = &"menu.intro_melody_3"
 stream = ExtResource("audio_648")
 volume_db = -8.0
 
 [sub_resource type="Resource" id="cue_653"]
 script = ExtResource("2_cue")
-source_line = 653
+key = &"menu.intro_melody_4"
 stream = ExtResource("audio_653")
 volume_db = -7.5
 
 [sub_resource type="Resource" id="cue_659"]
 script = ExtResource("2_cue")
-source_line = 659
+key = &"menu.intro_dance_a"
 stream = ExtResource("audio_659")
 volume_db = -2.5
 
 [sub_resource type="Resource" id="cue_663"]
 script = ExtResource("2_cue")
-source_line = 663
+key = &"menu.intro_dance_b"
 stream = ExtResource("audio_663")
 volume_db = -2.5
 
 [sub_resource type="Resource" id="cue_572"]
 script = ExtResource("2_cue")
-source_line = 572
+key = &"menu.beep"
 stream = ExtResource("audio_572")
 volume_db = -13.5
 

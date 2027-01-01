@@ -1,6 +1,6 @@
 extends Node2D
 
-const INK := Color("241e43")
+const CityScenery := preload("res://modes/16bit/shared/city/city_scenery.gd")
 @onready var margins: Node2D = $Margins
 @onready var info: Label = $Information
 var last := ["", ""]
@@ -51,6 +51,6 @@ func _draw_margins() -> void:
 	var top := camera_center.y - half_view.y
 	var bottom := camera_center.y + half_view.y
 	if top < 0:
-		margins.draw_rect(Rect2(left, top, half_view.x * 2.0, -top), INK)
+		margins.draw_rect(Rect2(left, top, half_view.x * 2.0, -top), CityScenery.INK)
 	if bottom > world_height:
-		margins.draw_rect(Rect2(left, world_height, half_view.x * 2.0, bottom - world_height), INK)
+		margins.draw_rect(Rect2(left, world_height, half_view.x * 2.0, bottom - world_height), CityScenery.INK)
