@@ -34,15 +34,15 @@ func _check() -> void:
 	var bare := GameController.new()
 	bare._apply_resource_settings()
 	assert(bare.aim_settings != null and bare.gameplay_settings != null and bare.impact_settings != null)
-	assert(bare.aim_settings.aim_default == AimDefaults.new().aim_default and bare.aim_default == AimDefaults.new().aim_default)
-	assert(bare.gameplay_settings.round_count == GameplayDefaults.new().round_count and bare.round_count == GameplayDefaults.new().round_count)
-	assert(bare.gameplay_settings.gravity == GameplayDefaults.new().gravity and bare.gravity == GameplayDefaults.new().gravity)
-	assert(bare.impact_settings.hold == ImpactDefaults.new().hold and bare.impact_hold == ImpactDefaults.new().hold)
+	assert(bare.aim_settings.aim_default == AimDefaults.new().aim_default and bare.aim_values().aim_default == AimDefaults.new().aim_default)
+	assert(bare.gameplay_settings.round_count == GameplayDefaults.new().round_count and bare.gameplay_values().round_count == GameplayDefaults.new().round_count)
+	assert(bare.gameplay_settings.gravity == GameplayDefaults.new().gravity and bare.gameplay_values().gravity == GameplayDefaults.new().gravity)
+	assert(bare.impact_settings.hold == ImpactDefaults.new().hold and bare.impact_values().hold == ImpactDefaults.new().hold)
 	bare.free()
 	var game := GameController.new()
-	game.aim_default = 37.0
+	game.aim_values().aim_default = 37.0
 	game._apply_resource_settings()
-	assert(game.aim_default == 37.0)
+	assert(game.aim_values().aim_default == 37.0)
 	var aim_resource: AimDefaults = load("res://core/config/aim_defaults.tres")
 	var gameplay_resource: GameplayDefaults = load("res://core/config/gameplay_defaults.tres")
 	var impact_resource: ImpactDefaults = load("res://core/config/impact_defaults.tres")
@@ -52,9 +52,9 @@ func _check() -> void:
 	game._apply_resource_settings()
 	# The controller works on copies: its values match the resources it was given.
 	assert(game.aim_settings != aim_resource and game.gameplay_settings != gameplay_resource and game.impact_settings != impact_resource)
-	assert(game.aim_default == aim_resource.aim_default and game.round_count == gameplay_resource.round_count and game.impact_hold == impact_resource.hold)
-	assert(game.aim_settings.aim_default == game.aim_default and game.gameplay_settings.round_count == game.round_count)
-	assert(game.aim_default == AimDefaults.new().aim_default and game.round_count == GameplayDefaults.new().round_count and game.impact_hold == ImpactDefaults.new().hold)
+	assert(game.aim_values().aim_default == aim_resource.aim_default and game.gameplay_values().round_count == gameplay_resource.round_count and game.impact_values().hold == impact_resource.hold)
+	assert(game.aim_settings.aim_default == game.aim_values().aim_default and game.gameplay_settings.round_count == game.gameplay_values().round_count)
+	assert(game.aim_values().aim_default == AimDefaults.new().aim_default and game.gameplay_values().round_count == GameplayDefaults.new().round_count and game.impact_values().hold == ImpactDefaults.new().hold)
 	game.aim_settings = game.aim_settings.duplicate() as AimDefaults
 	game.gameplay_settings = game.gameplay_settings.duplicate() as GameplayDefaults
 	game.impact_settings = game.impact_settings.duplicate() as ImpactDefaults
@@ -62,7 +62,7 @@ func _check() -> void:
 	game.gameplay_settings.gravity = 7.5
 	game.impact_settings.hold = 0.75
 	game._apply_resource_settings()
-	assert(game.aim_default == 37.0 and game.gravity == 7.5 and game.impact_hold == 0.75)
+	assert(game.aim_values().aim_default == 37.0 and game.gameplay_values().gravity == 7.5 and game.impact_values().hold == 0.75)
 	game.free()
 	var authored: PlayerState = load("res://core/config/player_defaults.tres")
 	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")

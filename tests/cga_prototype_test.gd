@@ -77,7 +77,7 @@ func _check_projectile(controller: GameController) -> void:
 		controller._advance_projectile(1.0 / 60.0)
 		steps += 1
 	if controller.phase == GameController.Phase.IMPACT_PAUSE:
-		controller._round.advance(controller.impact_hold)
+		controller._round.advance(controller.impact_values().hold)
 	assert(steps < 1200 and controller.active_player_index == 1)
 	controller._process(0.5)
 	assert(controller.phase == GameController.Phase.AIMING)
@@ -101,7 +101,7 @@ func _check_scoring(controller: GameController) -> void:
 	assert(controller.phase == GameController.Phase.VICTORY_DANCE)
 	_advance_victory_animation(controller)
 	assert(controller.round_number == 2 and controller.phase == GameController.Phase.AIMING)
-	controller.round_count = 2
+	controller.gameplay_values().round_count = 2
 	controller._fire_shot()
 	controller._resolve_gorilla_hit(1)
 	controller._process(0.5)

@@ -163,7 +163,7 @@ func _refresh() -> void:
 	_help_label.text = "\n".join(help)
 	if not aiming:
 		_help_label.hide()
-	_round_label.text = "ROUND %d/%d" % [_controller.round_number, _controller.round_count]
+	_round_label.text = "ROUND %d/%d" % [_controller.round_number, _controller.gameplay_values().round_count]
 	_score_label.text = "%d - %d" % [players[0].score, players[1].score]
 	_match_label.text = ""
 	_message_label.visible = (_controller.phase == GameController.Phase.VICTORY_DANCE or _controller.phase == GameController.Phase.ROUND_PAUSE) \

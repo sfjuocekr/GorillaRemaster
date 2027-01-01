@@ -15,6 +15,8 @@ const HitBurst = preload("res://core/actors/effects/gorilla_hit_burst.gd")
 var impact_step_duration: float = 0.05
 var banana_frame_duration: float = 0.1
 var idle_frame_duration: float = 0.5
+## Gameplay values of the match, handed to the gorillas by configure().
+var timing := GameplayDefaults.new()
 ## One per gorilla that wears a bandana, in player order.
 var bandanas: Array[Bandana] = []
 var world_root: Node2D
@@ -34,6 +36,7 @@ func configure(parent: Node2D, screen_size: Vector2, sun_center_x: float) -> voi
 	bandanas.clear()
 	for index in _gorilla_sprites.size():
 		var gorilla := _gorilla_sprites[index]
+		gorilla.timing = timing
 		gorilla.configure(index)
 		if gorilla.bandana:
 			bandanas.append(gorilla.bandana)

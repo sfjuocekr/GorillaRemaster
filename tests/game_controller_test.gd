@@ -44,8 +44,8 @@ func _is_night(controller: GameController) -> bool:
 func _check_wind_trajectory(controller: GameController) -> void:
 	controller.start_match()
 	var original_wind: int = controller.wind
-	var original_gravity: float = controller.gravity
-	controller.gravity = 10.0
+	var original_gravity: float = controller.gameplay_values().gravity
+	controller.gameplay_values().gravity = 10.0
 	for player_index: int in [0, 1]:
 		controller.active_player_index = player_index
 		var player: PlayerState = controller.player_one if player_index == 0 else controller.player_two
@@ -79,7 +79,7 @@ func _check_wind_trajectory(controller: GameController) -> void:
 		if not (controller._visuals._banana.position.is_equal_approx(expected_position)):
 			_fail_check()
 			return
-	controller.gravity = original_gravity
+	controller.gameplay_values().gravity = original_gravity
 	controller.wind = original_wind
 	controller.start_match()
 
@@ -104,14 +104,14 @@ func _check_descending_roof_impact(controller: GameController) -> void:
 	var roof: int = bounds.position.y
 	var impact: Vector2 = Vector2(x + 0.5, roof + 0.5)
 	var before: Image = generator.destruction_image.duplicate()
-	var previous_gravity: float = controller.gravity
-	controller.gravity = 0.0
+	var previous_gravity: float = controller.gameplay_values().gravity
+	controller.gameplay_values().gravity = 0.0
 	controller._fire_shot()
 	controller._visuals._banana.position = Vector2(x + 0.5, roof - 2.5)
 	controller._projectile_velocity = Vector2(0, 40)
 	controller._advance_projectile(0.1)
-	controller._round.advance(controller.impact_hold)
-	controller.gravity = previous_gravity
+	controller._round.advance(controller.impact_values().hold)
+	controller.gameplay_values().gravity = previous_gravity
 	if not (controller.phase == GameController.Phase.TURN_PAUSE):
 		_fail_check()
 		return
@@ -156,7 +156,7 @@ func _check_descending_roof_impact(controller: GameController) -> void:
 
 
 func _check_side_impacts(controller: GameController) -> void:
-	var original_gravity: float = controller.gravity
+	var original_gravity: float = controller.gameplay_values().gravity
 	for owner: int in [0, 1]:
 		controller.start_match()
 		var generator: BuildingSkylineGenerator = controller.building_generator
@@ -176,13 +176,13 @@ func _check_side_impacts(controller: GameController) -> void:
 			_fail_check()
 			return
 		controller.active_player_index = owner
-		controller.gravity = 0.0
+		controller.gameplay_values().gravity = 0.0
 		controller.wind = 0
 		controller._fire_shot()
 		controller._visuals._banana.position = start
 		controller._projectile_velocity = Vector2(direction * 40.0, 0)
 		controller._advance_projectile(0.2)
-		controller._round.advance(controller.impact_hold)
+		controller._round.advance(controller.impact_values().hold)
 		if not (controller.phase == GameController.Phase.TURN_PAUSE):
 			_fail_check()
 			return
@@ -194,7 +194,7 @@ func _check_side_impacts(controller: GameController) -> void:
 			return
 		if not _check_crater_pixels(before, generator.destruction_image, size, impact, controller._explosion_radius):
 			return
-	controller.gravity = original_gravity
+	controller.gameplay_values().gravity = original_gravity
 	controller.start_match()
 
 
@@ -374,14 +374,14 @@ func _detect_and_resolve_gorilla(controller: GameController, point: Vector2) -> 
 
 
 func _check_projectile_resolution(controller: GameController) -> void:
-	var original_gravity: float = controller.gravity
+	var original_gravity: float = controller.gameplay_values().gravity
 	for owner: int in [0, 1]:
 		for victim: int in [0, 1]:
 			controller.start_match()
 			controller.active_player_index = owner
 			controller._fire_shot()
 			controller.wind = 0
-			controller.gravity = 0.0
+			controller.gameplay_values().gravity = 0.0
 			var origin: Vector2 = controller._visuals.gorilla_collision_bounds(owner).get_center()
 			controller._visuals._banana.position = origin
 			controller._projectile_velocity = Vector2.ZERO
@@ -433,7 +433,7 @@ func _check_projectile_resolution(controller: GameController) -> void:
 	if not (controller.player_one.score == 0 and controller.player_two.score == 0 and not controller._visuals._banana.visible):
 		_fail_check()
 		return
-	controller.gravity = original_gravity
+	controller.gameplay_values().gravity = original_gravity
 	controller.start_match()
 	victory_events.clear()
 
@@ -584,15 +584,15 @@ func _fail_check() -> void:
 func _check_configurable_settings() -> void:
 	var scene: Node = load("res://modes/classic/ega/prototype_EGA.tscn").instantiate()
 	var game: GameController = scene.get_node("GameController")
-	game.aim_min = 20.0
-	game.aim_max = 70.0
-	game.aim_default = 30.0
-	game.velocity_min = 25.0
-	game.velocity_max = 80.0
-	game.velocity_default = 40.0
-	game.banana_frame_duration = 0.3
-	game.idle_frame_duration = 0.7
-	game.impact_step_duration = 0.2
+	game.aim_values().aim_min = 20.0
+	game.aim_values().aim_max = 70.0
+	game.aim_values().aim_default = 30.0
+	game.aim_values().velocity_min = 25.0
+	game.aim_values().velocity_max = 80.0
+	game.aim_values().velocity_default = 40.0
+	game.gameplay_values().banana_frame_duration = 0.3
+	game.gameplay_values().idle_frame_duration = 0.7
+	game.impact_values().step_duration = 0.2
 	root.add_child(scene)
 	assert(game.player_one.angle_degrees == 30.0 and game.player_two.velocity == 40.0)
 	game.player_one.angle_degrees = 20.0
@@ -1046,7 +1046,7 @@ func _check_input_repeat(controller: GameController) -> void:
 func _check_projectile_behavior(controller: GameController, generator: BuildingSkylineGenerator) -> void:
 
 	_check_wind_trajectory(controller)
-	if not (is_equal_approx(controller.banana_speed, 1.0)):
+	if not (is_equal_approx(controller.gameplay_values().banana_speed, 1.0)):
 		_fail_check()
 		return
 	controller._fire_shot()
@@ -1077,7 +1077,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 	controller._advance_projectile(0.02)
 	var expected_position: Vector2 = controller._visuals._banana.position
 	var expected_velocity: Vector2 = controller._projectile_velocity
-	controller.banana_speed = 2.0
+	controller.gameplay_values().banana_speed = 2.0
 	controller._fire_shot()
 	controller._visuals._banana.position = launch_position
 	controller._projectile_velocity = launch_velocity
@@ -1091,7 +1091,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 	if not (is_equal_approx(controller._projectile_elapsed, 0.04)):
 		_fail_check()
 		return
-	controller.banana_speed = 1.0
+	controller.gameplay_values().banana_speed = 1.0
 	controller.start_match()
 	controller._fire_shot()
 	if not (controller.phase == GameController.Phase.PROJECTILE):
@@ -1105,7 +1105,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 		controller._advance_projectile(1.0 / 60.0)
 		flight_steps += 1
 	if controller.phase == GameController.Phase.IMPACT_PAUSE:
-		controller._process(controller.impact_hold)
+		controller._process(controller.impact_values().hold)
 	if not (flight_steps < 1200):
 		_fail_check()
 		return
@@ -1152,7 +1152,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 	controller._projectile_velocity = Vector2.ZERO
 	controller._advance_projectile(0.001)
 	if controller.phase == GameController.Phase.IMPACT_PAUSE:
-		controller._round.advance(controller.impact_hold)
+		controller._round.advance(controller.impact_values().hold)
 	if not (controller.phase == GameController.Phase.TURN_PAUSE and victory_events.is_empty()):
 		_fail_check()
 		return
@@ -1321,7 +1321,7 @@ func _check_cga_scenarios() -> void:
 	cga_controller._visuals._banana.position = Vector2(160.0, -1000.0)
 	cga_controller._projectile_velocity = Vector2(40.0, 0.0)
 	cga_controller.wind = 0
-	cga_controller.gravity = 0.0
+	cga_controller.gameplay_values().gravity = 0.0
 	var cga_flight_steps: int = 0
 	while cga_controller.phase == GameController.Phase.PROJECTILE and cga_flight_steps < 1200:
 		cga_controller._advance_projectile(1.0 / 60.0)

@@ -29,7 +29,7 @@ func _observe(node: Node) -> void:
 
 func _capture_settings(node: GameController) -> void:
 	if is_instance_valid(node):
-		entered_settings = {"one": node.player_one.player_name, "two": node.player_two.player_name, "rounds": node.round_count, "gravity": node.gravity}
+		entered_settings = {"one": node.player_one.player_name, "two": node.player_two.player_name, "rounds": node.gameplay_values().round_count, "gravity": node.gameplay_values().gravity}
 
 func _assert_invalid_inputs(menu: Control, field: LineEdit, values: Array[String]) -> void:
 	for invalid: String in values:
@@ -282,8 +282,8 @@ func _run() -> void:
 		assert(entered_settings.two == ("Player 2" if mode == 0 else "Bob"))
 		assert(entered_settings.rounds == (3 if mode == 0 else 99))
 		assert(is_equal_approx(entered_settings.gravity, 9.8 if mode == 0 else 12.5))
-		assert(controller.player_one.player_name == entered_settings.one and controller.round_count == entered_settings.rounds)
-		assert(is_equal_approx(controller.gravity, entered_settings.gravity))
+		assert(controller.player_one.player_name == entered_settings.one and controller.gameplay_values().round_count == entered_settings.rounds)
+		assert(is_equal_approx(controller.gameplay_values().gravity, entered_settings.gravity))
 		assert(controller.match_seed == (123456 if mode == 0 else 0))
 		if mode == 4:
 			assert(controller._visuals.bandanas[0].style == 4)

@@ -70,7 +70,7 @@ func _wide_sky_coverage() -> void:
 		game.wind = 3
 		game.environment.particles = false
 		for zoom in [1.0, 1.25, 1.5]:
-			game.camera_zoom = zoom
+			game.set_camera_zoom(zoom)
 			for moving in [false, true]:
 				game.environment.motion = moving
 				for edge in [0.0, 1280.0]:

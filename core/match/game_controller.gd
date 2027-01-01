@@ -14,10 +14,14 @@ const ProjectileCollision = preload("res://core/match/rules/shot_resolver.gd").P
 ## Scenery and sounds of the mode, found in the world scene.
 var environment: ModeEnvironment
 
-## Authored values. Null resources are replaced by default instances when the controller starts.
-@export var aim_settings: AimDefaults
-@export var gameplay_settings: GameplayDefaults
-@export var impact_settings: ImpactDefaults
+## Authored values. Assigning one stores a copy, so changes made through this controller, before
+## or after it enters the tree, never reach a shared resource. Null means the script defaults.
+@export var aim_settings: AimDefaults:
+	set(value): aim_settings = value.duplicate() as AimDefaults if value != null else null
+@export var gameplay_settings: GameplayDefaults:
+	set(value): gameplay_settings = value.duplicate() as GameplayDefaults if value != null else null
+@export var impact_settings: ImpactDefaults:
+	set(value): impact_settings = value.duplicate() as ImpactDefaults if value != null else null
 
 const GameplayCamera = preload("res://core/camera/gameplay_camera.gd")
 const CAMERA_SCENE = preload("res://core/camera/gameplay_camera.tscn")
@@ -58,118 +62,12 @@ func impact_values() -> ImpactDefaults:
 	return impact_settings
 
 
-# Compatibility accessors: the values live in the settings resources above.
-# They let older callers read and write by name; new code should use the resources.
-## Rounds per match. Stored in gameplay_settings.
-var round_count: int:
-	get: return gameplay_values().round_count
-	set(value):
-		var settings := gameplay_values()
-		settings.round_count = value
-## Gravity in world units per second squared. Stored in gameplay_settings.
-var gravity: float:
-	get: return gameplay_values().gravity
-	set(value):
-		var settings := gameplay_values()
-		settings.gravity = value
-## Projectile speed multiplier. Stored in gameplay_settings.
-var banana_speed: float:
-	get: return gameplay_values().banana_speed
-	set(value):
-		var settings := gameplay_values()
-		settings.banana_speed = value
-## Camera zoom, clamped to 1.0 to 2.0 on write. Stored in gameplay_settings.
-var camera_zoom: float:
-	get: return gameplay_values().camera_zoom
-	set(value):
-		var settings := gameplay_values()
-		settings.camera_zoom = clampf(value, 1.0, 2.0)
-		if is_instance_valid(_camera) and _camera.zooms and _camera.is_inside_tree():
-			_apply_camera_zoom()
-var victory_pose_duration: float:
-	get: return gameplay_values().victory_pose_duration
-	set(value):
-		var settings := gameplay_values()
-		settings.victory_pose_duration = value
-var victory_pose_count: int:
-	get: return gameplay_values().victory_pose_count
-	set(value):
-		var settings := gameplay_values()
-		settings.victory_pose_count = value
-var turn_pause: float:
-	get: return gameplay_values().turn_pause
-	set(value):
-		var settings := gameplay_values()
-		settings.turn_pause = value
-var round_pause: float:
-	get: return gameplay_values().round_pause
-	set(value):
-		var settings := gameplay_values()
-		settings.round_pause = value
-var banana_frame_duration: float:
-	get: return gameplay_values().banana_frame_duration
-	set(value):
-		var settings := gameplay_values()
-		settings.banana_frame_duration = value
-var idle_frame_duration: float:
-	get: return gameplay_values().idle_frame_duration
-	set(value):
-		var settings := gameplay_values()
-		settings.idle_frame_duration = value
-## Launch angle limits and start values in degrees. Stored in aim_settings.
-var aim_min: float:
-	get: return aim_values().aim_min
-	set(value):
-		var settings := aim_values()
-		settings.aim_min = value
-var aim_max: float:
-	get: return aim_values().aim_max
-	set(value):
-		var settings := aim_values()
-		settings.aim_max = value
-var aim_default: float:
-	get: return aim_values().aim_default
-	set(value):
-		var settings := aim_values()
-		settings.aim_default = value
-## Launch velocity limits and start value. Stored in aim_settings.
-var velocity_min: float:
-	get: return aim_values().velocity_min
-	set(value):
-		var settings := aim_values()
-		settings.velocity_min = value
-var velocity_max: float:
-	get: return aim_values().velocity_max
-	set(value):
-		var settings := aim_values()
-		settings.velocity_max = value
-var velocity_default: float:
-	get: return aim_values().velocity_default
-	set(value):
-		var settings := aim_values()
-		settings.velocity_default = value
-## Held-key repeat timing in seconds. Stored in aim_settings.
-var aim_repeat_initial_delay: float:
-	get: return aim_values().repeat_initial_delay
-	set(value):
-		var settings := aim_values()
-		settings.repeat_initial_delay = value
-var aim_repeat_interval: float:
-	get: return aim_values().repeat_interval
-	set(value):
-		var settings := aim_values()
-		settings.repeat_interval = value
-## Impact pause and step timing in seconds. Stored in impact_settings.
-var impact_hold: float:
-	get: return impact_values().hold
-	set(value):
-		var settings := impact_values()
-		settings.hold = value
-var impact_step_duration: float:
-	get: return impact_values().step_duration
-	set(value):
-		var settings := impact_values()
-		settings.step_duration = value
+## Sets the zoom of this match, clamped to 1.0 to 2.0, and applies it to a running camera at once.
+func set_camera_zoom(value: float) -> void:
+	gameplay_values().camera_zoom = clampf(value, 1.0, 2.0)
+	if is_instance_valid(_camera) and _camera.zooms and _camera.is_inside_tree():
+		_apply_camera_zoom()
+
 
 var menu_settings_applied: bool = false
 var phase: Phase = Phase.AIMING
@@ -232,14 +130,13 @@ func _ready() -> void:
 		player_one = PlayerState.new()
 	if player_two == null:
 		player_two = PlayerState.new()
-	# Resource presets are opt-in so existing per-scene Inspector overrides survive.
 	_apply_resource_settings()
 	# Players are mutable runtime state, never the authored resource itself.
 	player_one = player_one.duplicate(true) as PlayerState
 	player_two = player_two.duplicate(true) as PlayerState
 	if state_controller.pending_match_setup:
-		round_count = state_controller.round_count
-		gravity = state_controller.gravity
+		gameplay_values().round_count = state_controller.round_count
+		gameplay_values().gravity = state_controller.gravity
 		initial_seed = state_controller.initial_seed
 		player_one.player_name = state_controller.player_names[0]
 		player_two.player_name = state_controller.player_names[1]
@@ -256,6 +153,7 @@ func _ready() -> void:
 	_explosion_radius = building_generator.layout.explosion_radius
 	_visuals = world_root.get_node("RuntimeGameVisuals") as GameVisuals
 	_shot_resolver.configure(_visuals, building_generator)
+	_visuals.timing = gameplay_values()
 	_visuals.banana_frame_duration = gameplay_values().banana_frame_duration
 	_visuals.idle_frame_duration = gameplay_values().idle_frame_duration
 	_visuals.impact_step_duration = impact_values().step_duration
@@ -267,12 +165,11 @@ func _ready() -> void:
 	start_match(initial_seed)
 
 
-## Makes sure all three settings resources exist, and gives this controller its own copies.
-## Match setup and runtime overrides then change these copies, never the authored resources.
+## Makes sure all three settings resources exist. Their setters already made them private copies.
 func _apply_resource_settings() -> void:
-	aim_settings = aim_values().duplicate() as AimDefaults
-	gameplay_settings = gameplay_values().duplicate() as GameplayDefaults
-	impact_settings = impact_values().duplicate() as ImpactDefaults
+	aim_values()
+	gameplay_values()
+	impact_values()
 
 
 func _process(delta: float) -> void:

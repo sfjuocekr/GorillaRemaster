@@ -12,6 +12,8 @@ var atlas_coords := Vector2i.ZERO
 var rest_bounds: Rect2
 ## Only dressed gorillas have one.
 var bandana: Bandana
+## Gameplay values of the match, for animated gorillas.
+var timing := GameplayDefaults.new()
 var _authored_origins: Array[Vector2] = []
 var _source: TileSetAtlasSource
 

@@ -33,11 +33,11 @@ func capture(game: GameController) -> void:
 		"version": SNAPSHOT_VERSION,
 		"match_seed": game.match_seed,
 		"round_number": game.round_number,
-		"round_count": game.round_count,
+		"round_count": game.gameplay_values().round_count,
 		"phase": int(game.phase),
 		"active_player_index": game.active_player_index,
 		"wind": game.wind,
-		"gravity": game.gravity,
+		"gravity": game.gameplay_values().gravity,
 		"players": [
 			_player_data(game.player_one),
 			_player_data(game.player_two),

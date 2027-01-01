@@ -28,7 +28,7 @@ func _run() -> void:
 		game.start_match(18)
 		var sixteen_bit: bool = mode in ["16bit", "neon", "glassgarden", "ember", "polar"]
 		if sixteen_bit:
-			game.camera_zoom = 1.5
+			game.set_camera_zoom(1.5)
 		await Harness.frame(self, 2)
 		scene.process_mode = Node.PROCESS_MODE_DISABLED
 		var sun := game._visuals._sun

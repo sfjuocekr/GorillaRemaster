@@ -22,9 +22,9 @@ func press(game: GameController, code: Key) -> void:
 func finish_round(game: GameController, loser: int, owner: int) -> void:
 	game._round.shooter = owner
 	game._resolve_gorilla_hit(loser)
-	game._process(game.impact_hold + .05)
+	game._process(game.impact_values().hold + .05)
 	game._process(5)
-	game._process(game.round_pause + .05)
+	game._process(game.gameplay_values().round_pause + .05)
 
 
 func _run() -> void:
@@ -32,7 +32,7 @@ func _run() -> void:
 		var level: Node = load(preload("res://tests/mode_paths.gd").scene(path)).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
-		controller.round_count = 2
+		controller.gameplay_values().round_count = 2
 		controller.start_match(18)
 		var first_roofs := controller.building_generator.generated_buildings.duplicate(true)
 		finish_round(controller, 1, 1)
@@ -56,13 +56,13 @@ func _run() -> void:
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		assert(controller.building_generator is GridSkyline and controller.environment.hud != null, path)
-		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.camera_zoom), path)
+		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.gameplay_values().camera_zoom), path)
 		controller.start_match(0)
 		var hud = controller.environment.hud
 		assert(hud.info.get_parent() == controller.get_node("InterfaceController/WindowHUD"), path)
 		assert(hud.margins.z_index == 100, path)
 		for zoom in [1.0, 2.0]:
-			controller.camera_zoom = zoom
+			controller.set_camera_zoom(zoom)
 			for edge in [0.0, 1280.0]:
 				controller._set_camera_target(edge)
 				controller.environment.update_camera_view()
@@ -72,7 +72,7 @@ func _run() -> void:
 				assert(_help(controller).visible, path)
 				press(controller, KEY_H)
 				assert(not _help(controller).visible, path)
-		controller.camera_zoom = 2.0
+		controller.set_camera_zoom(2.0)
 		assert(controller._camera.limit_top == 0)
 		controller.camera_follow_y = true
 		controller.player_one.angle_degrees = 85
@@ -84,7 +84,7 @@ func _run() -> void:
 		assert(controller.phase == GameController.Phase.PROJECTILE, path)
 		assert(not _help(controller).visible and hud.last[0] != "", path)
 		assert(controller._camera.position.y < 480.0 - controller._camera_half_view().y, path)
-		controller.round_count = 2
+		controller.gameplay_values().round_count = 2
 		controller.start_match(18)
 		var first_roofs := controller.building_generator.generated_buildings.duplicate(true)
 		finish_round(controller, 1, 1)
@@ -146,14 +146,14 @@ func _run() -> void:
 		assert(is_equal_approx(absf(game._camera.position.x - edge), game._camera_half_view().x))
 	# Pre-ready zoom overrides and live framing use the same camera calculation.
 	var preset := SCENE.instantiate()
-	preset.get_node("GameController").camera_zoom = 1.25
+	preset.get_node("GameController").set_camera_zoom(1.25)
 	root.add_child(preset)
 	assert(preset.get_node("GameController")._camera.zoom.is_equal_approx(Vector2.ONE * 1.25))
 	preset.free()
 	game.start_match(18)
 	game.wind = 3
 	for zoom in [1.0, 1.25, 1.5, 2.0]:
-		game.camera_zoom = zoom
+		game.set_camera_zoom(zoom)
 		var half: Vector2 = Vector2(1280, 720) / zoom / 2.0
 		assert(game._camera_half_view().is_equal_approx(half))
 		assert(game._camera.limit_top == 0 if zoom >= 1.5 else game._camera.limit_top < 0)
@@ -161,14 +161,14 @@ func _run() -> void:
 		if zoom < 1.5:
 			assert(is_equal_approx(game._camera.position.y, 240.0))
 		assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, game._camera.position.y + half.y - 8.0))
-	game.camera_zoom = 2.0
+	game.set_camera_zoom(2.0)
 	game._set_camera_target(600, 400)
 	assert(is_equal_approx(game._camera.position.y, 480.0 - game._camera_half_view().y))
 	game._set_camera_target(600, 100)
 	assert(game._camera.position.y < 480.0 - game._camera_half_view().y)
 	game._camera.zoom = Vector2.ONE
 	game._process(0.0)
-	assert(game._camera.zoom.is_equal_approx(Vector2.ONE * game.camera_zoom))
+	assert(game._camera.zoom.is_equal_approx(Vector2.ONE * game.gameplay_values().camera_zoom))
 	assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(100)))
 	game.gorilla_positions[game.active_player_index].y = 120.0
 	game._focus_active_player()
@@ -205,9 +205,9 @@ func _run() -> void:
 		if game._projectile_velocity.y > 0 and game._camera.position.y > highest_camera + 2.0:
 			saw_descent = true
 		if step == 20:
-			game.camera_zoom = 1.25
+			game.set_camera_zoom(1.25)
 			assert(is_equal_approx(game._camera.position.y, 240.0))
-			game.camera_zoom = 2.0
+			game.set_camera_zoom(2.0)
 			assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(game._visuals._banana.position.y)))
 	assert(highest_camera < bottom and saw_descent)
 	# Low targets preserve the foreground; disabling Y keeps the aim framing.
@@ -231,9 +231,9 @@ func _run() -> void:
 	game._round.begin_impact_pause(Vector2(900, 10), RoundController.ImpactResolution.MISS)
 	assert(is_equal_approx(game._camera.position.y, game._camera_half_view().y))
 	game._round.begin_impact_pause(Vector2(900, 50), RoundController.ImpactResolution.MISS)
-	game.camera_zoom = 1.25
+	game.set_camera_zoom(1.25)
 	assert(is_equal_approx(game._camera.position.y, 240.0))
-	game.camera_zoom = 2.0
+	game.set_camera_zoom(2.0)
 	assert(is_equal_approx(game._camera.position.y, game._camera_center_y_for(18)))
 	game._camera.impact_shake_y_enabled = true
 	game._round.impact_elapsed = 1.0 / 48.0
@@ -246,7 +246,7 @@ func _run() -> void:
 	assert(game._camera.offset == Vector2.ZERO)
 	assert(is_equal_approx(game._visuals.wind_indicator.shaft.polygon[0].y, game._camera.position.y + game._camera_half_view().y - 8.0))
 	district.motion = true
-	game._round.advance(game.impact_hold + 0.1)
+	game._round.advance(game.impact_values().hold + 0.1)
 	game._camera.impact_shake_y_enabled = false
 	# Camera presets are editable, including immediate transitions at zero blend.
 	game._camera.subject_headroom = 40.0
@@ -300,12 +300,12 @@ func _run() -> void:
 	game._projectile_velocity = Vector2(96,0)
 	game._step_projectile(.5)
 	assert(district.bell_hit and game.player_one.score == 0)
-	game.round_count = 1
+	game.gameplay_values().round_count = 1
 	game._resolve_gorilla_hit(1)
 	assert(game.player_one.score == 1 and district.burst_time == 0)
-	game._process(game.impact_hold + .05)
+	game._process(game.impact_values().hold + .05)
 	game._process(5)
-	game._process(game.round_pause + .05)
+	game._process(game.gameplay_values().round_pause + .05)
 	assert(game.phase == GameController.Phase.MATCH_OVER)
 	press(game,KEY_T)
 	assert(game.phase == GameController.Phase.AIMING and game.active_player_index == 1)
@@ -318,7 +318,7 @@ func _run() -> void:
 			break
 	assert(game.phase == game.Phase.AIMING or game.phase == game.Phase.MATCH_OVER)
 	# The defeated player starts the next round, including after a self-hit.
-	game.round_count = 3
+	game.gameplay_values().round_count = 3
 	game.start_match(123456)
 	var sequence: Array = [city.generated_buildings.duplicate(true)]
 	finish_round(game, 1, 1)
@@ -352,7 +352,7 @@ func _run() -> void:
 	assert(game.phase == game.Phase.AIMING and game.active_player_index == 0)
 	assert(game.match_seed != 123456 and game.replay_available)
 	# A drawn match uses the final round loser for the next match.
-	game.round_count = 2
+	game.gameplay_values().round_count = 2
 	finish_round(game, 1, 0)
 	finish_round(game, 0, 1)
 	assert(game.player_one.score == game.player_two.score)

@@ -287,7 +287,7 @@ func _ready() -> void:
 	assert(is_equal_approx(visuals._banana.rotation, PI / 2.0))
 	visuals._banana.appearance = original_appearance
 	game.start_match(12345)
-	game.round_count = 8
+	game.gameplay_values().round_count = 8
 	var tracks := {}
 	var colors := {}
 	for step: int in range(8):
