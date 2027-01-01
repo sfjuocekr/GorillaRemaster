@@ -10,6 +10,7 @@ config_version=5
 
 [application]
 
+config/name="Gorillas: Reassembled"
 run/main_scene="uid://doyf40aamshna"
 config/features=PackedStringArray("4.8", "C#")
 run/delta_smoothing=false
