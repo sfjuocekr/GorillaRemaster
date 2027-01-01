@@ -300,25 +300,25 @@ func _create_8bit_building(bounds: Rect2i, color_attribute: int, building_index:
 	# Shops pair a display window with an entrance. Larger bays add a side room.
 	var residential := span >= 16
 	var bay_width := 6 if residential else 4
-	var bay_count := (span + 1) / (bay_width + 1)
+	var bay_count := floori(float(span) / float(bay_width + 1))
 	# Reserve the main entrance independently of the private doors.
 	# A one-tile door can only be centered on an odd number of columns.
 	var entrances := [start, start + span - 1]
 	if columns % 2 == 1:
-		entrances.insert(1, columns / 2)
+		entrances.insert(1, floori(float(columns) / 2))
 	var entrance: int = entrances[posmod(random_seed * 2 + building_index, entrances.size())]
 	for dy: int in range(2):
 		detail.set_cell(Vector2i(entrance, rows - 2 + dy), 0, Vector2i(13, family_row + dy))
 	# Test whole units on a regular grid before registering any lights or doors.
-	var pitch := (span - bay_width) / (bay_count - 1)
-	var inset := (span - bay_width - pitch * (bay_count - 1)) / 2
+	var pitch := floori(float(span - bay_width) / (bay_count - 1))
+	var inset := floori(float(span - bay_width - pitch * (bay_count - 1)) / 2)
 	var survivors := 0
 	for bay: int in range(bay_count):
 		var left := start + inset + bay * pitch
 		if entrance < left - 1 or entrance > left + bay_width:
 			survivors += 1
 	# Center the remaining units in equal shares of the available frontage.
-	var centered := entrance == columns / 2
+	var centered := entrance == floori(float(columns) / 2)
 	var first := start + (2 if entrance == start else 0)
 	var usable := span - (0 if centered else 2)
 	# A lone tenant gets a display frontage with the private door nearest the lobby.
@@ -328,7 +328,7 @@ func _create_8bit_building(bounds: Rect2i, color_attribute: int, building_index:
 			wide_count = 3 if usable >= 16 else 2
 		bay_width = 1 + 3 * wide_count
 	for bay: int in range(survivors):
-		var x := first + ((2 * bay + 1) * usable - survivors * bay_width) / (2 * survivors)
+		var x := first + floori(float((2 * bay + 1) * usable - survivors * bay_width) / (2 * survivors))
 		if centered:
 			# Preserve a wall tile on either side of the lobby.
 			x = mini(x, entrance - bay_width - 1) if bay == 0 else maxi(x, entrance + 2)
@@ -350,7 +350,7 @@ func _create_8bit_building(bounds: Rect2i, color_attribute: int, building_index:
 			roll += 1
 	# Move a single pipe only into a continuous wall between street bays.
 	if (random_seed + building_index) % 3 == 0:
-		var middle := columns / 2
+		var middle := floori(float(columns) / 2)
 		for offset: int in [0, -1, 1, -2, 2]:
 			var candidate := middle + offset
 			# Keep both sides of each entrance clear.
@@ -381,13 +381,13 @@ func _make_8bit_window_layout(start: int, span: int, building_index: int) -> Arr
 		var pitch := 0
 		for width: int in unit:
 			pitch += width + 1
-		var count := (span + 1) / pitch
+		var count := floori(float(span + 1) / pitch)
 		if count < 2:
 			continue
 		layout.clear()
 		# Distribute leftover wall between apartments, never inside a unit.
 		var spare := span + 1 - count * pitch
-		var margin := spare / (count + 1)
+		var margin := floori(float(spare) / (count + 1))
 		for apartment: int in range(count):
 			var x := start + margin + apartment * pitch
 			x += roundi(float(apartment * (spare - 2 * margin)) / (count - 1))

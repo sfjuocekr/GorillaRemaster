@@ -11,7 +11,7 @@ func _stamp(canvas: Node2D, pos: Vector2, uv: Vector2, size: Vector2, flip := fa
 	var extent := Vector2(-cell.x if flip else cell.x,cell.y)
 	for y in range(0,int(size.y),32):
 		for x in range(0,int(size.x),32):
-			var dest := pos.round()+Vector2(size.x-cell.x-x if flip else x,y)
+			var dest := pos.round()+Vector2(size.x-cell.x-x if flip else float(x),float(y))
 			canvas.draw_texture_rect_region(LIFE,Rect2(dest,extent),Rect2(uv+Vector2(x,y),cell),tint)
 
 

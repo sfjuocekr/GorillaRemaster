@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/day_night.tscn" id="4_daynight"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/gameplay_camera.tscn" id="6_camera"]
 
-[node name="GameWorld" type="Node2D" unique_id=1757524508 node_paths=PackedStringArray("building_fills", "outlines", "windows")]
+[node name="GameWorlds" type="Node2D" unique_id=1757524508 node_paths=PackedStringArray("building_fills", "outlines", "windows")]
 texture_filter = 1
 script = ExtResource("1_etces")
 building_fills = NodePath("Buildings")

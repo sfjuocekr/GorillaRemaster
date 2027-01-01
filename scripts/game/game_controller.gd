@@ -118,16 +118,16 @@ var _projectile_elapsed: float:
 	get: return _visuals._banana.elapsed
 	set(value): _visuals._banana.elapsed = value
 var _phase_timer: float = 0.0
-var _impact_resolution: ImpactResolution = ImpactResolution.NONE
-var _impact_camera_x: float = 0.0
-var _impact_camera_y: float = 0.0
+var _impact_resolution: ImpactResolution
+var _impact_camera_x: float
+var _impact_camera_y: float
 var _impact_elapsed: float = 0.0
 @onready var _shot_resolver = $ShotResolver
 var _owner_was_cleared: bool:
 	get: return _shot_resolver.owner_was_cleared
 	set(value): _shot_resolver.owner_was_cleared = value
-var _victory_winner: int = -1
-var _victory_step: int = 0
+var _victory_winner: int
+var _victory_step: int
 var shared_audio: AudioController
 @onready var _audio: AudioController = shared_audio if shared_audio != null else $AudioController
 var _aim = preload("res://scripts/game/aim_controller.gd").new()
@@ -135,9 +135,14 @@ var _round = preload("res://scripts/game/round_controller.gd").new()
 
 
 func _ready() -> void:
+	_camera_target = Vector2(0, 0)
+	_impact_resolution = ImpactResolution.NONE
+	_impact_camera_x = 0.0
+	_impact_camera_y = 0.0
+	_victory_winner = -1
+	_victory_step = 0
 	_round.game = self
 	_round.victory_pose_started.connect(victory_pose_started.emit)
-	add_child(_shot_resolver)
 	_aim.aim_changed.connect(_update_hud)
 	_aim.shot_requested.connect(_on_shot_requested)
 	# Running a mode directly skips the main scene and its shared state.

@@ -40,12 +40,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/Vector2(854,480))
 	for i in 4:
 		if kind == 0:
-			var width: float = layers[i].get_width()
-			var offset := -fposmod(elapsed * i * scroll_speed, width)
-			var x := offset
+			var _width: float = layers[i].get_width()
+			var x := -fposmod(elapsed * i * scroll_speed, _width)
 			while x < 854.0:
 				draw_texture(layers[i], Vector2(roundf(x), 0))
-				x += width
+				x += _width
 			continue
 		var grid: Array = layers[i]
 		if grid.is_empty() or grid[0].is_empty():
@@ -57,7 +56,7 @@ func _draw() -> void:
 			for y in grid.size():
 				for x in grid[y].size():
 					var tile: int = grid[y][x]
-					draw_texture_rect_region(atlas, Rect2(roundf(repeat_x) + x * 32, y * 32, 32, 32), Rect2(tile % 48 * 32, tile / 48 * 32, 32, 32))
+					draw_texture_rect_region(atlas, Rect2(roundi(repeat_x) + x * 32, y * 32, 32, 32), Rect2(tile % 48 * 32, floori(float(tile) / 48) * 32, 32, 32))
 			repeat_x += width
 	draw_rect(Rect2(0,0,854,480),Color(.035,.025,.12,.43))
 	if kind == 1:

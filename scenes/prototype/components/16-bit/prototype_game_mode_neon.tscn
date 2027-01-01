@@ -1,35 +1,32 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ob27hgkkiufv"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/prototype_game_world.tscn" id="base"]
-[ext_resource type="TileSet" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="sky"]
-[ext_resource type="Resource" path="res://resources/celestial/beacons.tres" id="sun"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/cities/neon_rain.tscn" id="environment"]
+[ext_resource type="PackedScene" uid="uid://4e06enlar82o" path="res://scenes/prototype/components/prototype_game_world.tscn" id="base"]
+[ext_resource type="PackedScene" uid="uid://c1kyrpht57kq8" path="res://scenes/prototype/components/16-bit/cities/neon_rain.tscn" id="environment"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/match_environment.tscn" id="match"]
-[ext_resource type="Resource" path="res://resources/cities/neon.tres" id="city"]
-
+[ext_resource type="TileSet" uid="uid://d3o6m1f0feveu" path="res://assets/8bit/tilemaps/skyline-8bit.tres" id="sky"]
+[ext_resource type="Resource" path="res://resources/celestial/beacons.tres" id="sun"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/animated_visuals.tscn" id="visuals"]
 
-[node name="GameWorld" instance=ExtResource("base")]
-source_mode = 2
+[node name="GameWorld" unique_id=52570272 instance=ExtResource("base")]
 neon_street = true
+source_mode = 2
 
-[node name="DayNight" parent="." index="0"]
+[node name="DayNight" parent="." index="0" unique_id=439661747]
 appearance = ExtResource("sun")
 
-[node name="Buildings" parent="." index="1"]
+[node name="Buildings" parent="." index="1" unique_id=179788760]
 tile_set = ExtResource("sky")
 
-[node name="Outlines" parent="." index="2"]
+[node name="Outlines" parent="." index="2" unique_id=1067789786]
 tile_set = ExtResource("sky")
 
-[node name="Windows" parent="." index="3"]
+[node name="Windows" parent="." index="3" unique_id=2139616530]
 tile_set = ExtResource("sky")
 
-[node name="RuntimeGameVisuals" parent="." instance=ExtResource("visuals")]
+[node name="RuntimeGameVisuals" parent="." index="5" unique_id=1253995602 instance=ExtResource("visuals")]
 
-[node name="MatchEnvironment" parent="." instance=ExtResource("match")]
+[node name="MatchEnvironment" parent="." index="6" unique_id=2013891056 instance=ExtResource("match")]
 
-[node name="City" parent="MatchEnvironment" instance=ExtResource("environment")]
-definition = ExtResource("city")
+[node name="City" parent="MatchEnvironment" index="3" unique_id=865965788 instance=ExtResource("environment")]
 
 [editable path="MatchEnvironment"]

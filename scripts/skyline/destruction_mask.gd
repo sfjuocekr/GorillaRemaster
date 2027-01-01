@@ -51,7 +51,7 @@ func first_solid_on_segment(start: Vector2, end: Vector2) -> Variant:
 			# boundary when travelling in a negative direction.
 			var end_pixel: Vector2i = Vector2i(floori(end.x), floori(end.y))
 			var end_center: Vector2 = Vector2(end_pixel) + Vector2(0.5, 0.5)
-			return end_center if contains_solid_at(end_center) else null
+			return end_center as Variant if contains_solid_at(end_center) else null
 		if next_x < next_y:
 			pixel.x += step.x
 			next_x += delta_x

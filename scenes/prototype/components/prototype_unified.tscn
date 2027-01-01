@@ -24,7 +24,6 @@ transparent_bg = true
 handle_input_locally = false
 render_target_update_mode = 4
 
-
 [node name="GameController" parent="." unique_id=84599100 instance=ExtResource("3_1peeu")]
 
 [connection signal="playfield_scaled" from="ViewportController" to="GameController/InterfaceController" method="_position_sun" flags=3]

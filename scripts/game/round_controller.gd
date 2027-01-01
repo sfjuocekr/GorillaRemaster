@@ -148,5 +148,3 @@ func _handoff_turn(next_player: int = -1) -> void:
 	game._visuals._set_gorilla_frame(game._projectile_owner, 0)
 	game.active_player_index = next_player if next_player >= 0 else 1 - game._projectile_owner
 	game._focus_active_player()
-
-

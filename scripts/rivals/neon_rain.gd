@@ -59,7 +59,7 @@ func _build_layers(city: BuildingSkylineGenerator, mask: ShaderMaterial, baked: 
 	cornice.material = mask
 	for building in city.generated_buildings:
 		for x in range(building.position.x,building.end.x,8):
-			cornice.set_cell(Vector2i(x/8,building.position.y/8),0,Vector2i(7,0))
+			cornice.set_cell(Vector2i(floori(float(x)/8),floori(float(building.position.y)/8)),0,Vector2i(7,0))
 	planes[4].material = mask
 	signs.material = mask
 	signs.tile_map_data = authored_signs
@@ -118,5 +118,3 @@ func _draw_rain() -> void:
 			continue
 		var at := Vector2((i*179)%1279,388+(i*29)%70)
 		weather.draw_texture_rect_region(RAIN,Rect2(at,Vector2(8,8)),Rect2(24+8*frame,0,8,8),Color(1,1,1,.72))
-
-

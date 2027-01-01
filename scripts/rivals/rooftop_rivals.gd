@@ -59,7 +59,7 @@ func _draw_roofs() -> void:
 			continue
 		var occupied := false
 		for gorilla in game.gorilla_positions:
-			if rect.has_point(Vector2i(gorilla.x,rect.position.y)):
+			if rect.has_point(Vector2i(round(gorilla.x),rect.position.y)):
 				occupied = true
 		roofs.draw_set_transform(pos)
 		if occupied:
@@ -111,4 +111,3 @@ func _draw_weather() -> void:
 			var py := fposmod(i*43+clock*(8+i%17),448)
 			if season == 1: py = 336+sin(clock+i)*44
 			weather.draw_rect(Rect2(x+floorf(px),floorf(py),3 if season!=3 else 2,2),seasonal_data.tints[season])
-

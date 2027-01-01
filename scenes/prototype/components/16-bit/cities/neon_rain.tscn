@@ -1,13 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c1kyrpht57kq8"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/cities/city_layers.tscn" id="base"]
+[ext_resource type="Resource" uid="uid://cwtdwgrg0pyg0" path="res://resources/cities/neon.tres" id="definition"]
+[ext_resource type="Script" uid="uid://yufif55krlhx" path="res://scripts/rivals/neon_rain.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/components/16-bit/environment/neon_walkers.tscn" id="walkers"]
-[ext_resource type="Script" path="res://scripts/rivals/neon_rain.gd" id="script"]
-[ext_resource type="Resource" path="res://resources/cities/neon.tres" id="definition"]
 
-[node name="NeonRain" instance=ExtResource("base")]
+[node name="NeonRain" unique_id=152184458 instance=ExtResource("base")]
 script = ExtResource("script")
 definition = ExtResource("definition")
 
-[node name="Walkers" parent="." instance=ExtResource("walkers")]
+[node name="Decoration" parent="." index="2"]
+tile_map_data = PackedByteArray()
+
+[node name="Walkers" parent="." index="6" unique_id=1256824040 instance=ExtResource("walkers")]
 z_index = 3

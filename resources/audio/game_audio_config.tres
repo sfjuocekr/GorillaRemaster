@@ -35,18 +35,22 @@
 [sub_resource type="Resource" id="phase_0"]
 script = ExtResource("playlist")
 tracks = Array[AudioStream]([ExtResource("p_first-light"), ExtResource("p_early-bird")])
+wav_loop_mode = 1
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("playlist")
 tracks = Array[AudioStream]([ExtResource("p_rooftops"), ExtResource("p_high-noon"), ExtResource("p_kite-race"), ExtResource("p_fruit-market")])
+wav_loop_mode = 1
 
 [sub_resource type="Resource" id="phase_2"]
 script = ExtResource("playlist")
 tracks = Array[AudioStream]([ExtResource("p_afterglow"), ExtResource("p_last-tram")])
+wav_loop_mode = 1
 
 [sub_resource type="Resource" id="phase_3"]
 script = ExtResource("playlist")
 tracks = Array[AudioStream]([ExtResource("p_moonwalk"), ExtResource("p_neon-chase"), ExtResource("p_midnight-express"), ExtResource("p_satellite-glow")])
+wav_loop_mode = 1
 
 [resource]
 script = ExtResource("config")
