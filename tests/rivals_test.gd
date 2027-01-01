@@ -8,6 +8,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _help(game: GameController) -> Label:
+	return game.get_node("InterfaceController")._help_label
+
+
 func press(game: GameController, code: Key) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
@@ -65,9 +69,9 @@ func _run() -> void:
 				assert(hud.camera_center.is_equal_approx(controller._camera.position + controller._camera.offset), path)
 				assert(hud.half_view.is_equal_approx(controller._camera_half_view()), path)
 				press(controller, KEY_H)
-				assert(hud.help.visible, path)
+				assert(_help(controller).visible, path)
 				press(controller, KEY_H)
-				assert(not hud.help.visible, path)
+				assert(not _help(controller).visible, path)
 		controller.camera_zoom = 2.0
 		assert(controller._camera.limit_top == 0)
 		controller.camera_follow_y = true
@@ -78,7 +82,7 @@ func _run() -> void:
 			controller._advance_projectile(1.0 / 60.0)
 			assert(controller._camera.position.y >= controller._camera_half_view().y, path)
 		assert(controller.phase == GameController.Phase.PROJECTILE, path)
-		assert(not hud.help.visible and hud.last[0] != "", path)
+		assert(not _help(controller).visible and hud.last[0] != "", path)
 		assert(controller._camera.position.y < 480.0 - controller._camera_half_view().y, path)
 		controller.round_count = 2
 		controller.start_match(18)
@@ -275,7 +279,7 @@ func _run() -> void:
 		press(game,KEY_S)
 	assert(city.generated_buildings == roofs)
 	press(game,KEY_H)
-	assert(district.hud.help.visible)
+	assert(_help(game).visible)
 	press(game,KEY_M)
 	press(game,KEY_N)
 	press(game,KEY_F)
@@ -289,7 +293,7 @@ func _run() -> void:
 	var left := roundf(game._camera.position.x - game._camera_half_view().x)
 	assert(district.scenery.layers[3].position.x == left - roundf(left * 0.6))
 	press(game,KEY_SPACE)
-	assert(not district.hud.help.visible and district.hud.last[0].contains("45"))
+	assert(not _help(game).visible and district.hud.last[0].contains("45"))
 	press(game,KEY_S)
 	assert(district.season == 0)
 	game._visuals._banana.position = district.bell - Vector2(24,0)

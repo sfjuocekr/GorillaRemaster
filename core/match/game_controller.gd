@@ -230,6 +230,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			start_match(match_seed, true)
 		get_viewport().set_input_as_handled()
 		return
+	if phase == Phase.AIMING and event.is_action_pressed("help"):
+		$InterfaceController.toggle_help()
+		get_viewport().set_input_as_handled()
+		return
 	if environment.handle(event):
 		get_viewport().set_input_as_handled()
 		return

@@ -22,8 +22,15 @@ func setup(controller: GameController) -> void:
 func refresh() -> void:
 	hud.refresh(scenery.location(season), seasonal_data.tints[season], game.phase == game.Phase.AIMING,
 		game.confirmation == game.Confirmation.NONE, game.phase == game.Phase.MATCH_OVER,
-		game.active_player_index, motion, particles,
-		game._audio.music_enabled, game._audio.sound_enabled, scenery.season_label, scenery.particles_label)
+		game.active_player_index)
+
+
+func season_label() -> String:
+	return scenery.season_label
+
+
+func particles_label() -> String:
+	return scenery.particles_label
 
 
 func load_environment() -> void:

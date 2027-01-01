@@ -15,7 +15,7 @@ mouse_filter = 2
 [node name="PlayerTwoHud" type="Label" parent="."]
 mouse_filter = 2
 
-[node name="BandanaHud" type="Label" parent="."]
+[node name="KeysHud" type="Label" parent="."]
 mouse_filter = 2
 
 [node name="RoundHud" type="Label" parent="."]
@@ -32,3 +32,20 @@ mouse_filter = 2
 
 [node name="MessageOverlay" type="Label" parent="."]
 mouse_filter = 2
+
+[node name="HelpHud" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -68.0
+offset_right = 320.0
+offset_bottom = -68.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 1

@@ -3,6 +3,13 @@
 [sub_resource type="StyleBoxFlat" id="confirmation"]
 bg_color = Color(0, 0, 0, 0.94)
 
+[sub_resource type="StyleBoxFlat" id="help"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0, 0, 0, 1)
+
 [sub_resource type="StyleBoxFlat" id="message"]
 content_margin_left = 16.0
 content_margin_top = 8.0
@@ -12,6 +19,10 @@ content_margin_bottom = 8.0
 [resource]
 ConfirmationPanel/styles/panel = SubResource("confirmation")
 HudBottomLabel/base_type = &"HudLabel"
+HudHelp/base_type = &"HudLabel"
+HudHelp/constants/bottom_margin = 68
+HudHelp/font_sizes/font_size = 18
+HudHelp/styles/normal = SubResource("help")
 HudLabel/base_type = &"Label"
 HudLabel/colors/font_color = Color(1, 1, 1, 1)
 HudLabel/colors/font_outline_color = Color(0, 0, 0, 1)

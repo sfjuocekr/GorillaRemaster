@@ -32,6 +32,16 @@ func handle(_event: InputEvent) -> bool:
 	return false
 
 
+## Keys this mode adds to the help panel. Aiming, throwing, restart and exit are always shown.
+func help_lines() -> PackedStringArray:
+	return PackedStringArray() if game._visuals.bandanas.is_empty() else PackedStringArray(["[B] BANDANA"])
+
+
+## Shown in the corner while aiming. Leave it empty if the mode shows the hint elsewhere.
+func keys_hint() -> String:
+	return "[H] KEYS"
+
+
 func launch(_state: PlayerState) -> void:
 	game._audio.play_cue(931)
 

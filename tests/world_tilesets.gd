@@ -166,7 +166,7 @@ func _check_components(game: GameController) -> void:
 	assert(game.scene_file_path.ends_with("/prototype_game_controller.tscn"))
 	var hud := game.get_node("InterfaceController/WindowHUD") as Control
 	assert(hud.scene_file_path.ends_with("/window_hud.tscn"))
-	for label_name in ["PlayerOneHud", "PlayerTwoHud", "BandanaHud", "RoundHud", "ScoreHud", "MatchHud", "ReplayHud", "MessageOverlay"]:
+	for label_name in ["PlayerOneHud", "PlayerTwoHud", "KeysHud", "HelpHud", "RoundHud", "ScoreHud", "MatchHud", "ReplayHud", "MessageOverlay"]:
 		assert(hud.get_node(label_name) is Label)
 	assert(game._camera == game.world_root.get_node("GameplayCamera"))
 	assert(game._camera.scene_file_path.ends_with("/gameplay_camera.tscn"))

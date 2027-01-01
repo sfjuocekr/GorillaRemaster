@@ -1,6 +1,7 @@
 class_name InterfaceController
 extends CanvasLayer
 
+const COMMON_KEYS := "ARROWS  AIM / POWER     SPACE  THROW     [R] RESTART     [E] EXIT"
 const CONFIRMATION_PANEL := preload("res://core/hud/confirmation_panel.tscn")
 ## Labels and panels of the mode. HudLabel constants may set sun_clearance (pixels kept
 ## free above the sun) and footer_margin (small labels close to the bottom edge).
@@ -10,7 +11,8 @@ var _panel_height: float
 
 var _controller: GameController
 var _player_labels: Array[Label] = []
-var _bandana_label: Label
+var _keys_label: Label
+var _help_label: Label
 var _round_label: Label
 var _score_label: Label
 var _match_label: Label
@@ -30,6 +32,10 @@ func _ready() -> void:
 	_panel_height = $WindowHUD.theme.get_constant("panel_height", "HudLabel")
 	var canvas: Control = _build_hud()
 	_build_confirmation_modal(canvas)
+
+
+func toggle_help() -> void:
+	_help_label.visible = not _help_label.visible
 
 
 func _position_sun(top: float, factor: int) -> void:
@@ -53,13 +59,17 @@ func _build_hud() -> Control:
 		_make_label(canvas, "PlayerOneHud", false, false),
 		_make_label(canvas, "PlayerTwoHud", true, false),
 	]
-	_bandana_label = _make_label(canvas, "BandanaHud", true, true)
-	_bandana_label.anchor_left = 2.0 / 3.0
-	_bandana_label.hide()
+	_keys_label = _make_label(canvas, "KeysHud", true, true)
+	_keys_label.hide()
+	_help_label = canvas.get_node("HelpHud")
+	_help_label.theme_type_variation = "HudHelp"
+	# Each mode leaves room for its wind arrow below the panel.
+	_help_label.offset_top = -_help_label.get_theme_constant("bottom_margin")
+	_help_label.offset_bottom = _help_label.offset_top
 	_round_label = _make_label(canvas, "RoundHud", false, true)
 	var compact := hud_theme.has_constant("footer_margin", "HudLabel")
 	if compact:
-		for label: Label in [_round_label, _bandana_label]:
+		for label: Label in [_round_label, _keys_label]:
 			label.offset_bottom = -hud_theme.get_constant("footer_margin", "HudLabel")
 			label.theme_type_variation = "HudSmallLabel"
 	_score_label = _make_label(canvas, "ScoreHud", false, false)
@@ -136,10 +146,20 @@ func _refresh() -> void:
 		_player_labels[index].text = state.player_name.to_upper()
 		if index == _controller.active_player_index and _controller.phase != GameController.Phase.MATCH_OVER:
 			_player_labels[index].text += "\nANGLE %02.0f\nVELOCITY %03.0f" % [state.angle_degrees, state.velocity]
-	_bandana_label.visible = not _controller._visuals.bandanas.is_empty() and _controller.phase == GameController.Phase.AIMING and _controller.confirmation == GameController.Confirmation.NONE
-	if _bandana_label.visible:
+	var aiming := _controller.phase == GameController.Phase.AIMING and _controller.confirmation == GameController.Confirmation.NONE
+	var hints := PackedStringArray()
+	if not _controller.environment.keys_hint().is_empty():
+		hints.append(_controller.environment.keys_hint())
+	if not _controller._visuals.bandanas.is_empty():
 		var bandana := _controller._visuals.bandanas[_controller.active_player_index]
-		_bandana_label.text = "[B] BANDANA  " + bandana.NAMES[bandana.style]
+		hints.append("[B] BANDANA  " + bandana.NAMES[bandana.style])
+	_keys_label.text = "    ".join(hints)
+	_keys_label.visible = aiming and not hints.is_empty()
+	var help := _controller.environment.help_lines()
+	help.append(COMMON_KEYS)
+	_help_label.text = "\n".join(help)
+	if not aiming:
+		_help_label.hide()
 	_round_label.text = "ROUND %d/%d" % [_controller.round_number, _controller.round_count]
 	_score_label.text = "%d - %d" % [players[0].score, players[1].score]
 	_match_label.text = ""

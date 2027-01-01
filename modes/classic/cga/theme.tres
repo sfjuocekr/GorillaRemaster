@@ -5,6 +5,13 @@
 [sub_resource type="StyleBoxFlat" id="confirmation"]
 bg_color = Color(0, 0, 0, 1)
 
+[sub_resource type="StyleBoxFlat" id="help"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0, 0, 0, 1)
+
 [sub_resource type="StyleBoxFlat" id="message"]
 content_margin_left = 16.0
 content_margin_top = 8.0
@@ -18,6 +25,10 @@ HudBottomLabel/colors/font_shadow_color = Color(0, 0, 0, 1)
 HudBottomLabel/constants/shadow_offset_x = 0
 HudBottomLabel/constants/shadow_offset_y = 0
 HudBottomLabel/constants/shadow_outline_size = 4
+HudHelp/base_type = &"HudLabel"
+HudHelp/constants/bottom_margin = 92
+HudHelp/font_sizes/font_size = 18
+HudHelp/styles/normal = SubResource("help")
 HudLabel/base_type = &"Label"
 HudLabel/colors/font_color = Color(1, 1, 1, 1)
 HudLabel/colors/font_outline_color = Color(0, 0, 0, 1)

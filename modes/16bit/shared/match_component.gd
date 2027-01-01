@@ -32,6 +32,8 @@ func _exit_tree() -> void:
 
 # Scenery adapters supplied by the environment.
 func refresh() -> void: pass
+func season_label() -> String: return "SEASON"
+func particles_label() -> String: return "PARTICLES"
 func load_environment() -> void: pass
 func on_bell_hit() -> void: pass
 func on_match_impact() -> void: pass
@@ -53,9 +55,7 @@ func begin_round() -> void:
 func handle(event: InputEvent) -> bool:
 	if game.phase != game.Phase.AIMING:
 		return false
-	if event.is_action_pressed("help"):
-		hud.toggle_help()
-	elif event.is_action_pressed("season"):
+	if event.is_action_pressed("season"):
 		season = (season + 1) % 4
 		start_season = posmod(season - game.round_number + 1, 4)
 		load_environment()
@@ -72,8 +72,25 @@ func handle(event: InputEvent) -> bool:
 		game._audio.set_sound_enabled(not game._audio.sound_enabled)
 	else:
 		return false
-	refresh()
+	game._update_hud()
 	return true
+
+
+func help_lines() -> PackedStringArray:
+	return PackedStringArray([
+		"[S] %s    [B] BANDANA    [K] KNOT    [P] MOTION %s" % [season_label(), _on(motion)],
+		"[F] %s %s    [M] MUSIC %s    [N] FX %s" % [particles_label(), _on(particles),
+			_on(game._audio.music_enabled), _on(game._audio.sound_enabled)],
+	])
+
+
+# The line under the score shows the hint.
+func keys_hint() -> String:
+	return ""
+
+
+func _on(value: bool) -> String:
+	return "ON" if value else "OFF"
 
 
 func cue(id: String) -> void:

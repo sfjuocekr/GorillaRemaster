@@ -59,7 +59,7 @@ func _run() -> void:
 		for expected: int in [2, 3, 4, 5, 0, 1]:
 			game._unhandled_input(_key(KEY_B))
 			assert(visuals.bandanas[0].style == expected)
-			assert(hud._bandana_label.visible and hud._bandana_label.text.contains(Bandana.NAMES[expected]))
+			assert(hud._keys_label.visible and hud._keys_label.text.contains(Bandana.NAMES[expected]))
 			assert(visuals.bandanas[1].style == 3)
 			assert(visuals.gorilla_collision_bounds(0) == bounds)
 		visuals.advance_idle(visuals.idle_frame_duration)
