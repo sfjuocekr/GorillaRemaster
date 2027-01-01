@@ -13,6 +13,7 @@ production/
 /bin/
 /obj/
 /.vs/
+/.vscode/
 *.user
 *.suo
 build/
@@ -20,6 +21,9 @@ build/
 # Godot-MCP
 .mcp.json
 addons/godot_mcp/
+
+# Test framework, only used locally
+addons/gdUnit4/
 
 # Old files
 *.old
