@@ -260,12 +260,15 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 	return true
 
 
-## All text sits on half-transparent black that is no larger than the words.
+## All text is plain, on one see-through black background no larger than the words.
 func _check_backgrounds(interface: InterfaceController) -> void:
-	var half_black := Color(0, 0, 0, 0.5)
-	assert(interface._confirmation_panel.color == half_black)
+	var background := InterfaceController.TEXT_BACKGROUND
+	assert(Color(background.bg_color, 1.0) == Color.BLACK and background.bg_color.a > 0.0 and background.bg_color.a < 1.0)
+	assert(interface._confirmation_panel.color == background.bg_color)
+	assert(interface._confirmation_label.get_theme_constant("outline_size") == 0)
 	for label: Label in interface.get_node("WindowHUD").find_children("*", "Label", false, false):
-		assert((label.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == half_black, str(label.name))
+		assert(label.get_theme_stylebox("normal") == background, str(label.name))
+		assert(label.get_theme_constant("outline_size") == 0, str(label.name))
 		assert(label.size.x <= label.get_combined_minimum_size().x + 1.0, str(label.name))
 		assert(not label.visible or not label.text.is_empty(), str(label.name))
 

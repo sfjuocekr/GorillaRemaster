@@ -4,18 +4,12 @@
 
 [resource]
 HudBottomLabel/base_type = &"HudLabel"
-HudBottomLabel/colors/font_shadow_color = Color(0, 0, 0, 1)
-HudBottomLabel/constants/shadow_offset_x = 0
-HudBottomLabel/constants/shadow_offset_y = 0
-HudBottomLabel/constants/shadow_outline_size = 4
 HudHelp/base_type = &"HudLabel"
 HudHelp/constants/bottom_margin = 92
 HudHelp/font_sizes/font_size = 18
 HudLabel/base_type = &"Label"
 HudLabel/colors/font_color = Color(1, 1, 1, 1)
-HudLabel/colors/font_outline_color = Color(0, 0, 0, 1)
 HudLabel/constants/margin = 24
-HudLabel/constants/outline_size = 2
 HudLabel/font_sizes/font_size = 24
 HudLabel/fonts/font = ExtResource("font")
 HudSmallLabel/base_type = &"HudLabel"
