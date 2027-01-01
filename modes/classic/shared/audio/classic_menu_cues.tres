@@ -15,41 +15,49 @@
 script = ExtResource("2_cue")
 source_line = 689
 stream = ExtResource("audio_689")
+volume_db = -6.0
 
 [sub_resource type="Resource" id="cue_638"]
 script = ExtResource("2_cue")
 source_line = 638
 stream = ExtResource("audio_638")
+volume_db = -6.5
 
 [sub_resource type="Resource" id="cue_643"]
 script = ExtResource("2_cue")
 source_line = 643
 stream = ExtResource("audio_643")
+volume_db = -7.5
 
 [sub_resource type="Resource" id="cue_648"]
 script = ExtResource("2_cue")
 source_line = 648
 stream = ExtResource("audio_648")
+volume_db = -8.0
 
 [sub_resource type="Resource" id="cue_653"]
 script = ExtResource("2_cue")
 source_line = 653
 stream = ExtResource("audio_653")
+volume_db = -7.5
 
 [sub_resource type="Resource" id="cue_659"]
 script = ExtResource("2_cue")
 source_line = 659
 stream = ExtResource("audio_659")
+volume_db = -2.5
 
 [sub_resource type="Resource" id="cue_663"]
 script = ExtResource("2_cue")
 source_line = 663
 stream = ExtResource("audio_663")
+volume_db = -2.5
 
 [sub_resource type="Resource" id="cue_572"]
 script = ExtResource("2_cue")
 source_line = 572
 stream = ExtResource("audio_572")
+volume_db = -13.5
 
 [resource]
 script = ExtResource("1_set")

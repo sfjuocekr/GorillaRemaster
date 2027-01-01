@@ -8,6 +8,8 @@ extends Resource
 @export var menu_cues: AudioCueSet
 ## Music for the intro. Without it the intro plays the original cues.
 @export var intro_theme: AudioStream
+## Evens out how loud the intro theme is; see tools/measure_loudness.py.
+@export_range(-24.0, 24.0, 0.5, "suffix:dB") var intro_volume_db: float = 0.0
 
 
 func instantiate_match() -> Node:

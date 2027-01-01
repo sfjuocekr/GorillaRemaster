@@ -103,7 +103,7 @@ func _check_shared_lifecycle() -> void:
 	assert(audio.get_child_count() == count and not audio.sound_enabled and audio.music_enabled)
 	menu._restore_menu(game_scene)
 	assert(audio.district_players.is_empty() and not is_instance_id_valid(bell_id))
-	assert(audio.music_enabled and audio.sound_enabled and is_equal_approx(audio.get_node("Music").volume_db, -10.0))
+	assert(audio.music_enabled and audio.sound_enabled and audio.get_node("Music").volume_db > -12.0)
 	game_scene.free()
 	var next_scene: Node = mode.instantiate()
 	menu._switch_scene(next_scene)
@@ -121,13 +121,55 @@ func _press(game: GameController, code: Key) -> void:
 	game._unhandled_input(event)
 
 
+func _track_volume(sky: ModeEnvironment) -> float:
+	var playlist: MusicPlaylist = sky.playlists[sky.theme.phase]
+	return playlist.volumes_db[playlist.tracks.find(sky.last_tracks[sky.theme.phase])]
+
+
+## Levels live on the buses; every recording carries only its own correction.
+func _check_levels() -> void:
+	for bus: String in ["Music", "SFX", "UI"]:
+		var level := AudioServer.get_bus_volume_db(AudioServer.get_bus_index(bus))
+		assert(level > -40.0 and level <= 6.0, bus)
+	var config: GameAudioConfig = load("res://modes/16bit/shared/audio/district_audio.tres")
+	assert(config.theme_volumes_db.size() == config.district_themes.size())
+	for id: String in config.district_cues:
+		assert(config.cue_volumes_db.has(id), id)
+	var main: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
+	root.add_child(main)
+	var menu: Control = main.get_node("MainMenu")
+	var audio: AudioController = main.get_node("AudioController")
+	for index in menu._levels.size():
+		menu.level.select(index)
+		menu.level.item_selected.emit(index)
+		var mode: GameMode = menu._levels[index]
+		menu._on_view_intro_pressed()
+		if mode.intro_theme:
+			assert(is_equal_approx(audio.get_node("Music").volume_db, mode.intro_volume_db), mode.label)
+		menu._finish_intro()
+		var scene: Node = mode.instantiate_match()
+		menu._switch_scene(scene)
+		for entry: AudioController.CueEntry in audio._entries.values():
+			assert(is_equal_approx(entry.player.volume_db, entry.cue.volume_db), mode.label)
+		var sky: ModeEnvironment = scene.get_node("GameController").environment
+		if "playlists" in sky:
+			for playlist: MusicPlaylist in sky.playlists:
+				assert(playlist.volumes_db.size() == playlist.tracks.size(), mode.label)
+			assert(is_equal_approx(audio.get_node("Music").volume_db, _track_volume(sky)), mode.label)
+		for id: String in audio.district_players:
+			assert(is_equal_approx(audio.district_players[id].volume_db, config.cue_volumes_db[id]), id)
+			assert(is_equal_approx(audio.get_node("Music").volume_db, config.theme_volumes_db[sky.season]), mode.label)
+		menu._restore_menu(scene)
+		scene.free()
+	main.free()
+
+
 func _check_music_configuration() -> void:
 	var scene: Node = load("res://modes/8bit/prototype_8bit.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var music: AudioStreamPlayer = game._audio.get_node("Music")
 	var sky = game.environment
-	music.volume_db = -23.0
 	sky.theme_rng.seed = 1234
 	sky.starting_phase = 0
 	game.round_number = 1
@@ -138,7 +180,7 @@ func _check_music_configuration() -> void:
 	assert((music.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD)
 	sky.begin_round()
 	assert(sky.last_tracks[0] != first)
-	assert(is_equal_approx(music.volume_db, -23.0))
+	assert(is_equal_approx(music.volume_db, _track_volume(sky)))
 	sky.theme_rng.seed = 1234
 	sky.last_tracks.clear()
 	sky.begin_round()
@@ -157,12 +199,13 @@ func _check_music_configuration() -> void:
 	assert(music.volume_db < -50.0, "a new round must keep the music off")
 	for code: Key in [KEY_M, KEY_N]:
 		_press(game, code)
-	assert(is_equal_approx(music.volume_db, -23.0) and game._audio.sound_enabled)
+	assert(is_equal_approx(music.volume_db, _track_volume(sky)) and game._audio.sound_enabled)
 	cues.clear()
 	scene.free()
 
 
 func _run() -> void:
+	_check_levels()
 	_check_music_configuration()
 	_check_selected_set()
 	_check_district_audio()

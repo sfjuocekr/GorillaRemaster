@@ -81,6 +81,4 @@ func _play_music() -> void:
 	elif track is AudioStreamOggVorbis and track.loop != playlist.ogg_loop:
 		playback_stream = track.duplicate()
 		playback_stream.loop = playlist.ogg_loop
-	var music: AudioStreamPlayer = game._audio.get_node("Music")
-	music.stream = playback_stream
-	music.play()
+	game._audio.play_music(playback_stream, playlist.volumes_db[playlist.tracks.find(track)])

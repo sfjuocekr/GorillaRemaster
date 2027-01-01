@@ -126,8 +126,7 @@ func _on_view_intro_pressed() -> void:
 	_theme_pose_length = 0.0
 	var theme_music := _levels[level.selected].intro_theme
 	if theme_music:
-		_city_intro.stream = theme_music
-		_city_intro.play()
+		_audio.play_music(theme_music, _levels[level.selected].intro_volume_db)
 		_theme_pose_length = theme_music.get_length() / (INTRO_LINES.size() + 1)
 	_intro_panel.show()
 	_intro_step = 0
@@ -289,7 +288,6 @@ func _restore_menu(game: Node) -> void:
 	_refresh_accents()
 	_audio.get_node("Music").stop()
 	_audio.clear_district()
-	_audio.get_node("Music").volume_db = -10.0
 	_audio.cue_bus = &"UI"
 	_audio.select_cues(_levels[level.selected].menu_cues)
 	game.queue_free()

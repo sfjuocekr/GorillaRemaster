@@ -73,6 +73,7 @@ scene = ExtResource("scene5")
 intro_scene = ExtResource("in2")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("rivals")
+intro_volume_db = -7.0
 
 [sub_resource type="Resource" id="mode6"]
 script = ExtResource("mode")
@@ -81,6 +82,7 @@ scene = ExtResource("scene6")
 intro_scene = ExtResource("in3")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("neon")
+intro_volume_db = -6.0
 
 [sub_resource type="Resource" id="mode7"]
 script = ExtResource("mode")
@@ -89,6 +91,7 @@ scene = ExtResource("scene7")
 intro_scene = ExtResource("in4")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("glassgarden")
+intro_volume_db = -5.0
 
 [sub_resource type="Resource" id="mode8"]
 script = ExtResource("mode")
@@ -97,6 +100,7 @@ scene = ExtResource("scene8")
 intro_scene = ExtResource("in5")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("ember")
+intro_volume_db = -4.0
 
 [sub_resource type="Resource" id="mode9"]
 script = ExtResource("mode")
@@ -105,6 +109,7 @@ scene = ExtResource("scene9")
 intro_scene = ExtResource("in6")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("polar")
+intro_volume_db = -5.5
 
 [resource]
 script = ExtResource("catalog")

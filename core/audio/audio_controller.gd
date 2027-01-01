@@ -1,7 +1,14 @@
 class_name AudioController
 extends Node
 
+## Plays the music and sounds of the menu and the matches.
+## How loud music, effects and the menu are is set once for the whole game, on the
+## Music, SFX and UI buses in the Audio panel (default_bus_layout.tres). The volumes
+## stored with cues and tracks only even out differences between the recordings.
+
 signal cue_started(source_line: int)
+
+const SILENT := -80.0
 
 @export var cue_set: AudioCueSet
 @export var cue_bus: StringName = &"SFX"
@@ -19,24 +26,21 @@ var _entries: Dictionary[int, CueEntry] = {}
 var district_players: Dictionary[String, AudioStreamPlayer] = {}
 var music_enabled := true
 var sound_enabled := true
-# Volume to return to when the music is switched back on.
-var _music_volume := 0.0
+# Evens out the track that is playing.
+var _track_volume := 0.0
 var _district_config: GameAudioConfig
 
 
 func configure_district(config: GameAudioConfig, bell_pitch: float = 1.0) -> void:
 	clear_district()
 	_district_config = config
-	music_enabled = true
-	sound_enabled = true
-	$Music.volume_db = -15.0
 	for id: String in config.district_cues:
 		var player := AudioStreamPlayer.new()
 		player.name = "DistrictCue_" + id
 		player.stream = config.district_cues[id]
 		player.bus = &"SFX"
 		player.max_polyphony = 32
-		player.volume_db = -5.0
+		player.volume_db = config.cue_volumes_db.get(id, 0.0)
 		player.pitch_scale = bell_pitch if id == "bell" else 1.0
 		add_child(player)
 		district_players[id] = player
@@ -45,17 +49,20 @@ func configure_district(config: GameAudioConfig, bell_pitch: float = 1.0) -> voi
 func play_district_theme(season: int) -> void:
 	var stream := _district_config.district_themes[season].duplicate() as AudioStreamOggVorbis
 	stream.loop = _district_config.district_loop
+	play_music(stream, _district_config.theme_volumes_db[season])
+
+
+## Starts a track. It stays silent while the music is switched off.
+func play_music(stream: AudioStream, volume_db: float = 0.0) -> void:
+	_track_volume = volume_db
 	$Music.stream = stream
+	set_music_enabled(music_enabled)
 	$Music.play()
 
 
 func set_music_enabled(enabled: bool) -> void:
-	if enabled == music_enabled:
-		return
 	music_enabled = enabled
-	if not enabled:
-		_music_volume = $Music.volume_db
-	$Music.volume_db = _music_volume if enabled else -80.0
+	$Music.volume_db = _track_volume if enabled else SILENT
 
 
 func set_sound_enabled(enabled: bool) -> void:
@@ -74,7 +81,7 @@ func clear_district() -> void:
 		player.free()
 	district_players.clear()
 	_district_config = null
-	music_enabled = true
+	set_music_enabled(true)
 	sound_enabled = true
 
 
@@ -108,6 +115,7 @@ func _load_cues() -> void:
 		player.name = "Cue%d" % cue.source_line
 		player.stream = cue.stream
 		player.bus = cue_bus
+		player.volume_db = cue.volume_db
 		player.max_polyphony = cue.max_polyphony
 		add_child(player)
 		_entries[cue.source_line] = CueEntry.new(cue, player)

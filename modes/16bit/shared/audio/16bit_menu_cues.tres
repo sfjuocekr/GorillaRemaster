@@ -9,11 +9,13 @@
 script = ExtResource("2_cue")
 source_line = 689
 stream = ExtResource("audio_689")
+volume_db = -9.0
 
 [sub_resource type="Resource" id="cue_572"]
 script = ExtResource("2_cue")
 source_line = 572
 stream = ExtResource("audio_572")
+volume_db = -4.5
 
 [resource]
 script = ExtResource("1_set")

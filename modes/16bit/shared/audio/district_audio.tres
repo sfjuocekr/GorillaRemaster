@@ -14,6 +14,14 @@
 [resource]
 script = ExtResource("config")
 district_themes = Array[AudioStream]([ExtResource("d_canal"), ExtResource("d_summer"), ExtResource("d_autumn"), ExtResource("d_winter")])
+theme_volumes_db = Array[float]([-4.0, -7.5, -2.0, -3.5])
+cue_volumes_db = Dictionary[String, float]({
+"apex": -2.5,
+"bell": -1.5,
+"brick": 2.0,
+"snap": 8.5,
+"victory": -5.0
+})
 district_cues = Dictionary[String, AudioStream]({
 "apex": ExtResource("c_apex"),
 "bell": ExtResource("c_bell"),
