@@ -24,10 +24,7 @@ var environment: ModeEnvironment
 	set(value): impact_settings = value.duplicate() as ImpactDefaults if value != null else null
 
 const GameplayCamera = preload("res://core/camera/gameplay_camera.gd")
-const CAMERA_SCENE = preload("res://core/camera/gameplay_camera.tscn")
 const CAMERA_TOP_FRACTION := GameplayCamera.TOP_FRACTION
-## Width of BASIC's smallest screen. Wider worlds simulate proportionally more steps.
-const SOURCE_SCREEN_WIDTH := 320.0
 
 @export_group("Match")
 @export var building_generator: BuildingSkylineGenerator
@@ -85,7 +82,9 @@ var _explosion_radius: float
 
 var state_controller: Node
 var _visuals: GameVisuals
-var _camera: GameplayCamera
+var _match_camera := MatchCamera.new()
+var _camera: GameplayCamera:
+	get: return _match_camera.camera
 var _camera_target: Vector2:
 	get: return _camera.target
 var _projectile_velocity: Vector2:
@@ -102,15 +101,15 @@ var shared_audio: AudioController
 @onready var _audio: AudioController = shared_audio if shared_audio != null else $AudioController
 var _aim = preload("res://core/match/rules/aim_controller.gd").new()
 var _round := RoundController.new()
+var _flight := ProjectileFlight.new()
 
 
 func _ready() -> void:
-	_camera_target = Vector2(0, 0)
 	_round.match_started.connect(_on_match_started)
 	_round.round_started.connect(_begin_round)
 	_round.shot_ended.connect(_on_shot_ended)
-	_round.turn_changed.connect(_focus_active_player)
-	_round.camera_moved.connect(_update_camera_wind)
+	_round.turn_changed.connect(_match_camera.focus_active_player)
+	_round.camera_moved.connect(_match_camera.update_wind)
 	_round.state_changed.connect(_update_hud)
 	_round.victory_pose_started.connect(victory_pose_started.emit)
 	_aim.aim_changed.connect(_update_hud)
@@ -158,10 +157,11 @@ func _ready() -> void:
 	_visuals.idle_frame_duration = gameplay_values().idle_frame_duration
 	_visuals.impact_step_duration = impact_values().step_duration
 	_visuals.configure(world_root, _screen_size, _world_size.x * 0.5)
-	_configure_camera()
+	_match_camera.setup(self, _visuals, _screen_size, _world_size)
 	environment = _find_environment()
 	environment.setup(self)
 	_round.setup(self, _visuals, _camera)
+	_flight.setup(self, _visuals, _shot_resolver, _round, _match_camera)
 	start_match(initial_seed)
 
 
@@ -173,8 +173,7 @@ func _apply_resource_settings() -> void:
 
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_camera) and _camera.zooms and not _camera.zoom.is_equal_approx(Vector2.ONE * gameplay_values().camera_zoom):
-		_apply_camera_zoom()
+	_match_camera.refresh_zoom()
 	_visuals._advance_impact(delta)
 	environment.tick(delta)
 	if confirmation != Confirmation.NONE:
@@ -185,7 +184,7 @@ func _process(delta: float) -> void:
 	else:
 		_aim.clear()
 	if phase == Phase.PROJECTILE:
-		_advance_projectile(delta)
+		_flight.advance(delta)
 	else:
 		_round.advance(delta)
 
@@ -193,51 +192,10 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	_aim.release(event)
 
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
-		return
-	if confirmation != Confirmation.NONE:
-		if event.is_action_pressed("confirm_no"):
-			confirmation = Confirmation.NONE
-			_update_hud()
-		elif event.is_action_pressed("confirm_yes"):
-			var action: Confirmation = confirmation
-			confirmation = Confirmation.NONE
-			if action == Confirmation.RESTART:
-				start_match()
-			else:
-				_update_hud()
-				exit_requested.emit()
+	if MatchInput.handle(event, self):
 		get_viewport().set_input_as_handled()
-		return
-	if phase == Phase.MATCH_OVER and event.is_action_pressed("replay"):
-		if replay_available:
-			start_match(match_seed, true)
-		get_viewport().set_input_as_handled()
-		return
-	if phase == Phase.AIMING and event.is_action_pressed("help"):
-		$InterfaceController.toggle_help()
-		get_viewport().set_input_as_handled()
-		return
-	if environment.handle(event):
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("restart") or event.is_action_pressed("menu_exit"):
-		confirmation = Confirmation.RESTART if event.is_action_pressed("restart") else Confirmation.EXIT
-		_aim.clear()
-		_update_hud()
-		get_viewport().set_input_as_handled()
-		return
-	if phase != Phase.AIMING:
-		return
-	if event.is_action_pressed("appearance") and not _visuals.bandanas.is_empty():
-		_visuals.bandanas[active_player_index].cycle()
-		_update_hud()
-	elif _aim.handle(event, self):
-		pass
-	else:
-		return
-	get_viewport().set_input_as_handled()
 
 
 func _on_shot_requested(player_index: int) -> void:
@@ -288,10 +246,7 @@ func _begin_round() -> void:
 	if is_instance_valid(_visuals._banana):
 		_visuals.set_projectile_visible(false)
 	_update_hud()
-	if is_instance_valid(_camera):
-		_update_camera_wind()
-	else:
-		_visuals.wind_indicator.update_wind(wind, -1.0, _building_bottom())
+	_match_camera.update_wind()
 
 
 func _find_environment() -> ModeEnvironment:
@@ -304,22 +259,9 @@ func _find_environment() -> ModeEnvironment:
 	return fallback
 
 
-func _configure_camera() -> void:
-	_camera = world_root.get_node_or_null("GameplayCamera") as GameplayCamera
-	if _camera == null:
-		_camera = CAMERA_SCENE.instantiate() as GameplayCamera
-		world_root.add_child(_camera)
-	_camera.configure(_screen_size, _world_size)
-	if _camera.zooms:
-		_apply_camera_zoom()
-	_set_camera_target(_screen_size.x * 0.5)
-
-
 func _apply_camera_zoom() -> void:
-	_camera.apply_zoom(gameplay_values().camera_zoom)
-	_update_camera_wind()
-	if environment:
-		environment.update_camera_view()
+	_match_camera.apply_zoom()
+
 
 ## Places both gorillas on the skyline and focuses the active player.
 func _place_gorillas() -> void:
@@ -348,24 +290,12 @@ func _camera_center_y_for(target_y: float) -> float:
 	return _camera.center_y(target_y)
 
 
-func _update_camera_wind() -> void:
-	var center := _camera.position + _camera.offset
-	var bottom := center.y + _camera_half_view().y if _camera.zooms else -1.0
-	_visuals.wind_indicator.update_wind(wind, center.x, _building_bottom(), bottom)
-
-
 func _set_camera_target(target_x: float, target_y: float = INF) -> void:
-	if not is_instance_valid(_camera):
-		return
-	_camera.aim(target_x, target_y)
-	_update_camera_wind()
+	_match_camera.aim(target_x, target_y)
 
 
 func _focus_active_player() -> void:
-	if gorilla_positions.size() <= active_player_index:
-		return
-	_camera.stop_tracking()
-	_set_camera_target(gorilla_positions[active_player_index].x, gorilla_positions[active_player_index].y - _camera.subject_headroom)
+	_match_camera.focus_active_player()
 
 
 ## Standing position on top of a building, given the building and the next one along.
@@ -387,48 +317,11 @@ func _fire_shot() -> void:
 
 
 func _advance_projectile(delta: float) -> void:
-	# One simulation step per source screen width, independent of window scaling.
-	var steps := maxi(1, roundi(_screen_size.x / SOURCE_SCREEN_WIDTH))
-	_visuals._banana.advance_spin(delta, _visuals.banana_frame_duration)
-	for step: int in range(steps):
-		_step_projectile(delta * gameplay_values().banana_speed)
-		if phase != Phase.PROJECTILE:
-			break
+	_flight.advance(delta)
 
 
 func _step_projectile(delta: float) -> void:
-	var previous: Vector2 = _visuals._banana.position
-	var settings := gameplay_values()
-	var acceleration := Vector2(float(wind) / settings.wind_camera_divisor, settings.gravity)
-	var ascending := _projectile_velocity.y < 0
-	var next_position := _visuals._banana.integrate(delta, acceleration)
-	if ascending and _projectile_velocity.y >= 0:
-		environment.banana_apex()
-	state_controller.capture(self)
-	var collision: ProjectileCollision = _sample_projectile_segment(previous, next_position)
-	if collision.gorilla_index >= 0:
-		_resolve_gorilla_hit(collision.gorilla_index)
-		return
-	if collision.building_impact != null:
-		environment.building_hit()
-		_clear_crater(collision.building_impact)
-		_visuals._start_impact(collision.building_impact)
-		_visuals.set_projectile_visible(false)
-		_reset_sun_after_shot()
-		_round.begin_impact_pause(collision.building_impact, RoundController.ImpactResolution.MISS)
-		return
-	environment.banana_moved(previous, next_position)
-	_visuals._banana.position = next_position
-	if _projectile_left_world(next_position):
-		_round.resolve_miss()
-		return
-	_follow_banana(next_position.x, next_position.y)
-
-
-func _follow_banana(x: float, y: float = INF) -> void:
-	var direction := 1.0 if _round.shooter == 0 else -1.0
-	_camera.follow(Vector2(x, y), direction, _projectile_elapsed, camera_follow_x, camera_follow_y)
-	_update_camera_wind()
+	_flight.step(delta)
 
 
 func _projectile_left_world(position: Vector2) -> bool:
@@ -444,20 +337,11 @@ func _gorilla_at_sample(point: Vector2) -> int:
 
 
 func _resolve_gorilla_hit(index: int) -> void:
-	_audio.play_cue(AudioKeys.GAMEPLAY_GORILLA_HIT)
-	_reset_sun_after_shot()
-	_visuals.set_projectile_visible(false)
-	var winner: int = _round.score_hit(index)
-	_visuals.hide_gorilla(index)
-	var center: Vector2 = _visuals.gorilla_collision_bounds(index).get_center()
-	building_generator.clear_radius(center, _visuals.hit_burst_radius())
-	_visuals.start_hit_burst(center)
-	_round.begin_impact_pause(center, RoundController.ImpactResolution.GORILLA_HIT, winner)
-	_update_hud()
+	_flight.hit_gorilla(index)
 
 
 func _clear_crater(center: Vector2) -> void:
-	building_generator.clear_radius(center, _explosion_radius)
+	_flight.clear_crater(center)
 
 
 func _check_sun_sample(point: Vector2) -> void:

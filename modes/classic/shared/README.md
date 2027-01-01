@@ -21,7 +21,7 @@ The launch scenes (`prototype_CGA.tscn`, `prototype_EGA.tscn` and their night ve
 
 ## Art and audio
 
-CGA art lives in `modes/classic/cga/art/`, EGA art in `modes/classic/ega/art/`, and the WAV files both share in `modes/classic/shared/audio/`. Raw records, palette and PLAY data, and full conversion notes live in [`assets/gorilla-bas-extract/README.md`](../../../../assets/gorilla-bas-extract/README.md).
+CGA art lives in `modes/classic/cga/art/`, EGA art in `modes/classic/ega/art/`, and the WAV files both share in `modes/classic/soundbank/`. Raw records, palette and PLAY data, and full conversion notes live in [`assets/gorilla-bas-extract/README.md`](../../../../assets/gorilla-bas-extract/README.md).
 
 Rebuild the mode-specific sheets and audio from the repository root with `python3 tools/asset-extraction/extract_gorilla_assets.py`. Rebuild only banana PNGs with `python3 tools/asset-extraction/extract_gorilla_assets.py --bananas-only`. Rebuild the Godot skyline TileSets from the repository root with `godot-mono --headless --path src --script "$(pwd)/tools/asset-extraction/build_skyline_tilesets.gd"`. The game-ready banana, gorilla, sun, and building/window textures each have separate CGA and EGA sheets. Individual banana frame PNGs and 32×32 gorilla pose PNGs are kept in top-level `assets/gorilla-bas-extract/textures/`. Use nearest-neighbor filtering.
 
