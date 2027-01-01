@@ -19,6 +19,7 @@ config/icon="uid://bjeu5xmlxepcm"
 
 [audio]
 
+buses/default_bus_layout="res://core/audio/default_bus_layout.tres"
 driver/output_latency=20
 
 [config]
