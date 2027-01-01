@@ -19,6 +19,8 @@ var _entries: Dictionary[int, CueEntry] = {}
 var district_players: Dictionary[String, AudioStreamPlayer] = {}
 var music_enabled := true
 var sound_enabled := true
+# Volume to return to when the music is switched back on.
+var _music_volume := 0.0
 var _district_config: GameAudioConfig
 
 
@@ -48,8 +50,12 @@ func play_district_theme(season: int) -> void:
 
 
 func set_music_enabled(enabled: bool) -> void:
+	if enabled == music_enabled:
+		return
 	music_enabled = enabled
-	$Music.volume_db = -15.0 if enabled else -80.0
+	if not enabled:
+		_music_volume = $Music.volume_db
+	$Music.volume_db = _music_volume if enabled else -80.0
 
 
 func set_sound_enabled(enabled: bool) -> void:

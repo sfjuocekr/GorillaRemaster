@@ -42,6 +42,25 @@ func keys_hint() -> String:
 	return "[H] KEYS"
 
 
+## For modes with music: M and N switch music and effects while aiming.
+func toggle_audio(event: InputEvent) -> bool:
+	if event.is_action_pressed("music"):
+		game._audio.set_music_enabled(not game._audio.music_enabled)
+	elif event.is_action_pressed("sound"):
+		game._audio.set_sound_enabled(not game._audio.sound_enabled)
+	else:
+		return false
+	return true
+
+
+func audio_help() -> String:
+	return "[M] MUSIC %s    [N] FX %s" % [on_off(game._audio.music_enabled), on_off(game._audio.sound_enabled)]
+
+
+func on_off(value: bool) -> String:
+	return "ON" if value else "OFF"
+
+
 func launch(_state: PlayerState) -> void:
 	game._audio.play_cue(931)
 

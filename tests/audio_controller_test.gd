@@ -114,6 +114,13 @@ func _check_shared_lifecycle() -> void:
 	main.free()
 
 
+func _press(game: GameController, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	game._unhandled_input(event)
+
+
 func _check_music_configuration() -> void:
 	var scene: Node = load("res://modes/8bit/prototype_8bit.tscn").instantiate()
 	root.add_child(scene)
@@ -136,6 +143,22 @@ func _check_music_configuration() -> void:
 	sky.last_tracks.clear()
 	sky.begin_round()
 	assert(sky.last_tracks[0] == first, "seeded playlist choice changed")
+	# M and N mute music and effects separately; music returns at its own volume.
+	game._audio.cue_started.connect(_record_cue)
+	for code: Key in [KEY_M, KEY_N]:
+		_press(game, code)
+	assert(music.playing and music.volume_db < -50.0 and not game._audio.sound_enabled)
+	cues.clear()
+	game._fire_shot()
+	assert(cues.is_empty(), "muted effects still play")
+	_press(game, KEY_M)
+	assert(music.volume_db < -50.0, "keys work only while aiming")
+	game.start_match()
+	assert(music.volume_db < -50.0, "a new round must keep the music off")
+	for code: Key in [KEY_M, KEY_N]:
+		_press(game, code)
+	assert(is_equal_approx(music.volume_db, -23.0) and game._audio.sound_enabled)
+	cues.clear()
 	scene.free()
 
 

@@ -20,7 +20,7 @@ func _press(game: GameController, code: Key) -> void:
 func _run() -> void:
 	GameVisuals.Bandana.settings_path = SETTINGS % OS.get_process_id()
 	var expected := {
-		"CGA": "", "CGA_Day": "", "EGA": "", "EGA_Night": "", "8bit": "[B] BANDANA\n",
+		"CGA": "", "CGA_Day": "", "EGA": "", "EGA_Night": "", "8bit": "[B] BANDANA    [M] MUSIC ON    [N] FX ON\n",
 		"16bit": TOGGLES % ["SEASON", "PARTICLES"], "neon": TOGGLES % ["TIME", "RAIN"],
 		"glassgarden": TOGGLES % ["TIME", "WEATHER"], "ember": TOGGLES % ["TIME", "WEATHER"],
 		"polar": TOGGLES % ["TIME", "WEATHER"],
@@ -50,7 +50,9 @@ func _run() -> void:
 		for bandana in game._visuals.bandanas:
 			assert(bandana.short_knot == (modern and bandana.player == 0), mode)
 		_press(game, KEY_M)
-		assert(help.text.contains("MUSIC OFF") == modern, mode)
+		assert(help.text.contains("MUSIC OFF") == (modern or mode == "8bit"), mode)
+		_press(game, KEY_N)
+		assert(help.text.contains("FX OFF") == (modern or mode == "8bit"), mode)
 		_press(game, KEY_K)
 		game._fire_shot()
 		assert(not help.visible, mode)

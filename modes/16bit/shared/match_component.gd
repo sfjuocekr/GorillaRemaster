@@ -66,11 +66,7 @@ func handle(event: InputEvent) -> bool:
 	elif event.is_action_pressed("appearance_knot"):
 		var band := game._visuals.bandanas[game.active_player_index]
 		band.toggle_knot()
-	elif event.is_action_pressed("music"):
-		game._audio.set_music_enabled(not game._audio.music_enabled)
-	elif event.is_action_pressed("sound"):
-		game._audio.set_sound_enabled(not game._audio.sound_enabled)
-	else:
+	elif not toggle_audio(event):
 		return false
 	game._update_hud()
 	return true
@@ -78,19 +74,14 @@ func handle(event: InputEvent) -> bool:
 
 func help_lines() -> PackedStringArray:
 	return PackedStringArray([
-		"[S] %s    [B] BANDANA    [K] KNOT    [P] MOTION %s" % [season_label(), _on(motion)],
-		"[F] %s %s    [M] MUSIC %s    [N] FX %s" % [particles_label(), _on(particles),
-			_on(game._audio.music_enabled), _on(game._audio.sound_enabled)],
+		"[S] %s    [B] BANDANA    [K] KNOT    [P] MOTION %s" % [season_label(), on_off(motion)],
+		"[F] %s %s    %s" % [particles_label(), on_off(particles), audio_help()],
 	])
 
 
 # The line under the score shows the hint.
 func keys_hint() -> String:
 	return ""
-
-
-func _on(value: bool) -> String:
-	return "ON" if value else "OFF"
 
 
 func cue(id: String) -> void:

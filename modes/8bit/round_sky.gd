@@ -40,6 +40,17 @@ func tick(delta: float) -> void:
 	(game.building_generator as ApartmentSkyline).advance_window_lighting(delta)
 
 
+func handle(event: InputEvent) -> bool:
+	if game.phase != game.Phase.AIMING or not toggle_audio(event):
+		return false
+	game._update_hud()
+	return true
+
+
+func help_lines() -> PackedStringArray:
+	return PackedStringArray(["[B] BANDANA    " + audio_help()])
+
+
 func time_of_day() -> int:
 	return theme.phase
 
