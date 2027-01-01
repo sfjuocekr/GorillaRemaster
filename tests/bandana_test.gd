@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Bandana = preload("res://core/actors/bandana.gd")
+const Bandana = preload("res://core/actors/bandana/bandana.gd")
 
 
 func _initialize() -> void:

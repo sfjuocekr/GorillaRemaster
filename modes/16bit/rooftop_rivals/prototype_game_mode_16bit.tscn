@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://core/skyline/grid_skyline.gd" id="1_grid_skyline"]
 [ext_resource type="Resource" path="res://modes/16bit/rooftop_rivals/world_layout.tres" id="2_world_layout"]
-[ext_resource type="PackedScene" path="res://core/match/prototype_game_world.tscn" id="3_prototype_game_world"]
-[ext_resource type="Resource" path="res://modes/16bit/shared/celestial_16bit.tres" id="4_celestial_16bit"]
+[ext_resource type="PackedScene" path="res://core/match/world/prototype_game_world.tscn" id="3_prototype_game_world"]
+[ext_resource type="Resource" path="res://modes/16bit/shared/sky/celestial_16bit.tres" id="4_celestial_16bit"]
 [ext_resource type="PackedScene" path="res://modes/16bit/shared/visuals.tscn" id="5_visuals"]
-[ext_resource type="PackedScene" path="res://modes/16bit/shared/match_environment.tscn" id="6_match_environment"]
+[ext_resource type="PackedScene" path="res://modes/16bit/shared/match/match_environment.tscn" id="6_match_environment"]
 [ext_resource type="PackedScene" path="res://modes/16bit/rooftop_rivals/rooftop_rivals.tscn" id="7_rooftop_rivals"]
 
 [node name="GameWorld" instance=ExtResource("3_prototype_game_world")]

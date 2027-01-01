@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="TileSet" path="res://modes/16bit/shared/art/gorilla.tres" id="1_gorilla"]
-[ext_resource type="PackedScene" path="res://core/actors/bandana_gorilla.tscn" id="2_bandana_gorilla"]
+[ext_resource type="PackedScene" path="res://core/actors/bandana/bandana_gorilla.tscn" id="2_bandana_gorilla"]
 [ext_resource type="Resource" path="res://modes/16bit/shared/bandana_palette.tres" id="3_bandana_palette"]
 
 [node name="Gorilla" instance=ExtResource("2_bandana_gorilla")]

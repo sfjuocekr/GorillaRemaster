@@ -1,4 +1,4 @@
-extends "res://modes/16bit/shared/tiled_city.gd"
+extends "res://modes/16bit/shared/city/tiled_city.gd"
 
 ## A street with rooftop gardens, lamps, traffic and a bell that sets something off.
 ## Each city's own script overrides the draw_ hooks, which run inside the canvas's _draw().

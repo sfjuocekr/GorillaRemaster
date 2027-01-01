@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://u7ufj8t172p0" path="res://core/match/game_controller.gd" id="1_c5qhh"]
 [ext_resource type="PackedScene" uid="uid://b24ejokdv68xp" path="res://core/audio/prototype_audio_controller.tscn" id="3_audio"]
-[ext_resource type="Script" uid="uid://bc7450p8iclsw" path="res://core/match/shot_resolver.gd" id="5_c5qhh"]
+[ext_resource type="Script" uid="uid://bc7450p8iclsw" path="res://core/match/rules/shot_resolver.gd" id="5_c5qhh"]
 [ext_resource type="Script" uid="uid://yeww4jlf78l5" path="res://core/hud/interface_controller.gd" id="5_ytkyh"]
 [ext_resource type="PackedScene" path="res://core/hud/window_hud.tscn" id="6_hud"]
 

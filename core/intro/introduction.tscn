@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/intro/introduction.gd" id="intro_script"]
-[ext_resource type="PackedScene" path="res://core/actors/bandana.tscn" id="3_l7ete"]
+[ext_resource type="PackedScene" path="res://core/actors/bandana/bandana.tscn" id="3_l7ete"]
 
 [sub_resource type="Animation" id="poses"]
 resource_name = "poses"

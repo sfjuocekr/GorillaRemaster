@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/skyline/grid_skyline.gd" id="1_grid_skyline"]
-[ext_resource type="Resource" path="res://modes/16bit/shared/street_layout.tres" id="2_street_layout"]
-[ext_resource type="PackedScene" path="res://core/match/prototype_game_world.tscn" id="3_prototype_game_world"]
-[ext_resource type="Resource" path="res://modes/16bit/shared/celestial_beacons.tres" id="4_celestial_beacons"]
+[ext_resource type="Resource" path="res://modes/16bit/shared/city/street_layout.tres" id="2_street_layout"]
+[ext_resource type="PackedScene" path="res://core/match/world/prototype_game_world.tscn" id="3_prototype_game_world"]
+[ext_resource type="Resource" path="res://modes/16bit/shared/sky/celestial_beacons.tres" id="4_celestial_beacons"]
 [ext_resource type="PackedScene" path="res://modes/16bit/shared/visuals.tscn" id="5_visuals"]
-[ext_resource type="PackedScene" path="res://modes/16bit/shared/match_environment.tscn" id="6_match_environment"]
+[ext_resource type="PackedScene" path="res://modes/16bit/shared/match/match_environment.tscn" id="6_match_environment"]
 [ext_resource type="PackedScene" path="res://modes/16bit/glassgarden/glassgarden_city.tscn" id="7_city"]
 
 [node name="GameWorld" instance=ExtResource("3_prototype_game_world")]

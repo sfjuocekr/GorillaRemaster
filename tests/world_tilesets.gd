@@ -13,7 +13,7 @@ func _family(scene_path: String) -> Family:
 
 
 func _run() -> void:
-	var base_world := preload("res://core/match/prototype_game_world.tscn").instantiate()
+	var base_world := preload("res://core/match/world/prototype_game_world.tscn").instantiate()
 	var expected_children := [&"DayNight", &"Buildings", &"Outlines", &"Windows", &"GameplayCamera"]
 	assert(base_world.get_child_count() == expected_children.size())
 	for child_name: StringName in expected_children:

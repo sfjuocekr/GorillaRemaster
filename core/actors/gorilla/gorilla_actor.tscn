@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/actors/gorilla/gorilla_actor.gd" id="1_actor"]
+
+[node name="Gorilla" type="Sprite2D"]
+z_index = 4
+texture_filter = 1
+centered = false
+region_enabled = true
+script = ExtResource("1_actor")
+
+[node name="ThrowOrigins" type="Node2D" parent="."]
+[node name="IdleA" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="IdleB" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="Throw" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="VictoryB" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)
+[node name="VictoryC" type="Marker2D" parent="ThrowOrigins"]
+position = Vector2(3, 7)

@@ -1189,7 +1189,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 
 func _check_cga_scenarios() -> void:
 
-	var cga_prototype: Node = load("res://modes/classic/cga/prototype_CGA_night.tscn").instantiate()
+	var cga_prototype: Node = load("res://modes/classic/cga/night/prototype_CGA_night.tscn").instantiate()
 	root.add_child(cga_prototype)
 	var cga_container: SubViewportContainer = cga_prototype.get_node("GameViewportContainer")
 	var cga_viewport: SubViewport = cga_prototype.get_node("GameViewportContainer/GameViewport")

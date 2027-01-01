@@ -4,10 +4,10 @@ extends Node2D
 ## Runtime actors and effects of one match. Each mode's visuals scene supplies the
 ## gorillas and the building impact, and styles the shared banana, burst and wind arrow.
 
-const Bandana := preload("res://core/actors/bandana.gd")
-const GorillaActor = preload("res://core/actors/gorilla_actor.gd")
-const BananaProjectile = preload("res://core/actors/banana_projectile.gd")
-const HitBurst = preload("res://core/actors/gorilla_hit_burst.gd")
+const Bandana := preload("res://core/actors/bandana/bandana.gd")
+const GorillaActor = preload("res://core/actors/gorilla/gorilla_actor.gd")
+const BananaProjectile = preload("res://core/actors/banana/banana_projectile.gd")
+const HitBurst = preload("res://core/actors/effects/gorilla_hit_burst.gd")
 
 ## Shown where a banana hits a building. Needs start(), advance() and reset().
 @export var impact: CanvasItem

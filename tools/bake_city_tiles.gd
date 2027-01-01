@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Phase = preload("res://modes/16bit/shared/city_phase.gd")
+const Phase = preload("res://modes/16bit/shared/city/city_phase.gd")
 const SHARED := "res://modes/16bit/shared/art/"
 const CITIES := ["neon", "glassgarden", "ember", "polar"]
 const FOLDERS := {"neon": "neon_rain", "glassgarden": "glassgarden", "ember": "ember_steps", "polar": "polar_harbor"}

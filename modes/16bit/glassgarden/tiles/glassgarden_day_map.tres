@@ -1,6 +1,6 @@
 [gd_resource type="Resource" format=4]
 
-[ext_resource type="Script" path="res://modes/16bit/shared/city_phase.gd" id="1_pndr6"]
+[ext_resource type="Script" path="res://modes/16bit/shared/city/city_phase.gd" id="1_pndr6"]
 [ext_resource type="TileSet" path="res://modes/16bit/glassgarden/tiles/glassgarden_day.tres" id="2_4sp8w"]
 
 [resource]

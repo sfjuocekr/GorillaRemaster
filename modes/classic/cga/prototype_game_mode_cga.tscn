@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" path="res://modes/classic/shared/classic_skyline.gd" id="1_classic_skyline"]
 [ext_resource type="Resource" path="res://modes/classic/cga/world_layout.tres" id="2_world_layout"]
-[ext_resource type="PackedScene" path="res://core/match/prototype_game_world.tscn" id="3_prototype_game_world"]
+[ext_resource type="PackedScene" path="res://core/match/world/prototype_game_world.tscn" id="3_prototype_game_world"]
 [ext_resource type="Resource" path="res://modes/classic/cga/celestial.tres" id="4_celestial"]
 [ext_resource type="TileSet" path="res://modes/classic/cga/art/skyline-cga.tres" id="5_skylinecga"]
 [ext_resource type="PackedScene" path="res://modes/classic/cga/visuals.tscn" id="6_visuals"]
-[ext_resource type="Script" path="res://core/match/mode_environment.gd" id="7_mode_environment"]
+[ext_resource type="Script" path="res://core/match/world/mode_environment.gd" id="7_mode_environment"]
 
 [node name="GameWorld" instance=ExtResource("3_prototype_game_world")]
 script = ExtResource("1_classic_skyline")

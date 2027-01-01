@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/actors/game_visuals.gd" id="1_visuals"]
-[ext_resource type="PackedScene" path="res://core/actors/banana_projectile.tscn" id="3_banana"]
+[ext_resource type="PackedScene" path="res://core/actors/banana/banana_projectile.tscn" id="3_banana"]
 
 [ext_resource type="PackedScene" path="res://core/hud/wind_indicator.tscn" id="4_wind"]
 
-[ext_resource type="PackedScene" path="res://core/actors/gorilla_hit_burst.tscn" id="7_burst"]
+[ext_resource type="PackedScene" path="res://core/actors/effects/gorilla_hit_burst.tscn" id="7_burst"]
 
 [node name="RuntimeGameVisuals" type="Node2D"]
 script = ExtResource("1_visuals")

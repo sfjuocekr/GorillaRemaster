@@ -57,7 +57,7 @@ def main(image, output):
 
     with open(output, "w") as file:
         file.write('[gd_resource type="Resource" script_class="BandanaPalette" format=3]\n\n'
-                   '[ext_resource type="Script" path="res://core/actors/bandana_palette.gd" id="1"]\n\n'
+                   '[ext_resource type="Script" path="res://core/actors/bandana/bandana_palette.gd" id="1"]\n\n'
                    '[resource]\nscript = ExtResource("1")\n'
                    f'colors = {row(cloths)}\nshadows = {row(shadows)}\nhighlights = {row(highlights)}\nink = {value(ink)}\n')
     for name, colors in (("cloth", cloths), ("shadow", shadows), ("highlight", highlights), ("ink", [ink])):

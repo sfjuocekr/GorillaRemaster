@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://modes/16bit/polar_harbor/tiles/polar_day_map.tres" id="p1"]
 [ext_resource type="Resource" path="res://modes/16bit/polar_harbor/tiles/polar_dusk_map.tres" id="p2"]
 [ext_resource type="Resource" path="res://modes/16bit/polar_harbor/tiles/polar_night_map.tres" id="p3"]
-[ext_resource type="Script" uid="uid://wisb6hbs0hu4" path="res://modes/16bit/shared/city_definition.gd" id="script"]
+[ext_resource type="Script" uid="uid://wisb6hbs0hu4" path="res://modes/16bit/shared/city/city_definition.gd" id="script"]
 
 [resource]
 script = ExtResource("script")

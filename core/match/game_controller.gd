@@ -97,7 +97,7 @@ var _owner_was_cleared: bool:
 	set(value): _shot_resolver.owner_was_cleared = value
 var shared_audio: AudioController
 @onready var _audio: AudioController = shared_audio if shared_audio != null else $AudioController
-var _aim = preload("res://core/match/aim_controller.gd").new()
+var _aim = preload("res://core/match/rules/aim_controller.gd").new()
 var _round := RoundController.new()
 
 
@@ -114,7 +114,7 @@ func _ready() -> void:
 	_aim.shot_requested.connect(_on_shot_requested)
 	# Running a mode directly skips the main scene and its shared state.
 	if state_controller == null:
-		state_controller = preload("res://core/match/state_controller.gd").new()
+		state_controller = preload("res://core/match/rules/state_controller.gd").new()
 		add_child(state_controller)
 		exit_requested.connect(_return_to_menu)
 	if building_generator == null:

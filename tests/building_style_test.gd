@@ -16,7 +16,7 @@ func _run() -> void:
 	var baked: BuildingSkylineGenerator = packed.instantiate()
 	root.add_child(baseline)
 	root.add_child(baked)
-	var style: BuildingStyle = load("res://modes/8bit/default_building_style.tres").duplicate(true)
+	var style: BuildingStyle = load("res://modes/8bit/buildings/default_building_style.tres").duplicate(true)
 	baked.building_style = style
 	for seed_value in [0, 1, 12345, 987654]:
 		baseline.random_seed = seed_value

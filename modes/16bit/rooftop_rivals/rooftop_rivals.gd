@@ -1,4 +1,4 @@
-extends "res://modes/16bit/shared/city_scenery.gd"
+extends "res://modes/16bit/shared/city/city_scenery.gd"
 
 const Facades := preload("res://modes/16bit/rooftop_rivals/facades.gd")
 ## Sky, cloud, town and bridge for each season.

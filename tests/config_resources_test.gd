@@ -12,12 +12,12 @@ func _check() -> void:
 		"16bit/shared/street": [Vector2(640, 480), Vector2(1280, 480), 10.5],
 	}
 	for mode: String in sizes:
-		var path := "res://modes/16bit/shared/street_layout.tres" if mode.ends_with("street") else "res://modes/%s/world_layout.tres" % mode
+		var path := "res://modes/16bit/shared/city/street_layout.tres" if mode.ends_with("street") else "res://modes/%s/world_layout.tres" % mode
 		var layout: WorldLayout = load(path)
 		assert([layout.screen_size, layout.world_size, layout.explosion_radius] == sizes[mode], mode)
-	for path: String in ["classic/cga/celestial", "classic/ega/celestial"]:
+	for path: String in ["classic/cga", "classic/ega"]:
 		for night: bool in [false, true]:
-			var sun: CelestialAppearance = load("res://modes/%s%s.tres" % [path, "_night" if night else ""])
+			var sun: CelestialAppearance = load("res://modes/%s/%s.tres" % [path, "night/celestial_night" if night else "celestial"])
 			assert(sun.solid_color.a == 1.0, path)
 	var theme := ThemeController.new()
 	for phase: int in range(4):

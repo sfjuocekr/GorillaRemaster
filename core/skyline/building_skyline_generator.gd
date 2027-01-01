@@ -36,7 +36,7 @@ var wind: int = 0
 var _source_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _generated_tile_layers: Array[TileMapLayer] = []
 # Red stores fill occupancy; alpha stores visibility for all three visual layers.
-const DestructionMask = preload("res://core/skyline/destruction_mask.gd")
+const DestructionMask = preload("res://core/skyline/destruction/destruction_mask.gd")
 var _destruction_mask = DestructionMask.new()
 var destruction_image: Image:
 	get: return _destruction_mask.destruction_image
@@ -44,7 +44,7 @@ var destruction_image: Image:
 var destruction_texture: ImageTexture:
 	get: return _destruction_mask.destruction_texture
 	set(value): _destruction_mask.destruction_texture = value
-const DESTRUCTION_SHADER: Shader = preload("res://core/skyline/skyline_destruction.gdshader")
+const DESTRUCTION_SHADER: Shader = preload("res://core/skyline/destruction/skyline_destruction.gdshader")
 
 
 ## Clear generated child TileMapLayers from the three template layers.

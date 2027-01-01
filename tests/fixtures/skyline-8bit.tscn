@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://modes/8bit/apartment_skyline.gd" id="1"]
+[ext_resource type="Script" path="res://modes/8bit/buildings/apartment_skyline.gd" id="1"]
 [ext_resource type="TileSet" path="res://modes/8bit/art/tilemaps/skyline-8bit.tres" id="2"]
 [ext_resource type="Resource" path="res://modes/8bit/world_layout.tres" id="3"]
 

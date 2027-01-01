@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="AudioCueSet" format=3]
+[gd_resource type="Resource" script_class="AudioCueSet" format=3 uid="uid://bar4gg5kdp46h"]
 
-[ext_resource type="Script" path="res://core/audio/audio_cue_set.gd" id="1_set"]
-[ext_resource type="Script" path="res://core/audio/audio_cue.gd" id="2_cue"]
-[ext_resource type="AudioStream" path="res://modes/16bit/shared/audio/sfx/play-475.wav" id="audio_475"]
+[ext_resource type="Script" uid="uid://dspqoqrmpfx6f" path="res://core/audio/audio_cue_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://8rew0ujcds23" path="res://core/audio/audio_cue.gd" id="2_cue"]
+[ext_resource type="AudioStream" uid="uid://bm0er2pu0x2bk" path="res://modes/16bit/shared/audio/sfx/play-475.wav" id="audio_475"]
 
 [sub_resource type="Resource" id="cue_475"]
 script = ExtResource("2_cue")

@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://core/match/prototype_unified.tscn" id="1_base"]
+
+[ext_resource type="Resource" path="res://modes/classic/ega/night/world_profile_night.tres" id="profile"]
+
+[ext_resource type="PackedScene" path="res://modes/classic/ega/night/prototype_game_mode_ega_night.tscn" id="world"]
+
+[node name="PrototypeEGANight" instance=ExtResource("1_base")]
+world_profile = ExtResource("profile")
+
+[node name="ViewportController" parent="." index="0"]
+background_color = Color(0, 0, 0, 1)
+
+[node name="Background" parent="." index="1"]
+color = Color(0, 0, 0, 1)
+
+[node name="GameViewportContainer" parent="." index="2"]
+offset_right = 640.0
+offset_bottom = 350.0
+
+[node name="GameViewport" parent="GameViewportContainer" index="0"]
+size = Vector2i(640, 350)
+
+[node name="GameWorld" parent="GameViewportContainer/GameViewport" instance=ExtResource("world")]
+
+[node name="GameController" parent="." index="3" node_paths=PackedStringArray("building_generator", "world_root")]
+building_generator = NodePath("../GameViewportContainer/GameViewport/GameWorld")
+world_root = NodePath("../GameViewportContainer/GameViewport/GameWorld")

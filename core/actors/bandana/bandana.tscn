@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/actors/bandana/bandana.gd" id="1"]
+[ext_resource type="Resource" path="res://core/actors/bandana/bandana_palette.tres" id="2"]
+
+[node name="Bandana" type="Node2D"]
+script = ExtResource("1")
+palette = ExtResource("2")

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://modes/16bit/shared/city/seasonal_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tints = Array[Color]([Color(1, 0.670588, 0.768627, 1), Color(0.439216, 0.921569, 0.92549, 1), Color(1, 0.670588, 0.380392, 1), Color(0.768627, 0.905882, 1, 1)])

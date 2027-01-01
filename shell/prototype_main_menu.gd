@@ -1,6 +1,6 @@
 extends Control
 
-const Bandana := preload("res://core/actors/bandana.gd")
+const Bandana := preload("res://core/actors/bandana/bandana.gd")
 
 const Defaults = preload("res://core/config/game_defaults.gd")
 
