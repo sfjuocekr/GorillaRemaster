@@ -75,6 +75,7 @@ var initial_seed: int = -1
 var round_number: int = 1
 var active_player_index: int = 0
 var wind: int = 0
+var gusts := WindGusts.new()
 var gorilla_positions: Array[Vector2] = []
 var _screen_size: Vector2
 var _world_size: Vector2
@@ -241,6 +242,7 @@ func _begin_round() -> void:
 	building_generator.random_seed = round_seed
 	building_generator.regenerate()
 	wind = building_generator.wind
+	gusts.configure(round_seed, building_generator.layout.gust_strength, building_generator.layout.gust_size)
 	_place_gorillas()
 	environment.begin_round()
 	if is_instance_valid(_visuals._banana):

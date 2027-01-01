@@ -40,7 +40,9 @@ func step(delta: float) -> void:
 	var banana := _visuals._banana
 	var previous: Vector2 = banana.position
 	var settings := _game.gameplay_values()
-	var acceleration := Vector2(float(_game.wind) / settings.wind_camera_divisor, settings.gravity)
+	# The middle of the step keeps the flight the same at any frame rate.
+	var wind: float = _game.wind + _game.gusts.at(previous + banana.velocity * delta * 0.5)
+	var acceleration := Vector2(wind / settings.wind_camera_divisor, settings.gravity)
 	var ascending: bool = banana.velocity.y < 0
 	var next_position: Vector2 = banana.integrate(delta, acceleration)
 	if ascending and banana.velocity.y >= 0:

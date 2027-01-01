@@ -12,6 +12,12 @@ extends Resource
 ## Radius of the hole a banana leaves in a building.
 @export var explosion_radius: float = 10.5
 
+@export_group("Wind")
+## Largest change a gust makes to the wind of the round, in wind points. Zero keeps the wind even.
+@export_range(0.0, 5.0, 0.1) var gust_strength: float = 0.0
+## Rough width of one gust, in source pixels.
+@export_range(32.0, 1280.0, 1.0) var gust_size: float = 320.0
+
 @export_group("Buildings")
 @export var tile_size := Vector2i(10, 15)
 @export var bottom_line: int = 335
