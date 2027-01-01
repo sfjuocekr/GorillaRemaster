@@ -23,7 +23,6 @@ var _intro_bandanas: Array[Bandana] = []
 @onready var player_one: LineEdit = $Scroll/Center/Form/PlayerOne
 @onready var player_two: LineEdit = $Scroll/Center/Form/PlayerTwo
 @onready var points: LineEdit = $Scroll/Center/Form/Points
-@onready var gravity: LineEdit = $Scroll/Center/Form/Gravity
 @onready var seed_field: LineEdit = $Scroll/Center/Form/Seed
 @onready var level: OptionButton = $Scroll/Center/Form/Level
 @onready var play: Button = $Scroll/Center/Form/Play
@@ -63,7 +62,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	seed_field.text = str(rng.randi_range(0, 2147483646))
-	for field: LineEdit in [player_one, player_two, points, gravity, seed_field]:
+	for field: LineEdit in [player_one, player_two, points, seed_field]:
 		var margins := maxf(field.get_theme_stylebox("normal").get_minimum_size().x, field.get_theme_stylebox("focus").get_minimum_size().x)
 		field.custom_minimum_size.x = ceilf(field.get_theme_font("font").get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x + margins + 8.0)
 	for spacer: Control in [$Scroll/Center/Form/PlaySpacerAbove, $Scroll/Center/Form/PlaySpacerBelow]:
@@ -235,11 +234,8 @@ func _on_play_pressed() -> void:
 	if _launching or _confirming_exit or _intro_step >= 0:
 		return
 	var points_text := points.text.strip_edges()
-	var gravity_text := gravity.text.strip_edges()
 	if points_text.is_empty():
 		points_text = str(GAMEPLAY.new().round_count)
-	if gravity_text.is_empty():
-		gravity_text = str(GAMEPLAY.new().gravity)
 	if points_text.length() > 2 or not points_text.is_valid_int():
 		_show_error("Enter a positive one- or two-digit point count.", points)
 		return
@@ -248,9 +244,6 @@ func _on_play_pressed() -> void:
 		return
 	if points_text.to_int() < 1:
 		_show_error("Enter a positive one- or two-digit point count.", points)
-		return
-	if not gravity_text.is_valid_float() or not is_finite(gravity_text.to_float()) or gravity_text.to_float() <= 0.0:
-		_show_error("Enter a positive numeric gravity.", gravity)
 		return
 	var seed_text := seed_field.text.strip_edges()
 	if seed_text.is_empty() or not seed_text.is_valid_int() or seed_text.length() > 10 or seed_text.to_int() < 0 or seed_text.to_int() > 2147483646:
@@ -263,7 +256,7 @@ func _on_play_pressed() -> void:
 	state.configure_match(
 		seed_text.to_int(),
 		points_text.to_int(),
-		gravity_text.to_float(),
+		GAMEPLAY.new().gravity,
 		[player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
 	)
 	var selected_mode: GameMode = _levels[level.selected]

@@ -70,8 +70,9 @@ func _run() -> void:
 	var shell: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 	var preview := shell.get_node("MainMenu")
 	assert(shell.has_node("AudioController/Music"))
-	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel"]:
+	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel"]:
 		assert(preview.has_node(path))
+	assert(not preview.has_node("Scroll/Center/Form/Gravity") and not preview.has_node("Scroll/Center/Form/GravityLabel"))
 	assert(preview.get_node("Scroll/Center/Form/Level").item_count == 10)
 	for row: String in ["PlayerOneAccentRow/Player1Accent", "PlayerTwoAccentRow/Player2Accent"]:
 		assert(preview.get_node("Scroll/Center/Form/" + row).item_count == Bandana.NAMES.size())
@@ -88,7 +89,6 @@ func _run() -> void:
 		assert(menu_cues == [AudioKeys.MENU_TITLE])
 		var gameplay_defaults := preload("res://core/config/gameplay_defaults.gd").new()
 		assert(menu.points.text == str(gameplay_defaults.round_count))
-		assert(menu.gravity.text == str(gameplay_defaults.gravity))
 		var audio: AudioController = app.get_node("AudioController")
 		assert(audio.cue_keys().size() == 8)
 		for key: StringName in CUE_NUMBERS:
@@ -109,13 +109,13 @@ func _run() -> void:
 			assert(absf(child.global_position.x + child.size.x / 2.0 - center_x) < 1.0)
 			if child is Label:
 				assert(child.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER)
-		for field: LineEdit in [menu.player_one, menu.player_two, menu.points, menu.gravity]:
+		for field: LineEdit in [menu.player_one, menu.player_two, menu.points]:
 			assert(field.alignment == HORIZONTAL_ALIGNMENT_CENTER)
 			var width := field.get_theme_font("font").get_string_size("0000000000", HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x
 			var margins := maxf(field.get_theme_stylebox("normal").get_minimum_size().x, field.get_theme_stylebox("focus").get_minimum_size().x)
 			assert(field.size.x >= width + margins + 8.0)
 		var focus_chain: Array[Control] = [
-			menu.player_one, menu.accent_selectors[0], menu.player_two, menu.accent_selectors[1], menu.points, menu.gravity,
+			menu.player_one, menu.accent_selectors[0], menu.player_two, menu.accent_selectors[1], menu.points,
 			menu.level, menu.seed_field, menu.view_intro, menu.play,
 		]
 		for index: int in range(focus_chain.size() - 1):
@@ -243,7 +243,7 @@ func _run() -> void:
 		menu.player_one.grab_focus()
 		assert(menu.player_one.text == "Player 1" and menu.player_two.text == "Player 2")
 		assert(menu.player_one.max_length == 10 and menu.player_two.max_length == 10)
-		assert(menu.points.text == "3" and menu.gravity.text == "9.8")
+		assert(menu.points.text == "3")
 		assert(menu.level.selected == 0 and menu.level.item_count == 10)
 		assert(menu.level.get_item_text(mode) == labels[mode])
 		assert(menu.player_one.has_focus())
@@ -254,15 +254,12 @@ func _run() -> void:
 		assert(not menu._launching)
 		_assert_invalid_inputs(menu, menu.points, ["0", "-1", "a", "+1"])
 		menu.points.text = "3"
-		_assert_invalid_inputs(menu, menu.gravity, ["0", "-2", "abc", "inf"])
-		menu.gravity.text = "9.8"
 		_assert_invalid_inputs(menu, menu.seed_field, ["", "-1", "+1", "2147483647", "abc"])
 		menu.seed_field.text = "123456" if mode == 0 else "0"
 		menu.level.select(mode)
 		menu.player_one.text = "Player" if mode == 0 else "Alice"
 		menu.player_two.text = "" if mode == 0 else "Bob"
 		menu.points.text = "" if mode == 0 else "99"
-		menu.gravity.text = "" if mode == 0 else "12.5"
 		entered_settings.clear()
 		if mode == 2:
 			menu.level.grab_focus()
@@ -281,7 +278,7 @@ func _run() -> void:
 		assert(entered_settings.one == ("Player" if mode == 0 else "Alice"))
 		assert(entered_settings.two == ("Player 2" if mode == 0 else "Bob"))
 		assert(entered_settings.rounds == (3 if mode == 0 else 99))
-		assert(is_equal_approx(entered_settings.gravity, 9.8 if mode == 0 else 12.5))
+		assert(is_equal_approx(entered_settings.gravity, 9.8))
 		assert(controller.player_one.player_name == entered_settings.one and controller.gameplay_values().round_count == entered_settings.rounds)
 		assert(is_equal_approx(controller.gameplay_values().gravity, entered_settings.gravity))
 		assert(controller.match_seed == (123456 if mode == 0 else 0))

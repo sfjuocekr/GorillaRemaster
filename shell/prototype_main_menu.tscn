@@ -47,7 +47,7 @@ theme_override_constants/separation = 2
 [node name="Title" type="Label" parent="Scroll/Center/Form" unique_id=1900387923]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.33333334, 1, 1, 1)
-text = "GORILLA.BAS: REASSEMBLED!"
+text = "GORILLAS: REASSEMBLED!"
 horizontal_alignment = 1
 
 [node name="Help" type="Label" parent="Scroll/Center/Form" unique_id=53689508]
@@ -169,19 +169,6 @@ accessibility_name = "Play to how many total points (Default = 3)"
 text = "3"
 alignment = 1
 max_length = 2
-
-[node name="GravityLabel" type="Label" parent="Scroll/Center/Form" unique_id=845716606]
-layout_mode = 2
-text = "Gravity in Meters/Sec (Earth = 9.8)"
-horizontal_alignment = 1
-
-[node name="Gravity" type="LineEdit" parent="Scroll/Center/Form" unique_id=1516822684]
-custom_minimum_size = Vector2(108, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-accessibility_name = "Gravity in Meters/Sec (Earth = 9.8)"
-text = "9.8"
-alignment = 1
 
 [node name="LevelLabel" type="Label" parent="Scroll/Center/Form" unique_id=1323706889]
 layout_mode = 2
