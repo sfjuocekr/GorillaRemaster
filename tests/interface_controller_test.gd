@@ -264,10 +264,11 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 	return true
 
 
-## All text is plain, on one see-through black background no larger than the words.
+## All text is plain, on a solid box in the background color of the mode, no larger than the words.
 func _check_backgrounds(interface: InterfaceController) -> void:
-	var background := InterfaceController.TEXT_BACKGROUND
-	assert(Color(background.bg_color, 1.0) == Color.BLACK and background.bg_color.a > 0.0 and background.bg_color.a < 1.0)
+	var background := interface.text_background
+	assert(background.bg_color == interface.get_node("../../ViewportController").background_color)
+	assert(background.bg_color.a == 1.0)
 	assert(interface._confirmation_panel.color == background.bg_color)
 	assert(interface._confirmation_label.get_theme_constant("outline_size") == 0)
 	for label: Label in interface.get_node("WindowHUD").find_children("*", "Label", false, false):

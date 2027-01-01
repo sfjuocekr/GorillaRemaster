@@ -119,7 +119,7 @@ func test_prototype_8bit() -> void:
 	assert(scene.get_node("GameViewportContainer").texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
 	var hud: InterfaceController = game.get_node("InterfaceController")
 	var backdrop := hud._message_label.get_theme_stylebox("normal") as StyleBoxFlat
-	assert(backdrop == InterfaceController.TEXT_BACKGROUND)
+	assert(backdrop == hud.text_background)
 	assert(game._screen_size == Vector2(640, 480) and game._world_size == Vector2(1280, 480))
 	assert(world.destruction_image.get_size() == Vector2i(1280, 480))
 	assert(game._camera != null and game._camera.enabled and game._camera.get_parent() == world)

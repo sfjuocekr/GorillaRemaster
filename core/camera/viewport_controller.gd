@@ -1,6 +1,7 @@
 extends Node
 
 signal playfield_scaled(top: float, factor: int)
+signal background_changed(color: Color)
 
 @export var background: ColorRect
 @export var background_color: Color = Color.BLACK
@@ -12,7 +13,7 @@ func _ready() -> void:
 	if background == null or viewport_container == null or game_viewport == null:
 		push_error("ViewportController requires a background, SubViewportContainer, and SubViewport.")
 		return
-	background.color = background_color
+	set_background_color(background_color)
 	get_viewport().size_changed.connect(_update_scale)
 	_update_scale()
 
@@ -20,6 +21,7 @@ func _ready() -> void:
 func set_background_color(value: Color) -> void:
 	background_color = value
 	background.color = value
+	background_changed.emit(value)
 
 
 func _update_scale() -> void:

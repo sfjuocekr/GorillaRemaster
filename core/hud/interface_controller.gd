@@ -2,11 +2,13 @@ class_name InterfaceController
 extends CanvasLayer
 
 const COMMON_KEYS := "ARROWS  AIM / POWER     SPACE  THROW     [R] RESTART     [E] EXIT"
+## Margins and opacity of the boxes behind the text; the mode's background gives the color.
 const TEXT_BACKGROUND: StyleBoxFlat = preload("res://core/hud/text_background.tres")
 const CONFIRMATION_PANEL := preload("res://core/hud/confirmation_panel.tscn")
 ## Labels and panels of the mode. HudLabel constants may set sun_clearance (pixels kept
 ## free above the sun) and footer_margin (small labels close to the bottom edge).
 var hud_theme: Theme
+var text_background: StyleBoxFlat = TEXT_BACKGROUND.duplicate()
 var _margin: float
 
 var _controller: GameController
@@ -31,6 +33,18 @@ func _ready() -> void:
 	_margin = $WindowHUD.theme.get_constant("margin", "HudLabel")
 	var canvas: Control = _build_hud()
 	_build_confirmation_modal(canvas)
+
+
+## Colors the boxes behind all match text. Keeps the opacity of text_background.tres.
+func set_text_background(color: Color) -> void:
+	text_background.bg_color = Color(color, TEXT_BACKGROUND.bg_color.a)
+	if _confirmation_panel:
+		_confirmation_panel.color = text_background.bg_color
+
+
+## Puts the box of this mode behind a label.
+func add_text_background(label: Label) -> void:
+	label.add_theme_stylebox_override("normal", text_background)
 
 
 func toggle_help() -> void:
@@ -80,7 +94,7 @@ func _build_hud() -> Control:
 	for label: Label in [_round_label, _match_label, _replay_label]:
 		label.theme_type_variation = "HudSmallLabel" if compact and label == _round_label else "HudBottomLabel"
 	# Stack the result on the prompt without letting their backgrounds overlap.
-	_match_label.offset_bottom -= _replay_label.get_line_height() + TEXT_BACKGROUND.expand_margin_top + TEXT_BACKGROUND.expand_margin_bottom
+	_match_label.offset_bottom -= _replay_label.get_line_height() + text_background.expand_margin_top + text_background.expand_margin_bottom
 	_match_label.offset_top = _match_label.offset_bottom
 	_message_label = _make_label(canvas, "MessageOverlay", false, false)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -90,13 +104,15 @@ func _build_hud() -> Control:
 	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_message_label.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_message_label.hide()
+	for label: Label in canvas.find_children("*", "Label", false, false):
+		add_text_background(label)
 	return canvas
 
 
 func _build_confirmation_modal(canvas: Control) -> void:
 	_confirmation_panel = CONFIRMATION_PANEL.instantiate()
 	canvas.add_child(_confirmation_panel)
-	_confirmation_panel.color = TEXT_BACKGROUND.bg_color
+	_confirmation_panel.color = text_background.bg_color
 	_confirmation_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_confirmation_panel.offset_left = -240.0
 	_confirmation_panel.offset_right = 240.0

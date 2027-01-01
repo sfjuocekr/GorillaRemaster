@@ -32,6 +32,7 @@ func setup(controller: GameController) -> void:
 	start_season = initial_season
 	hud = $MatchHUD
 	hud.attach_window(game.get_node("InterfaceController/WindowHUD"))
+	game.get_node("InterfaceController").add_text_background(hud.info)
 	game.state_changed.connect(refresh)
 	scenery = $City as CityScenery
 	scenery.setup(self)
