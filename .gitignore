@@ -5,6 +5,7 @@
 # Keep Claude out of the repo!
 .claude/
 CLAUDE.md
+production/
 
 # Godot and .NET generated files.
 /.godot/
