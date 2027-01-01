@@ -3,8 +3,7 @@
 [ext_resource type="Script" uid="uid://bkygrhocpvsqk" path="res://scripts/game/state_controller.gd" id="1_20mrc"]
 [ext_resource type="PackedScene" uid="uid://b24ejokdv68xp" path="res://scenes/prototype/components/prototype_audio_controller.tscn" id="1_x5ggc"]
 [ext_resource type="PackedScene" uid="uid://bjom8jj3aodlo" path="res://scenes/prototype/components/prototype_main_menu.tscn" id="2_20mrc"]
-
-[ext_resource type="Resource" path="res://resources/audio/classic_menu_cues.tres" id="menu_cues"]
+[ext_resource type="Resource" uid="uid://ykmjrbagcdll" path="res://resources/audio/classic_menu_cues.tres" id="menu_cues"]
 
 [node name="GorillaGame" type="Node" unique_id=1394035678]
 
@@ -12,7 +11,7 @@
 script = ExtResource("1_20mrc")
 
 [node name="AudioController" parent="." unique_id=2014231908 instance=ExtResource("1_x5ggc")]
-cue_bus = &"UI"
 cue_set = ExtResource("menu_cues")
+cue_bus = &"UI"
 
 [node name="MainMenu" parent="." unique_id=2031666756 instance=ExtResource("2_20mrc")]

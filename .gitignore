@@ -13,6 +13,7 @@
 build/
 
 # Godot-MCP
+.mcp.json
 addons/godot_mcp/
 
 # Old files
