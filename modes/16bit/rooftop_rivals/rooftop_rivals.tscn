@@ -1,41 +1,53 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://modes/16bit/rooftop_rivals/rooftop_rivals.gd" id="script"]
 [ext_resource type="Script" path="res://modes/16bit/rooftop_rivals/facades.gd" id="2"]
 [ext_resource type="PackedScene" path="res://modes/16bit/rooftop_rivals/tram.tscn" id="tram"]
-[ext_resource type="Resource" path="res://modes/16bit/shared/district_seasons.tres" id="3"]
-[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky0.png" id="sky"]
-[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud0.png" id="cloud"]
-[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town0.png" id="town"]
-[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge0.png" id="bridge"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky0.png" id="t00"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud0.png" id="t01"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town0.png" id="t02"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge0.png" id="t03"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky1.png" id="t10"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud1.png" id="t11"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town1.png" id="t12"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge1.png" id="t13"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky2.png" id="t20"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud2.png" id="t21"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town2.png" id="t22"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge2.png" id="t23"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky3.png" id="t30"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud3.png" id="t31"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town3.png" id="t32"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge3.png" id="t33"]
 
 [node name="RooftopRivals" type="Node2D"]
 script = ExtResource("script")
-seasonal_data = ExtResource("3")
+phase_names = Array[String](["SPRING   /   CANAL ROW", "SUMMER   /   SUNSET BEACH", "AUTUMN   /   IRON WHARF", "WINTER   /   CLOCK HILL"])
+season_art = Array[Texture2D]([ExtResource("t00"), ExtResource("t01"), ExtResource("t02"), ExtResource("t03"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33")])
 
 [node name="Sky" type="Sprite2D" parent="."]
-texture = ExtResource("sky")
+texture = ExtResource("t00")
 z_index = -9
 texture_repeat = 2
 centered = false
 region_enabled = true
 
 [node name="Cloud" type="Sprite2D" parent="."]
-texture = ExtResource("cloud")
+texture = ExtResource("t01")
 z_index = -8
 texture_repeat = 2
 centered = false
 region_enabled = true
 
 [node name="Town" type="Sprite2D" parent="."]
-texture = ExtResource("town")
+texture = ExtResource("t02")
 z_index = -7
 texture_repeat = 2
 centered = false
 region_enabled = true
 
 [node name="Bridge" type="Sprite2D" parent="."]
-texture = ExtResource("bridge")
+texture = ExtResource("t03")
 z_index = -6
 texture_repeat = 2
 centered = false

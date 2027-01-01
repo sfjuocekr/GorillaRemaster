@@ -17,11 +17,11 @@ func _run() -> void:
 	assert(not velocity.is_zero_approx())
 	assert(match_view.hud.last[game.active_player_index] != "")
 	match_view.check_bell(start, finish)
-	assert(match_view.bell_hit and match_view.living.reaction > 0)
+	assert(match_view.bell_hit and match_view.scenery.reaction > 0)
 	match_view.chime_time = 0.3
-	match_view.living.reaction = 0.0
+	match_view.scenery.reaction = 0.0
 	match_view.check_bell(start, finish)
-	assert(is_equal_approx(match_view.chime_time, 0.3) and is_zero_approx(match_view.living.reaction))
+	assert(is_equal_approx(match_view.chime_time, 0.3) and is_zero_approx(match_view.scenery.reaction))
 	assert(game.player_one.score == starting_score and game._projectile_velocity == velocity)
 	var event := InputEventAction.new()
 	event.action = "season"
@@ -33,7 +33,7 @@ func _run() -> void:
 	assert(match_view.trail.is_empty() and match_view.hud.last == ["", ""])
 	game._fire_shot()
 	match_view.check_bell(start, finish)
-	assert(match_view.bell_hit and match_view.living.reaction > 0)
+	assert(match_view.bell_hit and match_view.scenery.reaction > 0)
 	scene.free()
 	print("Match component bell, replay, history and aiming checks passed")
 	quit()

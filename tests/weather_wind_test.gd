@@ -22,7 +22,8 @@ func _run() -> void:
 		district.set_process(false)
 		for season in 4:
 			district.season = season
-			var weather = district.neon if district.neon else district
+			var street: bool = not path.contains("rooftop_rivals")
+			var weather = district.scenery if street else district
 			for wind in [0, 3, -3, 9, -9]:
 				weather.weather_drift = 0.0
 				game.wind = wind
@@ -32,12 +33,12 @@ func _run() -> void:
 				weather.weather_drift = 0.0
 				var calm := _particle_x(district)
 				assert(is_equal_approx(actual - calm, wind * 6.0))
-				if district.neon:
-					assert(district.neon.weather_wind == wind)
-					if district.living:
-						assert(district.living.wind_sign == signi(wind))
+				if street:
+					assert(weather.weather_wind == wind)
+					if "wind_sign" in weather:
+						assert(weather.wind_sign == signi(wind))
 					else:
-						assert(signf(district.neon.rain_slant()) == signf(wind))
+						assert(signf(weather.rain_slant()) == signf(wind))
 			weather.weather_drift = 0.0
 			game.wind = 4
 			district._process(1.0)
@@ -53,8 +54,8 @@ func _run() -> void:
 			district.motion = true
 			district.particles = false
 			district._process(0.0)
-			if district.neon:
-				assert(not district.neon.weather.visible)
+			if street:
+				assert(not weather.weather.visible)
 			district.particles = true
 		scene.free()
 	print("Weather wind integration, direction, strength, switches and all modes passed")
@@ -62,10 +63,10 @@ func _run() -> void:
 
 
 func _particle_x(district) -> float:
-	if district.living:
-		return district.living.biome_particle_x(2)
-	if district.neon:
-		return district.neon.weather_particle_x(2, 0)
+	if district.scenery.has_method("biome_particle_x"):
+		return district.scenery.biome_particle_x(2)
+	if "weather_drift" in district.scenery:
+		return district.scenery.weather_particle_x(2, 0)
 	return district.weather_particle_x(2, 856.0)
 
 

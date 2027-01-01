@@ -40,7 +40,8 @@ func toggle_help() -> void:
 
 func refresh(location: String, tint: Color, aiming: bool, unobscured: bool,
 		match_over: bool, player: int, motion: bool,
-		particles: bool, music: bool, sound: bool, neon: bool, living: bool) -> void:
+		particles: bool, music: bool, sound: bool,
+		season_label: String, particles_label: String) -> void:
 	info.visible = unobscured and not match_over
 	info.text = location + "    [H] KEYS"
 	if aiming and last[player] != "":
@@ -48,10 +49,8 @@ func refresh(location: String, tint: Color, aiming: bool, unobscured: bool,
 	info.add_theme_color_override("font_color", tint)
 	if not aiming or not unobscured:
 		help.hide()
-	help.text = "[S] SEASON    [B] BANDANA    [K] KNOT    [P] MOTION %s\n[F] PARTICLES %s    [M] MUSIC %s    [N] FX %s\nARROWS  AIM / POWER     SPACE  THROW     [E] EXIT" % [
-		_on(motion), _on(particles), _on(music), _on(sound)]
-	if neon:
-		help.text = help.text.replace("SEASON", "TIME").replace("PARTICLES", "WEATHER" if living else "RAIN")
+	help.text = "[S] %s    [B] BANDANA    [K] KNOT    [P] MOTION %s\n[F] %s %s    [M] MUSIC %s    [N] FX %s\nARROWS  AIM / POWER     SPACE  THROW     [E] EXIT" % [
+		season_label, _on(motion), particles_label, _on(particles), _on(music), _on(sound)]
 
 
 func _on(value: bool) -> String:

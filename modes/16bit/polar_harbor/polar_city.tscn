@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://imvgfspt8op1" path="res://modes/16bit/shared/living_city/living_city.tscn" id="1_living_city"]
+[ext_resource type="Script" path="res://modes/16bit/polar_harbor/polar_city.gd" id="2_script"]
+[ext_resource type="Resource" path="res://modes/16bit/polar_harbor/city.tres" id="3_definition"]
+
+[node name="PolarCity" instance=ExtResource("1_living_city")]
+script = ExtResource("2_script")
+tree_tile = Vector2(128, 0)
+weather_tile = Vector2(144, 120)
+weather_count = 84
+bell_color = Color(0.72156863, 0.92941176, 1, 1)
+definition = ExtResource("3_definition")
+title = "Polar Harbor"
+bell_pitch = 0.72

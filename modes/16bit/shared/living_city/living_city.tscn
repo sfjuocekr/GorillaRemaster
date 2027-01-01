@@ -8,15 +8,15 @@
 
 [node name="LivingCity" unique_id=1301841802 instance=ExtResource("base")]
 script = ExtResource("script")
+phase_names = Array[String](["SUNRISE", "DAY", "SUNSET", "NIGHT"])
+season_label = "TIME"
+particles_label = "WEATHER"
 
-[node name="Decoration" parent="." index="2"]
-tile_map_data = PackedByteArray()
-
-[node name="HorizonTraffic" parent="." index="6" unique_id=1294158567 instance=ExtResource("HorizonTraffic")]
+[node name="HorizonTraffic" parent="." index="5" unique_id=1294158567 instance=ExtResource("HorizonTraffic")]
 z_index = -6
 
-[node name="RooftopPlanters" parent="." index="7" unique_id=1949455547 instance=ExtResource("RooftopPlanters")]
+[node name="RooftopPlanters" parent="." index="6" unique_id=1949455547 instance=ExtResource("RooftopPlanters")]
 z_index = 2
 
-[node name="Walkers" parent="." index="8" unique_id=1129246579 instance=ExtResource("Walkers")]
+[node name="Walkers" parent="." index="7" unique_id=1129246579 instance=ExtResource("Walkers")]
 z_index = 3

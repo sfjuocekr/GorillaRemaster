@@ -30,7 +30,7 @@ func _check_city(scene: Node) -> void:
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator
 	var district = game.environment
-	var neon = district.living
+	var neon = district.scenery
 	for seed_value in [0,18,123456]:
 		game.start_match(seed_value)
 		var initial: int = neon.phase

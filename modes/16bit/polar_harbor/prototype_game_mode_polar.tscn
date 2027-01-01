@@ -6,8 +6,7 @@
 [ext_resource type="Resource" path="res://modes/16bit/shared/celestial_beacons.tres" id="4_celestial_beacons"]
 [ext_resource type="PackedScene" path="res://modes/16bit/shared/visuals.tscn" id="5_visuals"]
 [ext_resource type="PackedScene" path="res://modes/16bit/shared/match_environment.tscn" id="6_match_environment"]
-[ext_resource type="Resource" path="res://modes/16bit/polar_harbor/city.tres" id="7_city"]
-[ext_resource type="PackedScene" path="res://modes/16bit/shared/living_city/living_city.tscn" id="8_living_city"]
+[ext_resource type="PackedScene" path="res://modes/16bit/polar_harbor/polar_city.tscn" id="7_city"]
 
 [node name="GameWorld" instance=ExtResource("3_prototype_game_world")]
 script = ExtResource("1_grid_skyline")
@@ -24,8 +23,6 @@ zooms = true
 [node name="MatchEnvironment" parent="." instance=ExtResource("6_match_environment")]
 initial_season = 3
 
-[node name="City" parent="MatchEnvironment" instance=ExtResource("8_living_city")]
-definition = ExtResource("7_city")
-kind = 2
+[node name="City" parent="MatchEnvironment" instance=ExtResource("7_city")]
 
 [editable path="MatchEnvironment"]

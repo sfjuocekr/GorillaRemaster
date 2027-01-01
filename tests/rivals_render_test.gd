@@ -15,7 +15,7 @@ func _run() -> void:
 	var district = game.environment
 	var sheet := Image.create(2560,1440,false,Image.FORMAT_RGBA8)
 	game.start_match(18)
-	assert(district.rivals != null and district.scenery == district.rivals)
+	assert(district.scenery == district.get_node("City"))
 	district.particles = false
 	district.clock = 12.0
 	var colors: Array[Color] = []
@@ -27,7 +27,7 @@ func _run() -> void:
 		assert(frame.get_size() == Vector2i(1280,720))
 		assert(not colors.has(frame.get_pixel(10,12)))
 		colors.append(frame.get_pixel(10,12))
-		assert(district.rivals.pennants.size() == 2)
+		assert(district.scenery.pennants.size() == 2)
 		assert(is_equal_approx(district.hud.info.get_global_rect().get_center().x, root.size.x * .5), "HUD %s root %s window %s" % [district.hud.info.get_global_rect(), root.size, district.hud.info.get_parent().get_global_rect()])
 		sheet.blit_rect(frame,Rect2i(0,0,1280,720),Vector2i(i%2*1280,720 if i>=2 else 0))
 		var event := InputEventAction.new()
@@ -46,11 +46,11 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	assert(not city.contains_solid_at(pixel))
 	assert(before != viewport.get_texture().get_image().get_pixelv(view_pixel))
-	var mask: ShaderMaterial = district.rivals.walls.material
+	var mask: ShaderMaterial = district.scenery.walls.material
 	for i in 4:
 		district.season = i
 		district.load_environment()
-		assert(district.rivals.walls.material == mask)
+		assert(district.scenery.walls.material == mask)
 		assert(not city.contains_solid_at(pixel))
 		assert(city.destruction_image.get_pixelv(pixel).a == 0.0)
 	scene.free()
@@ -75,9 +75,9 @@ func _wide_sky_coverage() -> void:
 				for edge in [0.0, 1280.0]:
 					game._set_camera_target(edge)
 					game.environment.update_camera_view()
-					if game.environment.rivals:
+					if "pennants" in game.environment.scenery:
 						var left := roundf(game._camera.position.x - game._camera_half_view().x)
-						assert(game.environment.rivals.layers[3].position.x == left - roundf(left * (0.6 if moving else 0.0)))
+						assert(game.environment.scenery.layers[3].position.x == left - roundf(left * (0.6 if moving else 0.0)))
 					else:
 						assert(game.environment.get_node_or_null("RooftopRivals") == null)
 					await process_frame

@@ -1,4 +1,4 @@
 extends Resource
 
-@export var textures: Array[Texture2D] = []
+## HUD color for each season or time of day.
 @export var tints: Array[Color] = []

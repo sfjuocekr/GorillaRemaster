@@ -1,15 +1,9 @@
 extends "res://modes/16bit/shared/match_component.gd"
 
-const LivingCity := preload("res://modes/16bit/shared/living_city/living_city.gd")
-const RooftopRivals := preload("res://modes/16bit/rooftop_rivals/rooftop_rivals.gd")
 const CityScenery := preload("res://modes/16bit/shared/city_scenery.gd")
-var scenery: CityScenery
-var rivals: RooftopRivals
-var living: LivingCity
-const NeonRain := preload("res://modes/16bit/neon_rain/neon_rain.gd")
-var neon: NeonRain
 const SeasonalData := preload("res://modes/16bit/shared/seasonal_data.gd")
-const NAMES := ["SPRING   /   CANAL ROW", "SUMMER   /   SUNSET BEACH", "AUTUMN   /   IRON WHARF", "WINTER   /   CLOCK HILL"]
+## The city around the match: the City node of each world scene.
+var scenery: CityScenery
 @export var seasonal_data: SeasonalData
 @export var audio_config: GameAudioConfig = preload("res://modes/16bit/shared/audio/district_audio.tres")
 const INK := Color("241e43")
@@ -19,24 +13,17 @@ var city_mask: ShaderMaterial
 func setup(controller: GameController) -> void:
 	super(controller)
 	scenery = $City as CityScenery
-	living = scenery as LivingCity
-	neon = scenery as NeonRain
-	rivals = scenery as RooftopRivals
-	if rivals:
-		rivals.game = game
-		rivals.match_view = self
+	scenery.setup(self)
 	game._visuals.wind_indicator.z_index = 101
 	overlay.draw.connect(_draw_effects)
-	game._audio.configure_district(audio_config, [1.32, 1.08, .72][living.kind] if living else 1.0)
+	game._audio.configure_district(audio_config, scenery.bell_pitch)
 
 
 func refresh() -> void:
-	var title: String = LivingCity.TITLES[living.kind].to_upper() if living else "NEON RAIN"
-	var location: String = title + "   /   " + neon.PHASES[season] if neon else NAMES[season]
-	hud.refresh(location, seasonal_data.tints[season], game.phase == game.Phase.AIMING,
+	hud.refresh(scenery.location(season), seasonal_data.tints[season], game.phase == game.Phase.AIMING,
 		game.confirmation == game.Confirmation.NONE, game.phase == game.Phase.MATCH_OVER,
 		game.active_player_index, motion, particles,
-		game._audio.music_enabled, game._audio.sound_enabled, neon != null, living != null)
+		game._audio.music_enabled, game._audio.sound_enabled, scenery.season_label, scenery.particles_label)
 
 
 func load_environment() -> void:
@@ -74,6 +61,3 @@ func on_match_impact() -> void:
 func advance_scenery(delta: float) -> void:
 	var x := roundf(game._camera.position.x - game._camera_half_view().x)
 	scenery.advance(delta, x, motion, particles, game._camera_half_view().x * 2.0, game.wind)
-
-func effect_living_kind() -> int:
-	return living.kind if living else -1

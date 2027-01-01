@@ -26,6 +26,7 @@ func _run() -> void:
 		for other in CITIES:
 			if other != city:
 				checked += _check("res://modes/16bit/" + city, ["res://modes/16bit/" + other], problems)
+	checked += _check("res://modes/16bit/shared", CITIES.map(func(city: String) -> String: return "res://modes/16bit/" + city), problems)
 	for problem in problems:
 		push_error(problem)
 	print("Folder boundaries: %d checks, %d problems" % [checked, problems.size()])

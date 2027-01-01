@@ -16,7 +16,7 @@ func _run() -> void:
 	var game: GameController = scene.get_node("GameController")
 	game.start_match(18)
 	var district = game.environment
-	var neon = district.neon
+	var neon = district.scenery
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 	var output := OS.get_environment("NEON_CAPTURE_DIR")
 	var sheet := Image.create(2560,1440,false,Image.FORMAT_RGBA8)
@@ -43,7 +43,7 @@ func _run() -> void:
 		event.pressed = true
 		district.handle(event)
 		assert(district.season == phase)
-		assert(district.rivals == null and district.get_node_or_null("RooftopRivals") == null)
+		assert(district.get_node_or_null("RooftopRivals") == null)
 		assert(neon.cornice.material == mask and neon.signs.material == mask and neon.planes[4].material == mask)
 		assert(not game.building_generator.contains_solid_at(Vector2(crater)))
 		assert(game.building_generator.destruction_image.get_pixelv(crater).a == 0.0)

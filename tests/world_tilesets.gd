@@ -65,8 +65,8 @@ func _run() -> void:
 		assert(game._audio.cue_set == profile.gameplay_cues)
 		if family == Family.SIXTEEN_BIT:
 			assert(game.environment.start_season == packed.get_node("MatchEnvironment").initial_season)
-			if game.environment.neon:
-				assert(game.environment.neon.definition == packed.get_node("MatchEnvironment/City").definition)
+			if "definition" in game.environment.scenery:
+				assert(game.environment.scenery.definition == packed.get_node("MatchEnvironment/City").definition)
 		assert(game._audio == shell.get_node("AudioController"))
 		assert(shell.find_children("*", "Camera2D", true, false).size() == 1)
 		assert(shell.find_children("GameController", "", true, false).size() == 1)
@@ -100,10 +100,10 @@ func _run() -> void:
 		assert(sun.appearance == packed.get_node("DayNight").appearance)
 		var street := ["neon_rain", "glassgarden", "ember_steps", "polar_harbor"].find(mode_path.split("/")[4])
 		if street >= 0:
-			var neon = game.environment.neon
+			var neon = game.environment.scenery
 			for slot in ["Background", "Sidewalk", "Street", "Utilities"]:
 				assert(neon.get_node(slot).tile_set != null)
-			assert(neon.scene_file_path.ends_with("living_city.tscn") if street else neon.scene_file_path.ends_with("neon_rain.tscn"))
+			assert(neon.scene_file_path.ends_with(["neon_rain.tscn", "glassgarden_city.tscn", "ember_city.tscn", "polar_city.tscn"][street]))
 			var slug: String = ["neon", "glassgarden", "ember", "polar"][street]
 			var source: String = ["neon_rain/maps", "glassgarden/glassgarden", "ember_steps/ember", "polar_harbor/polar"][street]
 			var layouts: Array = load("res://modes/16bit/" + source + ".gd").LAYERS

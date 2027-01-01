@@ -1,17 +1,15 @@
 extends "res://modes/16bit/shared/city_scenery.gd"
 
 const Facades := preload("res://modes/16bit/rooftop_rivals/facades.gd")
-const SeasonalData := preload("res://modes/16bit/shared/seasonal_data.gd")
-const INK := Color("241e43")
-@export var seasonal_data: SeasonalData
+## Sky, cloud, town and bridge for each season.
+@export var season_art: Array[Texture2D] = []
 @onready var layers: Array[Sprite2D] = [$Sky, $Cloud, $Town, $Bridge]
 @onready var walls: Facades = $Facades
 @onready var roofs: Node2D = $Roofs
 @onready var tram: Path2D = $Tram
 @onready var tram_car: PathFollow2D = $Tram/Car
 @onready var weather: Node2D = $Weather
-const MatchComponent := preload("res://modes/16bit/shared/match_component.gd")
-var match_view: MatchComponent
+var match_view: Node2D
 var game: GameController
 var season := 0
 var motion := true
@@ -23,10 +21,14 @@ func _ready() -> void:
 	roofs.draw.connect(_draw_roofs)
 	weather.draw.connect(_draw_weather)
 
+func setup(view: Node2D) -> void:
+	match_view = view
+	game = view.game
+
 func rebuild(time_index: int, city: BuildingSkylineGenerator, mask: ShaderMaterial) -> void:
 	season = time_index
 	for i in 4:
-		layers[i].texture = seasonal_data.textures[season * 4 + i]
+		layers[i].texture = season_art[season * 4 + i]
 	walls.rebuild(city, season, mask)
 	pennants.clear()
 	roofs.queue_redraw()
@@ -86,10 +88,10 @@ func _draw_roofs() -> void:
 				roofs.draw_rect(Rect2(x,-20,2,20),INK)
 			roofs.draw_line(Vector2(0,-17),Vector2(width,-17),INK)
 			for x in range(3,width-6,9):
-				roofs.draw_rect(Rect2(x,-17,7,9),seasonal_data.tints[(x+i)%4])
+				roofs.draw_rect(Rect2(x,-17,7,9),match_view.seasonal_data.tints[(x+i)%4])
 		else:
 			roofs.draw_rect(Rect2(-4,-12,16,12),INK)
-			roofs.draw_rect(Rect2(-6,-14,20,3),seasonal_data.tints[season])
+			roofs.draw_rect(Rect2(-6,-14,20,3),match_view.seasonal_data.tints[season])
 			for j in 3:
 				roofs.draw_rect(Rect2(-2,-9+j*3,11,1),Color("846080"))
 
@@ -110,4 +112,4 @@ func _draw_weather() -> void:
 			var px: float = match_view.weather_particle_x(i,half_view.x * 2.0)
 			var py := fposmod(i*43+clock*(8+i%17),448)
 			if season == 1: py = 336+sin(clock+i)*44
-			weather.draw_rect(Rect2(x+floorf(px),floorf(py),3 if season!=3 else 2,2),seasonal_data.tints[season])
+			weather.draw_rect(Rect2(x+floorf(px),floorf(py),3 if season!=3 else 2,2),match_view.seasonal_data.tints[season])
