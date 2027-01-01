@@ -1,18 +1,14 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
 enum Family { CLASSIC, EIGHT_BIT, SIXTEEN_BIT }
-
-
-func _initialize() -> void:
-	_run.call_deferred()
 
 
 func _family(scene_path: String) -> Family:
 	return Family.CLASSIC if scene_path.contains("/classic/") else (Family.EIGHT_BIT if scene_path.contains("/8bit/") else Family.SIXTEEN_BIT)
 
 
-func _run() -> void:
+func test_world_tilesets() -> void:
 	var base_world := preload("res://core/match/world/prototype_game_world.tscn").instantiate()
 	var expected_children := [&"DayNight", &"Buildings", &"Outlines", &"Windows", &"GameplayCamera"]
 	assert(base_world.get_child_count() == expected_children.size())
@@ -26,8 +22,8 @@ func _run() -> void:
 	reordered.modes = reordered.modes.duplicate()
 	reordered.modes.reverse()
 	menu.mode_catalog = reordered
-	root.add_child(shell)
-	current_scene = shell
+	get_tree().root.add_child(shell)
+	get_tree().current_scene = shell
 	for index in menu._levels.size():
 		# Inspect the serialized composition before scripts enter the tree.
 		var preview: Node = menu._levels[index].scene.instantiate(PackedScene.GEN_EDIT_STATE_MAIN)
@@ -52,8 +48,8 @@ func _run() -> void:
 		menu.level.select(index)
 		menu.seed_field.text = "18"
 		menu._on_play_pressed()
-		await process_frame
-		await process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
 		var game := shell.find_child("GameController", true, false) as GameController
 		_check_components(game)
 		var profile: WorldProfile = game.get_parent().world_profile
@@ -136,30 +132,28 @@ func _run() -> void:
 		print("PASS ", menu._levels[index].label)
 		preview.free()
 		game.exit_requested.emit()
-		await process_frame
-		await process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
 		assert(not is_instance_valid(game))
 		assert(shell.get_node("AudioController").district_players.is_empty())
 		var direct: Node = menu._levels[index].instantiate_match()
 		var standalone := direct.get_node("GameController") as GameController
 		standalone.initial_seed = 18
-		root.add_child(direct)
-		await process_frame
+		get_tree().root.add_child(direct)
+		await get_tree().process_frame
 		_check_components(standalone)
 		assert(_signature(standalone) == snapshot, entry.resource_path)
 		direct.queue_free()
-		await process_frame
+		await get_tree().process_frame
 		assert(not is_instance_valid(standalone))
 	shell.queue_free()
-	await process_frame
+	await get_tree().process_frame
 	var unified := preload("res://core/match/prototype_unified.tscn").instantiate()
 	assert(not unified.has_node("Palette") and not unified.has_node("GameViewportContainer/GameViewport/GameWorld"))
 	unified.free()
-	await process_frame
+	await get_tree().process_frame
 	# Let the audio mixer release playback handles after the last scene exits.
-	await create_timer(0.25).timeout
-	print("PASS unified components")
-	quit()
+	await get_tree().create_timer(0.25).timeout
 
 
 func _check_components(game: GameController) -> void:

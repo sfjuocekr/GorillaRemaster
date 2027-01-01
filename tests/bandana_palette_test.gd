@@ -1,4 +1,4 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 ## Every mode offers bandana colors from its own palette: cloths, shadows, highlights, ink.
 const CLASSIC := [
@@ -21,11 +21,7 @@ const SIXTEEN_BIT := [
 ]
 
 
-func _initialize() -> void:
-	_run.call_deferred()
-
-
-func _run() -> void:
+func test_bandana_palette() -> void:
 	var expected := {
 		"classic/cga": CLASSIC, "classic/ega": CLASSIC, "8bit": EIGHT_BIT, "16bit/shared": SIXTEEN_BIT,
 	}
@@ -38,15 +34,13 @@ func _run() -> void:
 		for index in 5:
 			assert(expected[folder][0].count(expected[folder][0][index]) == 1, folder)
 	_check_menu(expected)
-	print("Bandana palettes of every mode passed")
-	quit()
 
 
 ## The swatches follow the selected mode, and a match wears the same palette as its intro.
 func _check_menu(expected: Dictionary) -> void:
 	GameVisuals.Bandana.settings_path = "user://test-bandana-palettes-%s.cfg" % OS.get_process_id()
 	var shell: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(shell)
+	get_tree().root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	for index in menu._levels.size():
 		menu.level.select(index)
@@ -61,7 +55,7 @@ func _check_menu(expected: Dictionary) -> void:
 			assert(menu._intro_bandanas[player].palette == palette, path)
 			assert(menu._accent_swatches[player].color == palette.colors[player + 1], path)
 		var scene: Node = menu._levels[index].instantiate_match()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		for bandana in scene.get_node("GameController")._visuals.bandanas:
 			assert(bandana.palette == palette, path)
 		scene.free()

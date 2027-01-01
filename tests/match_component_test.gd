@@ -1,11 +1,8 @@
-extends SceneTree
+extends GdUnitTestSuite
 
-func _initialize() -> void:
-	_run.call_deferred()
-
-func _run() -> void:
+func test_match_component() -> void:
 	var scene: Node = load("res://modes/16bit/glassgarden/prototype_glassgarden.tscn").instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	game.start_match(18)
 	var match_view = game.environment
@@ -35,5 +32,3 @@ func _run() -> void:
 	match_view.check_bell(start, finish)
 	assert(match_view.bell_hit and match_view.scenery.reaction > 0)
 	scene.free()
-	print("Match component bell, replay, history and aiming checks passed")
-	quit()

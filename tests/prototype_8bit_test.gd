@@ -1,4 +1,4 @@
-extends Node
+extends GdUnitTestSuite
 
 const ATLAS: Texture2D = preload("res://modes/8bit/art/nes-atlas.svg")
 
@@ -76,7 +76,7 @@ func _check_launch_camera(game: GameController) -> void:
 			assert(is_equal_approx(game._projectile_elapsed, 2.0))
 
 
-func _ready() -> void:
+func test_prototype_8bit() -> void:
 	var scene: Node = (load("res://modes/8bit/prototype_8bit.tscn") as PackedScene).instantiate()
 	add_child(scene)
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")

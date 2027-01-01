@@ -1,7 +1,4 @@
-extends SceneTree
-
-func _initialize() -> void:
-	call_deferred("_run")
+extends GdUnitTestSuite
 
 func _snapshot(generator: BuildingSkylineGenerator) -> Array:
 	var result: Array = []
@@ -10,12 +7,12 @@ func _snapshot(generator: BuildingSkylineGenerator) -> Array:
 			result.append(layer.tile_map_data)
 	return result
 
-func _run() -> void:
+func test_building_style() -> void:
 	var packed: PackedScene = load("res://tests/fixtures/skyline-8bit.tscn")
 	var baseline: BuildingSkylineGenerator = packed.instantiate()
 	var baked: BuildingSkylineGenerator = packed.instantiate()
-	root.add_child(baseline)
-	root.add_child(baked)
+	get_tree().root.add_child(baseline)
+	get_tree().root.add_child(baked)
 	var style: BuildingStyle = load("res://modes/8bit/buildings/default_building_style.tres").duplicate(true)
 	baked.building_style = style
 	for seed_value in [0, 1, 12345, 987654]:
@@ -46,7 +43,7 @@ func _run() -> void:
 		baked.regenerate()
 		if _snapshot(baseline) != _snapshot(baked) or baseline.wind != baked.wind or baseline.next_source_random(1000) != baked.next_source_random(1000):
 			push_error("Baked facade differs for seed %d" % seed_value)
-			quit(1)
+			fail("See the error above")
 			return
 		baseline.advance_window_lighting(5.0)
 		baked.advance_window_lighting(5.0)
@@ -55,9 +52,7 @@ func _run() -> void:
 		baked.clear_radius(point, 8.0)
 		if _snapshot(baseline) != _snapshot(baked) or baseline.destruction_image.get_data() != baked.destruction_image.get_data():
 			push_error("Lighting or destruction differs for seed %d" % seed_value)
-			quit(1)
+			fail("See the error above")
 			return
 	baseline.free()
 	baked.free()
-	print("Building style baked/procedural parity passed")
-	quit()

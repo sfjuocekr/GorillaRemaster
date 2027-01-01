@@ -1,11 +1,7 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_weather_wind() -> void:
 	_check_indicator()
 	var scenes := [
 		"res://modes/16bit/rooftop_rivals/prototype_16bit.tscn",
@@ -16,7 +12,7 @@ func _run() -> void:
 	]
 	for path in scenes:
 		var scene := load(path).instantiate() as Node
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var district = game.environment
 		district.set_process(false)
@@ -58,8 +54,6 @@ func _run() -> void:
 				assert(not weather.weather.visible)
 			district.particles = true
 		scene.free()
-	print("Weather wind integration, direction, strength, switches and all modes passed")
-	quit()
 
 
 func _particle_x(district) -> float:
@@ -72,7 +66,7 @@ func _particle_x(district) -> float:
 
 func _check_indicator() -> void:
 	var indicator = load("res://core/hud/wind_indicator.tscn").instantiate()
-	root.add_child(indicator)
+	get_tree().root.add_child(indicator)
 	indicator.color = Color("aa5500")
 	indicator.configure(Vector2(320, 200))
 	assert(indicator.shaft.color == Color("aa5500"))

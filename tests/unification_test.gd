@@ -1,12 +1,9 @@
-extends SceneTree
+extends GdUnitTestSuite
 
-func _initialize() -> void:
-	_run.call_deferred()
-
-func _run() -> void:
+func test_unification() -> void:
 	var shell: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(shell)
-	current_scene = shell
+	get_tree().root.add_child(shell)
+	get_tree().current_scene = shell
 	var menu = shell.get_node("MainMenu")
 	assert(menu._levels.size() == 10, "expected ten modes")
 	var audio = shell.get_node("AudioController")
@@ -15,8 +12,8 @@ func _run() -> void:
 		for repetition in range(2):
 			menu.seed_field.text = "123"
 			menu._on_play_pressed()
-			await process_frame
-			await process_frame
+			await get_tree().process_frame
+			await get_tree().process_frame
 			var controllers: Array = shell.find_children("*", "", true, false).filter(func(n): return n is GameController)
 			var cameras: Array = shell.find_children("*", "Camera2D", true, false)
 			assert(controllers.size() == 1, "independent controller count")
@@ -36,12 +33,10 @@ func _run() -> void:
 				velocities.append(game._projectile_velocity)
 			assert(velocities[0].x > 0 and velocities[1].x < 0 and is_equal_approx(velocities[0].x, -velocities[1].x) and is_equal_approx(velocities[0].y, velocities[1].y), "both-player projectile parity")
 			game.exit_requested.emit()
-			await process_frame
-			await process_frame
+			await get_tree().process_frame
+			await get_tree().process_frame
 			assert(not is_instance_valid(game) and menu.visible and is_instance_valid(audio), "match teardown")
 		print("PASS repeated launch and player parity: ", menu._levels[index].label)
 	shell.queue_free()
-	await process_frame
-	await create_timer(0.25).timeout
-	print("Unification regression passed")
-	quit()
+	await get_tree().process_frame
+	await get_tree().create_timer(0.25).timeout

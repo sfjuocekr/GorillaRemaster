@@ -1,4 +1,14 @@
-extends SceneTree
+extends GdUnitTestSuite
+
+var _window_size: Vector2i
+
+
+func before_test() -> void:
+	_window_size = get_tree().root.size
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
 
 
 func _assert_sun_layout(controller: GameController, interface: InterfaceController) -> void:
@@ -10,41 +20,37 @@ func _assert_sun_layout(controller: GameController, interface: InterfaceControll
 	assert(is_equal_approx(sun.position.x, controller._world_size.x * 0.5))
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
-	root.size = Vector2i(1920, 1080)
+func test_interface_controller() -> void:
+	get_tree().root.size = Vector2i(1920, 1080)
 	for mode: String in ["CGA", "EGA", "8bit"]:
 		var scene: PackedScene = load(preload("res://tests/mode_paths.gd").scene(mode))
 		var prototype: Node = scene.instantiate()
-		root.add_child(prototype)
+		get_tree().root.add_child(prototype)
 		var controller: GameController = prototype.get_node("GameController")
 		var interface: InterfaceController = controller.get_node("InterfaceController")
-		await process_frame
+		await get_tree().process_frame
 		if not _check_input_behavior(prototype, controller, interface):
 			prototype.free()
-			root.size = Vector2i(1920, 1080)
-			quit(1)
+			get_tree().root.size = Vector2i(1920, 1080)
+			fail("See the error above")
 			return
 		if not await _check_layout(controller, interface):
 			prototype.free()
-			root.size = Vector2i(1920, 1080)
-			quit(1)
+			get_tree().root.size = Vector2i(1920, 1080)
+			fail("See the error above")
 			return
 		if not _check_wind_geometry(mode, prototype, controller):
 			prototype.free()
-			root.size = Vector2i(1920, 1080)
-			quit(1)
+			get_tree().root.size = Vector2i(1920, 1080)
+			fail("See the error above")
 			return
 
 		prototype.free()
-		root.size = Vector2i(1920, 1080)
+		get_tree().root.size = Vector2i(1920, 1080)
 	# Exercise the fourth theme without imposing classic wind geometry on 16-bit.
 	var modern: Node = load("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn").instantiate()
-	root.add_child(modern)
-	await process_frame
+	get_tree().root.add_child(modern)
+	await get_tree().process_frame
 	var modern_controller: GameController = modern.get_node("GameController")
 	var modern_ui: InterfaceController = modern_controller.get_node("InterfaceController")
 	assert(modern_ui.get_node("WindowHUD").theme.resource_path == "res://modes/16bit/shared/theme.tres")
@@ -53,7 +59,7 @@ func _run() -> void:
 	_check_backgrounds(modern_ui)
 	modern_controller.phase = GameController.Phase.MATCH_OVER
 	modern_controller._update_hud()
-	await process_frame
+	await get_tree().process_frame
 	assert(modern_ui._match_label.get_rect().grow(4.0).end.y <= modern_ui._replay_label.get_rect().grow(4.0).position.y + 0.5)
 	assert(modern_ui._replay_label.visible and modern_ui._replay_label.text.contains("[T]"))
 	var replay := InputEventKey.new()
@@ -76,8 +82,6 @@ func _run() -> void:
 	modern_controller._unhandled_input(confirm)
 	assert(not modern_ui._confirmation_panel.visible)
 	modern.free()
-	print("Interface controller checks passed")
-	quit()
 
 
 func _check_input_behavior(prototype: Node, controller: GameController, interface: InterfaceController) -> bool:
@@ -91,9 +95,9 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 			var font := label.get_theme_font("font") as SystemFont
 			assert(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)
 			assert(font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED and not font.generate_mipmaps)
-	var screen: Vector2 = root.get_visible_rect().size
+	var screen: Vector2 = get_tree().root.get_visible_rect().size
 	assert(interface.get_parent() == controller)
-	assert(interface.get_viewport() == root)
+	assert(interface.get_viewport() == get_tree().root)
 	assert(interface.get_viewport() != prototype.get_node("GameViewportContainer/GameViewport"))
 	assert(interface.get_node("WindowHUD").size == screen)
 	assert(controller.world_root.find_children("*", "Label", true, false).is_empty())
@@ -219,8 +223,8 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 	var match_label: Label = interface._match_label
 	var message: Label = interface._message_label
 	for window_size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
-		root.size = window_size
-		await process_frame
+		get_tree().root.size = window_size
+		await get_tree().process_frame
 		var screen: Vector2 = Vector2(window_size)
 		assert(interface.get_node("WindowHUD").size == screen)
 		_assert_centered(score, screen, false)
@@ -244,12 +248,12 @@ func _check_layout(controller: GameController, interface: InterfaceController) -
 		for active_index: int in [0, 1]:
 			controller.active_player_index = active_index
 			controller._update_hud()
-			await process_frame # Labels resize to their text at the end of the frame.
+			await get_tree().process_frame # Labels resize to their text at the end of the frame.
 			assert(labels[active_index].text.contains("ANGLE") and labels[active_index].text.contains("VELOCITY"))
 			assert(labels[active_index].get_combined_minimum_size().x <= labels[active_index].size.x)
 		for label: Label in [labels[0], labels[1], round_label, score, match_label, message]:
 			assert(label.get_theme_font_size("font_size") == 24)
-			assert(label.get_viewport() == root)
+			assert(label.get_viewport() == get_tree().root)
 			assert(not label.text.contains("WIND"))
 			assert(label.get_combined_minimum_size().x <= label.size.x)
 			assert(label.get_combined_minimum_size().y <= label.size.y)

@@ -1,14 +1,10 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_gorilla_bounds() -> void:
 	for mode: String in ["CGA", "EGA", "8bit"]:
 		var scene: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
 		# Verify the actual generated roof anchors before moving the test sprites.
@@ -100,5 +96,3 @@ func _run() -> void:
 			if mode == "CGA":
 				print("CGA player %d body-center displacement: %s" % [player + 1, center - game.gorilla_positions[player]])
 		scene.free()
-	print("Gorilla resting bounds checks passed")
-	quit()

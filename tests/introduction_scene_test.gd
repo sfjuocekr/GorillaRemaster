@@ -1,11 +1,8 @@
-extends SceneTree
+extends GdUnitTestSuite
 
-func _initialize() -> void:
-	call_deferred("run")
-
-func run() -> void:
+func test_introduction_scene() -> void:
 	var shell = load("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(shell)
+	get_tree().root.add_child(shell)
 	var menu = shell.get_node("MainMenu")
 	for mode in 10:
 		menu.level.select(mode)
@@ -32,5 +29,3 @@ func run() -> void:
 		assert(not menu._intro_panel.visible and menu._intro_step == -1)
 		assert(menu.view_intro.has_focus())
 	shell.free()
-	print("intro scene checks passed: ten modes, poses, sprite palettes, skip, focus")
-	quit()

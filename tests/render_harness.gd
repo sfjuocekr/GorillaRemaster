@@ -42,12 +42,6 @@ static func require(cond: bool, msg: String) -> bool:
 	return true
 
 
-## Prints msg and quits with exit code 0 when ok, 1 otherwise.
-static func finish(tree: SceneTree, ok: bool, msg: String) -> void:
-	print(msg)
-	tree.quit(0 if ok else 1)
-
-
 static func save_png(img: Image, path: String) -> bool:
 	return img.save_png(path) == OK
 

@@ -1,10 +1,6 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const Bandana = preload("res://core/actors/bandana/bandana.gd")
-
-
-func _initialize() -> void:
-	call_deferred("_run")
 
 
 func _key(code: Key) -> InputEventKey:
@@ -14,10 +10,10 @@ func _key(code: Key) -> InputEventKey:
 	return event
 
 
-func _run() -> void:
+func test_bandana() -> void:
 	Bandana.settings_path = "user://test-bandanas-%s.cfg" % OS.get_process_id()
 	var shell := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(shell)
+	get_tree().root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	assert(menu.level.selected == 0)
 	assert(menu.accent_selectors[0].visible and menu.accent_selectors[1].visible)
@@ -39,13 +35,13 @@ func _run() -> void:
 	menu.accent_selectors[0].item_selected.emit(1)
 	shell.free()
 	shell = preload("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(shell)
+	get_tree().root.add_child(shell)
 	menu = shell.get_node("MainMenu")
 	assert(menu.accent_selectors[0].selected == 1 and menu.accent_selectors[1].selected == 3)
 	shell.free()
 	for mode: String in ["8bit", "8bit", "CGA", "EGA"]:
 		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals := game._visuals
 		if mode != "8bit":
@@ -73,5 +69,3 @@ func _run() -> void:
 		assert(visuals.bandanas[0].style == 1)
 		scene.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Bandana.settings_path))
-	print("Bandana checks passed")
-	quit()

@@ -1,11 +1,7 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const SCENE := preload("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn")
 const BASE := preload("res://modes/8bit/prototype_8bit.tscn")
-
-
-func _initialize() -> void:
-	call_deferred("_run")
 
 
 func _help(game: GameController) -> Label:
@@ -27,10 +23,10 @@ func finish_round(game: GameController, loser: int, owner: int) -> void:
 	game._process(game.gameplay_values().round_pause + .05)
 
 
-func _run() -> void:
+func test_rivals() -> void:
 	for path in ["prototype_CGA", "prototype_EGA", "prototype_8bit"]:
 		var level: Node = load(preload("res://tests/mode_paths.gd").scene(path)).instantiate()
-		root.add_child(level)
+		get_tree().root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		controller.gameplay_values().round_count = 2
 		controller.start_match(18)
@@ -53,7 +49,7 @@ func _run() -> void:
 		level.free()
 	for path in ["prototype_16bit", "prototype_neon", "prototype_glassgarden", "prototype_ember", "prototype_polar"]:
 		var level: Node = load(preload("res://tests/mode_paths.gd").scene(path)).instantiate()
-		root.add_child(level)
+		get_tree().root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		assert(controller.building_generator is GridSkyline and controller.environment.hud != null, path)
 		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.gameplay_values().camera_zoom), path)
@@ -103,11 +99,11 @@ func _run() -> void:
 		assert(controller.phase == GameController.Phase.MATCH_OVER, path)
 		level.free()
 	var scene := SCENE.instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var district = game.environment
 	var original := BASE.instantiate()
-	root.add_child(original)
+	get_tree().root.add_child(original)
 	var base: GameController = original.get_node("GameController")
 	for seed_value in [18, 123456, 0]:
 		game.start_match(seed_value)
@@ -147,7 +143,7 @@ func _run() -> void:
 	# Pre-ready zoom overrides and live framing use the same camera calculation.
 	var preset := SCENE.instantiate()
 	preset.get_node("GameController").set_camera_zoom(1.25)
-	root.add_child(preset)
+	get_tree().root.add_child(preset)
 	assert(preset.get_node("GameController")._camera.zoom.is_equal_approx(Vector2.ONE * 1.25))
 	preset.free()
 	game.start_match(18)
@@ -359,5 +355,3 @@ func _run() -> void:
 	press(game, KEY_T)
 	assert(game.active_player_index == 0)
 	scene.free()
-	print("Rivals mode, three seeds, four districts, controls and rematch passed")
-	quit()

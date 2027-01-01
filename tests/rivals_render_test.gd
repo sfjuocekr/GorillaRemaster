@@ -1,18 +1,25 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const Harness := preload("res://tests/render_harness.gd")
 const ModePaths := preload("res://tests/mode_paths.gd")
 
+var _window_size: Vector2i
+
+
+func before_test() -> void:
+	_window_size = get_tree().root.size
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
+
+
 # Requires a rendering display. Set RIVALS_CAPTURE_DIR to an existing directory
 # to keep a native-resolution contact sheet of all four playable districts.
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_rivals_render(do_skip := DisplayServer.get_name() == "headless", skip_reason := "Needs a display") -> void:
 	var scene := preload("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn").instantiate()
-	root.size = Vector2i(1280,720)
-	root.add_child(scene)
+	get_tree().root.size = Vector2i(1280,720)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 	var district = game.environment
@@ -23,13 +30,13 @@ func _run() -> void:
 	district.clock = 12.0
 	var colors: Array[Color] = []
 	for i in 4:
-		await Harness.frame(self, 2)
+		await Harness.frame(get_tree(), 2)
 		var frame := Harness.capture_viewport(viewport)
 		assert(frame.get_size() == Vector2i(1280,720))
 		assert(not colors.has(frame.get_pixel(10,12)))
 		colors.append(frame.get_pixel(10,12))
 		assert(district.scenery.pennants.size() == 2)
-		assert(is_equal_approx(district.hud.info.get_global_rect().get_center().x, root.size.x * .5), "HUD %s root %s window %s" % [district.hud.info.get_global_rect(), root.size, district.hud.info.get_parent().get_global_rect()])
+		assert(is_equal_approx(district.hud.info.get_global_rect().get_center().x, get_tree().root.size.x * .5), "HUD %s get_tree().root %s window %s" % [district.hud.info.get_global_rect(), get_tree().root.size, district.hud.info.get_parent().get_global_rect()])
 		sheet.blit_rect(frame,Rect2i(0,0,1280,720),Vector2i(i%2*1280,720 if i>=2 else 0))
 		var event := InputEventAction.new()
 		event.action = &"season"
@@ -41,10 +48,10 @@ func _run() -> void:
 	var city := game.building_generator
 	var pixel := Vector2i(game.gorilla_positions[0]) + Vector2i(0,42)
 	var view_pixel := Vector2i((Vector2(pixel) - game._camera.position) * game._camera.zoom) + Vector2i(640,360)
-	await Harness.frame(self, 0)
+	await Harness.frame(get_tree(), 0)
 	var before := Harness.capture_viewport(viewport).get_pixelv(view_pixel)
 	city.clear_radius(pixel,12.0)
-	await Harness.frame(self, 0)
+	await Harness.frame(get_tree(), 0)
 	assert(not city.contains_solid_at(pixel))
 	assert(before != Harness.capture_viewport(viewport).get_pixelv(view_pixel))
 	var mask: ShaderMaterial = district.scenery.walls.material
@@ -56,14 +63,12 @@ func _run() -> void:
 		assert(city.destruction_image.get_pixelv(pixel).a == 0.0)
 	scene.free()
 	await _wide_sky_coverage()
-	print("Rendered four 16-bit districts and verified crater transparency")
-	quit()
 
 
 func _wide_sky_coverage() -> void:
 	for scene_name in ["16bit", "neon", "glassgarden", "ember", "polar"]:
 		var scene := (load(ModePaths.scene(scene_name)) as PackedScene).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 		game.start_match(18)
@@ -81,7 +86,7 @@ func _wide_sky_coverage() -> void:
 						assert(game.environment.scenery.layers[3].position.x == left - roundf(left * (0.6 if moving else 0.0)))
 					else:
 						assert(game.environment.get_node_or_null("RooftopRivals") == null)
-					await Harness.frame(self, 1)
+					await Harness.frame(get_tree(), 1)
 					var frame := Harness.capture_viewport(viewport)
 					for part: Polygon2D in [game._visuals.wind_indicator.shaft, game._visuals.wind_indicator.arrow.get_child(0)]:
 						var center := (part.polygon[0] + part.polygon[2]) * 0.5

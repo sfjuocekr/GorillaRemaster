@@ -1,21 +1,27 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const Harness := preload("res://tests/render_harness.gd")
 const ModePaths := preload("res://tests/mode_paths.gd")
 
-
-func _initialize() -> void:
-	call_deferred("_run")
+var _window_size: Vector2i
 
 
-func _run() -> void:
-	root.size = Vector2i(1280,720)
+func before_test() -> void:
+	_window_size = get_tree().root.size
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
+
+
+func test_city_render(do_skip := DisplayServer.get_name() == "headless", skip_reason := "Needs a display") -> void:
+	get_tree().root.size = Vector2i(1280,720)
 	var output := OS.get_environment("CITY_CAPTURE_DIR")
 	var sheet := Image.create(1280,1080,false,Image.FORMAT_RGBA8)
 	for i in 3:
 		var slug: String = ModePaths.CITY_SLUGS[i]
 		var scene: Node = load(ModePaths.scene(slug)).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 		game.start_match(18)
@@ -24,9 +30,9 @@ func _run() -> void:
 		var mask: ShaderMaterial = city.cornice.material
 		var crater: Vector2i = game.building_generator.generated_buildings[0].position + Vector2i(8, 8)
 		game.building_generator.clear_radius(Vector2(crater), 4.0)
-		await Harness.frame(self, 2)
+		await Harness.frame(get_tree(), 2)
 		if not output.is_empty():
-			if not _check(Harness.save_png(Harness.capture_root(self), output.path_join(slug+"-game.png")), "Could not save %s game png" % slug):
+			if not _check(Harness.save_png(Harness.capture_root(get_tree()), output.path_join(slug+"-game.png")), "Could not save %s game png" % slug):
 				return
 		var seen := []
 		for phase in 4:
@@ -42,7 +48,7 @@ func _run() -> void:
 				# Keep the sky sample in the sky with the bottom-biased camera.
 				game._set_camera_target(side, 0)
 				game._camera.force_update_scroll()
-				await Harness.frame(self, 2)
+				await Harness.frame(get_tree(), 2)
 				var img := Harness.capture_viewport(viewport)
 				for x in [0,1279]:
 					if not _check(img.get_pixel(x,8).a>.99, "%s phase %d side %d: top edge not opaque at x=%d" % [slug, phase, side, x]):
@@ -64,11 +70,10 @@ func _run() -> void:
 		scene.free()
 	if not output.is_empty():
 		Harness.save_png(sheet, output.path_join("twelve.png"))
-	Harness.finish(self, true, "All 12 district lighting states and both camera limits passed")
 
 
 ## Returns ok. On failure, records the message and quits with exit code 1.
 func _check(ok: bool, msg: String) -> bool:
 	if not Harness.require(ok, msg):
-		Harness.finish(self, false, msg)
+		fail(msg)
 	return ok

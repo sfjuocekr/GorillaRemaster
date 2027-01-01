@@ -1,13 +1,9 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_city() -> void:
 	var menu_scene := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(menu_scene)
+	get_tree().root.add_child(menu_scene)
 	var menu: Control = menu_scene.get_node("MainMenu")
 	var tracks := []
 	for i in range(5,10):
@@ -30,12 +26,10 @@ func _run() -> void:
 	for i in range(7,10):
 		_check_city(menu._levels[i].instantiate_match())
 	menu_scene.free()
-	print("Five title tracks, three living districts, damage, lighting, shots and scoring passed")
-	quit()
 
 
 func _check_city(scene: Node) -> void:
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator
 	var district = game.environment

@@ -1,4 +1,4 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 ## Folder rules: core knows no mode and no menu, and modes never use each other.
 
@@ -6,11 +6,7 @@ const TEXT_FILES: Array[String] = ["gd", "tscn", "tres", "gdshader"]
 const CITIES: Array[String] = ["rooftop_rivals", "neon_rain", "glassgarden", "ember_steps", "polar_harbor"]
 
 
-func _initialize() -> void:
-	_run.call_deferred()
-
-
-func _run() -> void:
+func test_boundary() -> void:
 	var problems: Array[String] = []
 	var checked := 0
 	checked += _check("res://core", ["res://modes", "res://shell", "res://tests"], problems)
@@ -30,7 +26,7 @@ func _run() -> void:
 	for problem in problems:
 		push_error(problem)
 	print("Folder boundaries: %d checks, %d problems" % [checked, problems.size()])
-	quit(0 if problems.is_empty() and checked > 0 else 1)
+	assert_bool(problems.is_empty() and checked > 0).is_true()
 
 
 func _check(folder: String, forbidden: Array, problems: Array[String]) -> int:

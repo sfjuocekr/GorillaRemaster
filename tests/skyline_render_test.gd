@@ -1,14 +1,10 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const Harness := preload("res://tests/render_harness.gd")
 
 # Requires a rendering display: run with xvfb-run on machines without a desktop.
-func _initialize() -> void:
-	call_deferred("_run")
-
-
 func _frame(viewport: SubViewport) -> Image:
-	await Harness.frame(self, 1)
+	await Harness.frame(get_tree(), 1)
 	return Harness.capture_viewport(viewport)
 
 
@@ -17,7 +13,7 @@ func _create_viewport(size: Vector2i) -> SubViewport:
 	viewport.size = size
 	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(viewport)
+	get_tree().root.add_child(viewport)
 	return viewport
 
 
@@ -51,10 +47,10 @@ func _check_explosion(mode: int) -> void:
 	var hidden: Image = await _frame(viewport)
 	assert(hidden.get_pixel(32, 32).a == 0.0)
 	viewport.queue_free()
-	await process_frame
+	await get_tree().process_frame
 
 
-func _run() -> void:
+func test_skyline_render(do_skip := DisplayServer.get_name() == "headless", skip_reason := "Needs a display") -> void:
 	var bit_viewport: SubViewport = _create_viewport(Vector2i(1280, 480))
 	var bit_generator: BuildingSkylineGenerator = (load("res://tests/fixtures/skyline-8bit.tscn") as PackedScene).instantiate()
 	bit_viewport.add_child(bit_generator)
@@ -76,7 +72,7 @@ func _run() -> void:
 		assert(bit_image.get_pixel(x, 466).a == 0.0, "8-bit skyline must be clipped below street level")
 	assert(visible_pipe)
 	bit_viewport.queue_free()
-	await process_frame
+	await get_tree().process_frame
 	for mode: int in [0, 1]:
 		await _check_explosion(mode)
 		var viewport: SubViewport = _create_viewport(Vector2i(320, 200) if mode == 0 else Vector2i(640, 350))
@@ -134,6 +130,4 @@ func _run() -> void:
 							assert(after_color == before_color, "Pixels outside the crater must be retained")
 				assert(changed > 0, "Test must exercise visible layer pixels")
 		viewport.queue_free()
-		await process_frame
-	print("8-bit street clipping and CGA/EGA impact and crater render checks passed.")
-	quit()
+		await get_tree().process_frame

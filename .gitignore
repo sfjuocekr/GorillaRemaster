@@ -27,3 +27,6 @@ addons/gdUnit4/
 
 # Old files
 *.old
+
+# gdUnit4 test reports
+/reports/

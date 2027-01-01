@@ -1,19 +1,25 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 # Optional environment-only turntable. Supply an existing empty capture directory.
 const Harness := preload("res://tests/render_harness.gd")
 const ModePaths := preload("res://tests/mode_paths.gd")
 const FRAMES := 120
 
-
-func _initialize() -> void:
-	call_deferred("_run")
+var _window_size: Vector2i
 
 
-func _run() -> void:
-	root.size = Vector2i(1280,720)
+func before_test() -> void:
+	_window_size = get_tree().root.size
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
+
+
+func test_neon_render(do_skip := DisplayServer.get_name() == "headless", skip_reason := "Needs a display") -> void:
+	get_tree().root.size = Vector2i(1280,720)
 	var scene: Node = load(ModePaths.scene("neon")).instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	game.start_match(18)
 	var district = game.environment
@@ -33,9 +39,9 @@ func _run() -> void:
 	game.building_generator.clear_radius(Vector2(crater), 4.0)
 	if not _check(game._visuals._sun.region_rect.size == Vector2(32,32), "Sun region must be 32x32"):
 		return
-	await Harness.frame(self, 1)
+	await Harness.frame(get_tree(), 1)
 	if not output.is_empty():
-		if not _check(Harness.save_png(Harness.capture_root(self), output.path_join("game.png")), "Could not save game.png"):
+		if not _check(Harness.save_png(Harness.capture_root(get_tree()), output.path_join("game.png")), "Could not save game.png"):
 			return
 	# Suppress game actors in the art preview. Keep the actual tiled city and camera.
 	game._visuals.hide()
@@ -70,7 +76,7 @@ func _run() -> void:
 			game._camera.force_update_scroll()
 			district.update_camera_view()
 			neon.advance(1.0/30, roundf(game._camera.position.x-game._camera_half_view().x),true,true)
-			await Harness.frame(self, 1)
+			await Harness.frame(get_tree(), 1)
 			var img := Harness.capture_viewport(viewport)
 			if not _check(img.get_size() == Vector2i(1280,720), "Viewport capture has the wrong size"):
 				return
@@ -90,11 +96,10 @@ func _run() -> void:
 		if not _check(Harness.save_png(sheet, output.path_join("neon-rain.png")), "Could not save neon-rain.png"):
 			return
 	scene.free()
-	Harness.finish(self, true, "Neon Rain tile sizes, four palettes and camera edges passed")
 
 
 ## Returns ok. On failure, records the message and quits with exit code 1.
 func _check(ok: bool, msg: String) -> bool:
 	if not Harness.require(ok, msg):
-		Harness.finish(self, false, msg)
+		fail(msg)
 	return ok

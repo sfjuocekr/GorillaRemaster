@@ -1,12 +1,9 @@
-extends SceneTree
+extends GdUnitTestSuite
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-func _run() -> void:
+func test_input_actions() -> void:
 	var game: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(game)
-	await process_frame
+	get_tree().root.add_child(game)
+	await get_tree().process_frame
 	var menu: Control = game.get_node("MainMenu")
 	assert(menu.play.pressed.is_connected(menu._on_play_pressed))
 	assert(menu.level.item_selected.is_connected(menu._on_level_selected))
@@ -38,5 +35,3 @@ func _run() -> void:
 	for binding in original:
 		InputMap.action_add_event("menu_exit", binding)
 	game.queue_free()
-	print("Input actions, scene connections, text focus and remapping passed")
-	quit()

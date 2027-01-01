@@ -1,11 +1,7 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const GORILLA_CGA: Texture2D = preload("res://modes/classic/cga/art/gorilla-cga-sheet.png")
 const GORILLA_EGA: Texture2D = preload("res://modes/classic/ega/art/gorilla-ega-sheet.png")
-
-
-func _initialize() -> void:
-	call_deferred("_run")
 
 
 func _snapshot(layer: TileMapLayer) -> Dictionary:
@@ -578,7 +574,7 @@ var _failed: bool = false
 func _fail_check() -> void:
 	_failed = true
 	push_error("Game controller check failed; see stack trace for the failing condition.")
-	quit(1)
+	fail("See the error above")
 
 
 func _check_configurable_settings() -> void:
@@ -593,7 +589,7 @@ func _check_configurable_settings() -> void:
 	game.gameplay_values().banana_frame_duration = 0.3
 	game.gameplay_values().idle_frame_duration = 0.7
 	game.impact_values().step_duration = 0.2
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	assert(game.player_one.angle_degrees == 30.0 and game.player_two.velocity == 40.0)
 	game.player_one.angle_degrees = 20.0
 	_tap(game, _key_press(KEY_RIGHT))
@@ -609,7 +605,7 @@ func _check_configurable_settings() -> void:
 	scene.free()
 
 
-func _run() -> void:
+func test_game_controller() -> void:
 	_check_configurable_settings()
 	for sheet: Texture2D in [GORILLA_CGA, GORILLA_EGA]:
 		var image := sheet.get_image()
@@ -635,15 +631,13 @@ func _run() -> void:
 	_check_cga_scenarios()
 	if _failed:
 		return
-	print("Game controller checks passed")
-	quit(0)
 
 
 func _check_ega_setup_and_scenarios() -> void:
 
 	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")
 	var prototype: Node = scene.instantiate()
-	root.add_child(prototype)
+	get_tree().root.add_child(prototype)
 	var viewport_container: SubViewportContainer = prototype.get_node("GameViewportContainer")
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	var world: Node2D = viewport.get_node("GameWorld")
@@ -1190,7 +1184,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 func _check_cga_scenarios() -> void:
 
 	var cga_prototype: Node = load("res://modes/classic/cga/night/prototype_CGA_night.tscn").instantiate()
-	root.add_child(cga_prototype)
+	get_tree().root.add_child(cga_prototype)
 	var cga_container: SubViewportContainer = cga_prototype.get_node("GameViewportContainer")
 	var cga_viewport: SubViewport = cga_prototype.get_node("GameViewportContainer/GameViewport")
 	var cga_world: Node2D = cga_viewport.get_node("GameWorld")

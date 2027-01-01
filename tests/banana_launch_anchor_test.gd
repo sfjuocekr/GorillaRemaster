@@ -1,14 +1,10 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_banana_launch_anchor() -> void:
 	for mode: String in ["CGA", "EGA", "8bit"]:
 		var scene: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
 		# These points identify the raised hand in each throw-frame atlas row.
@@ -35,5 +31,3 @@ func _run() -> void:
 				var pixel: Vector2i = region.position + Vector2i(floori(expected_hand.x), floori(expected_hand.y))
 				assert(atlas.texture.get_image().get_pixelv(pixel).is_equal_approx(hand_color), mode)
 		scene.free()
-	print("Banana launch anchor checks passed")
-	quit()

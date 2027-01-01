@@ -1,21 +1,15 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_cga_prototype() -> void:
 	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://shell/prototype_gorilla_game.tscn"))
 	for mode in ["CGA"]:
 		_check_mode(mode)
-	print("Both CGA prototype checks passed")
-	quit()
 
 
 func _check_mode(mode: String) -> void:
 	var prototype: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
-	root.add_child(prototype)
+	get_tree().root.add_child(prototype)
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
 	var controller: GameController = prototype.get_node("GameController")

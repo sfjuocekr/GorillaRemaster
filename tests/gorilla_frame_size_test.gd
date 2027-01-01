@@ -1,14 +1,10 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_gorilla_frame_size() -> void:
 	for mode: String in ["CGA", "EGA", "8bit"]:
 		var scene: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals: GameVisuals = game._visuals
 		var authored_size: Vector2 = visuals.gorilla_frame_size()
@@ -33,5 +29,3 @@ func _run() -> void:
 				anchor.x = 40.0 - anchor.x
 			assert(visuals._banana.position == origin + anchor, mode)
 		scene.free()
-	print("Gorilla frame size checks passed")
-	quit()

@@ -1,13 +1,9 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func test_neon() -> void:
 	var scene := preload("res://modes/16bit/neon_rain/prototype_neon.tscn").instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator
 	var district = game.environment
@@ -45,8 +41,6 @@ func _run() -> void:
 				break
 		assert(game.phase == game.Phase.AIMING)
 	scene.free()
-	print("Neon Rain geometry, phase switches, damage, parallax, controls and shots passed")
-	quit()
 
 
 func _action(action: StringName) -> InputEventAction:

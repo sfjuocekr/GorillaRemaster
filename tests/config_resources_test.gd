@@ -1,9 +1,6 @@
-extends SceneTree
+extends GdUnitTestSuite
 
-func _initialize() -> void:
-	_check.call_deferred()
-
-func _check() -> void:
+func test_config_resources() -> void:
 	var sizes := {
 		"classic/cga": [Vector2(320, 200), Vector2(320, 200), 5.25],
 		"classic/ega": [Vector2(640, 350), Vector2(640, 350), 10.5],
@@ -67,16 +64,14 @@ func _check() -> void:
 	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")
 	if scene == null:
 		push_error("Missing EGA mode scene")
-		quit(1)
+		fail("See the error above")
 		return
 	var mode := scene.instantiate()
 	var controller := mode.find_child("GameController", true, false) as GameController
 	controller.player_one = authored
 	controller.player_two = authored
-	root.add_child(mode)
+	get_tree().root.add_child(mode)
 	assert(controller.player_one != authored and controller.player_two != authored and controller.player_one != controller.player_two)
 	controller.player_one.score = 7
 	assert(controller.player_two.score == 0 and authored.score == 0)
 	mode.free()
-	print("Configuration resources and player isolation passed")
-	quit()

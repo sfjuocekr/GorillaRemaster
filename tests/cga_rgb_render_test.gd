@@ -1,4 +1,4 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const Harness := preload("res://tests/render_harness.gd")
 
@@ -6,34 +6,38 @@ const Harness := preload("res://tests/render_harness.gd")
 var EGA: Array = []
 var NIGHT: Array = []
 
+var _window_size: Vector2i
 
-func _initialize() -> void:
+
+func before_test() -> void:
+	_window_size = get_tree().root.size
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
+
+
+func test_cga_rgb_render(do_skip := DisplayServer.get_name() == "headless", skip_reason := "Needs a display") -> void:
 	var palettes := Harness.load_palettes()
 	EGA = palettes["ega"]
 	NIGHT = palettes["night"]
-	call_deferred("_run")
-
-
-func _run() -> void:
 	for index in [0,3]:
 		if not await _check(index):
-			quit(1)
+			fail("See the error above")
 			return
-	print("CGA and EGA Day and Night palette checks passed")
-	quit()
 
 
 func _check(index: int) -> bool:
-	root.size = Vector2i(960,600) if index == 0 else Vector2i(1280,700)
-	var shell := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(shell)
+	get_tree().root.size = Vector2i(960,600) if index == 0 else Vector2i(1280,700)
+	var shell := auto_free(preload("res://shell/prototype_gorilla_game.tscn").instantiate()) as Node
+	get_tree().root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	assert(menu.level.get_item_text(index) == ("CGA · Day" if index == 0 else "EGA · Night"))
 	menu.level.select(index)
 	menu.level.item_selected.emit(index)
 	menu._on_view_intro_pressed()
-	await Harness.frame(self, 1)
-	var intro := Harness.capture_root(self)
+	await Harness.frame(get_tree(), 1)
+	var intro := Harness.capture_root(get_tree())
 	var intro_colors := Harness.census(intro)
 	assert(intro_colors.has("55ffff" if index == 0 else "ffffff"))
 	if index == 3:
@@ -46,9 +50,9 @@ func _check(index: int) -> bool:
 	menu.level.select(1 if index == 0 else 2)
 	menu._on_view_intro_pressed()
 	if index == 0:
-		await Harness.frame(self, 1)
-		assert(Harness.capture_root(self).get_pixel(0, 0) == Color.BLACK)
-		var night_intro := Harness.census(Harness.capture_root(self))
+		await Harness.frame(get_tree(), 1)
+		assert(Harness.capture_root(get_tree()).get_pixel(0, 0) == Color.BLACK)
+		var night_intro := Harness.census(Harness.capture_root(get_tree()))
 		assert(night_intro.has("00aa00"))
 		for color in night_intro:
 			assert(color in ["000000", "00aa00", "aa0000", "aa5500"])
@@ -57,11 +61,11 @@ func _check(index: int) -> bool:
 	var variant: Node = menu._levels[index].instantiate_match()
 	var original: Node = menu._levels[menu.level.selected].instantiate_match()
 	shell.free()
-	root.add_child(variant)
+	get_tree().root.add_child(auto_free(variant))
 	var game: GameController = variant.get_node("GameController")
 	game.start_match(12345)
-	await Harness.frame(self, 2)
-	var image := Harness.capture_root(self)
+	await Harness.frame(get_tree(), 2)
+	var image := Harness.capture_root(get_tree())
 	var output := OS.get_environment("CGA_CAPTURE")
 	if not output.is_empty():
 		image.save_png(output if index == 0 else output.get_basename()+"-ega.png")
@@ -82,18 +86,18 @@ func _check(index: int) -> bool:
 		await _check_classic_ui(game, NIGHT)
 	var geometry := game.building_generator.generated_buildings.duplicate()
 	variant.free()
-	root.add_child(original)
+	get_tree().root.add_child(auto_free(original))
 	var base: GameController = original.get_node("GameController")
 	base.start_match(12345)
 	assert(base.building_generator.generated_buildings == geometry)
-	await Harness.frame(self, 2)
+	await Harness.frame(get_tree(), 2)
 	if not output.is_empty():
 		var suffix := "-night.png" if index == 0 else "-original.png"
-		Harness.capture_root(self).save_png(output.get_basename()+suffix)
+		Harness.capture_root(get_tree()).save_png(output.get_basename()+suffix)
 	if index == 0:
 		var viewport: SubViewport = original.get_node("GameViewportContainer/GameViewport")
 		var sky := Harness.capture_viewport(viewport)
-		var frame := Harness.capture_root(self)
+		var frame := Harness.capture_root(get_tree())
 		for x in [5, 80, 240, 315]:
 			assert(sky.get_pixel(x, 32).a == 0.0)
 			assert(frame.get_pixel(x * 3, 96) == Color.BLACK)
@@ -105,7 +109,7 @@ func _check(index: int) -> bool:
 			assert(night.has(ink))
 		await _check_classic_ui(base, ["000000","00aa00","aa0000","aa5500","ffffff"])
 	else:
-		var day_frame := Harness.capture_root(self)
+		var day_frame := Harness.capture_root(get_tree())
 		var day := Harness.census(day_frame)
 		var cyan_count := 0
 		for y in day_frame.get_height():
@@ -126,17 +130,17 @@ func _check_classic_ui(game: GameController, palette: Array) -> void:
 	game._round.start_victory_dance(0)
 	game._visuals.start_hit_burst(Vector2(160, 100))
 	game._update_hud()
-	await Harness.frame(self, 1)
-	_assert_palette(Harness.capture_root(self), palette)
+	await Harness.frame(get_tree(), 1)
+	_assert_palette(Harness.capture_root(get_tree()), palette)
 	game.phase = GameController.Phase.MATCH_OVER
 	game._visuals.update_hit_burst(1.0)
 	game._update_hud()
-	await Harness.frame(self, 1)
-	_assert_palette(Harness.capture_root(self), palette)
+	await Harness.frame(get_tree(), 1)
+	_assert_palette(Harness.capture_root(get_tree()), palette)
 	game.confirmation = GameController.Confirmation.RESTART
 	game._update_hud()
-	await Harness.frame(self, 1)
-	_assert_palette(Harness.capture_root(self), palette)
+	await Harness.frame(get_tree(), 1)
+	_assert_palette(Harness.capture_root(get_tree()), palette)
 
 
 func _assert_palette(image: Image, palette: Array) -> void:

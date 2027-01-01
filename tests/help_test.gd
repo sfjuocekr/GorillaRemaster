@@ -1,13 +1,9 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 ## H opens the key list in every mode, with only the keys that mode uses.
 const COMMON := "ARROWS  AIM / POWER     SPACE  THROW     [R] RESTART     [E] EXIT"
 const TOGGLES := "[S] %s    [B] BANDANA    [K] KNOT    [P] MOTION ON\n[F] %s ON    [M] MUSIC ON    [N] FX ON\n"
 const SETTINGS := "user://test-help-%s.cfg"
-
-
-func _initialize() -> void:
-	_run.call_deferred()
 
 
 func _press(game: GameController, code: Key) -> void:
@@ -17,7 +13,7 @@ func _press(game: GameController, code: Key) -> void:
 	game._unhandled_input(event)
 
 
-func _run() -> void:
+func test_help() -> void:
 	GameVisuals.Bandana.settings_path = SETTINGS % OS.get_process_id()
 	var expected := {
 		"CGA": "", "CGA_Day": "", "EGA": "", "EGA_Night": "", "8bit": "[B] BANDANA    [M] MUSIC ON    [N] FX ON\n",
@@ -27,7 +23,7 @@ func _run() -> void:
 	}
 	for mode: String in expected:
 		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var hud: InterfaceController = game.get_node("InterfaceController")
 		var help := hud._help_label
@@ -60,5 +56,3 @@ func _run() -> void:
 		assert(not help.visible, mode)
 		scene.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameVisuals.Bandana.settings_path))
-	print("Help in all modes passed")
-	quit()

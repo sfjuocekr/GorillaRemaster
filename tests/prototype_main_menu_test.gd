@@ -1,4 +1,4 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 const Bandana = preload("res://core/actors/bandana/bandana.gd")
 
@@ -16,11 +16,21 @@ const CUE_NUMBERS := {
 	AudioKeys.MENU_INTRO_DANCE_B: 663,
 }
 
+var _window_size: Vector2i
+
+
+func before_test() -> void:
+	_window_size = get_tree().root.size
+	# The layout checks below are written for this size.
+	get_tree().root.size = Vector2i(1280, 720)
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
+
+
 func _record_cue(key: StringName) -> void:
 	menu_cues.append(key)
-
-func _initialize() -> void:
-	call_deferred("_run")
 
 func _observe(node: Node) -> void:
 	if node is GameController:
@@ -43,7 +53,7 @@ func _key_for_test(code: Key) -> InputEventKey:
 	event.pressed = true
 	return event
 
-func _run() -> void:
+func test_prototype_main_menu() -> void:
 	var catalog: GameModeCatalog = load("res://shell/catalog.tres")
 	assert(catalog.validation_error().is_empty() and catalog.modes.size() == 10)
 	var invalid: GameModeCatalog = catalog.duplicate(true) as GameModeCatalog
@@ -77,7 +87,7 @@ func _run() -> void:
 	for row: String in ["PlayerOneAccentRow/Player1Accent", "PlayerTwoAccentRow/Player2Accent"]:
 		assert(preview.get_node("Scroll/Center/Form/" + row).item_count == Bandana.NAMES.size())
 	shell.free()
-	node_added.connect(_observe)
+	get_tree().node_added.connect(_observe)
 	var labels := ["CGA · Day", "CGA · Night", "EGA · Day", "EGA · Night", "8-bit", "16-bit · Rooftop Rivals",
 		"16-bit · Neon Rain", "16-bit · Glassgarden", "16-bit · Ember Steps", "16-bit · Polar Harbor"]
 	for mode in labels.size():
@@ -85,7 +95,7 @@ func _run() -> void:
 		var menu: Control = app.get_node("MainMenu")
 		menu_cues.clear()
 		app.get_node("AudioController").cue_started.connect(_record_cue)
-		root.add_child(app)
+		get_tree().root.add_child(app)
 		assert(menu_cues == [AudioKeys.MENU_TITLE])
 		var gameplay_defaults := preload("res://core/config/gameplay_defaults.gd").new()
 		assert(menu.points.text == str(gameplay_defaults.round_count))
@@ -94,10 +104,10 @@ func _run() -> void:
 		for key: StringName in CUE_NUMBERS:
 			var filename := "beep-572.wav" if key == AudioKeys.MENU_BEEP else "play-%d.wav" % CUE_NUMBERS[key]
 			assert(audio.get_cue_stream(key) == load("res://modes/classic/soundbank/" + filename))
-		current_scene = app
-		await process_frame
-		await process_frame
-		assert(get_root().gui_get_focus_owner() == null)
+		get_tree().current_scene = app
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert(get_tree().root.gui_get_focus_owner() == null)
 		var form: VBoxContainer = menu.player_one.get_parent()
 		var center_x := form.global_position.x + form.size.x / 2.0
 		assert(form.global_position.y >= 0 and form.global_position.y + form.size.y <= 720)
@@ -264,13 +274,13 @@ func _run() -> void:
 		if mode == 2:
 			menu.level.grab_focus()
 		else:
-			get_root().gui_get_focus_owner().release_focus()
+			get_tree().root.gui_get_focus_owner().release_focus()
 		var key := InputEventKey.new()
 		key.pressed = true
 		key.keycode = KEY_P
 		menu._unhandled_key_input(key)
-		await process_frame
-		await process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
 		assert(not menu.visible)
 		var game: Node = app.get_child(-1)
 		assert(game.scene_file_path == catalog.modes[mode].scene.resource_path)
@@ -294,15 +304,13 @@ func _run() -> void:
 		controller._unhandled_input(return_key)
 		return_key.keycode = KEY_Y
 		controller._unhandled_input(return_key)
-		await process_frame
-		await process_frame
-		assert(current_scene == app and menu.visible and not menu._launching)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert(get_tree().current_scene == app and menu.visible and not menu._launching)
 		assert(menu.player_one.has_focus() and menu.player_one.text == entered_settings.one)
 		assert(menu.seed_field.text == ("123456" if mode == 0 else "0"))
 		if mode == 4:
 			assert(menu.accent_selectors[0].selected == 5)
 		app.queue_free()
-		await process_frame
+		await get_tree().process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Bandana.settings_path))
-	print("prototype_main_menu_test: PASS")
-	quit()

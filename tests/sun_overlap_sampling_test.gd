@@ -1,12 +1,9 @@
-extends SceneTree
+extends GdUnitTestSuite
 
-func _initialize() -> void:
-	_run.call_deferred()
-
-func _run() -> void:
+func test_sun_overlap_sampling() -> void:
 	for mode: String in ["CGA", "EGA", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
 		var scene: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
-		root.add_child(scene)
+		get_tree().root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var sun: DayNight = game._visuals._sun
 		# Atlas suns and moons count as hit anywhere they are opaque.
@@ -32,5 +29,3 @@ func _run() -> void:
 				assert(matches > 0, mode)
 				assert(not sun.contains_color(sun.to_global(Vector2(size.x * 0.5, 0))))
 		scene.free()
-	print("Sun and moon overlap sampling checks passed")
-	quit()

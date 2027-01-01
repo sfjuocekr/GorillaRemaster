@@ -1,4 +1,4 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 
 class ResizeCase:
@@ -9,15 +9,21 @@ class ResizeCase:
 		size = p_size
 		factor = p_factor
 
-
-func _initialize() -> void:
-	call_deferred("_run")
+var _window_size: Vector2i
 
 
-func _run() -> void:
+func before_test() -> void:
+	_window_size = get_tree().root.size
+
+
+func after_test() -> void:
+	get_tree().root.size = _window_size
+
+
+func test_viewport_controller() -> void:
 	for mode: String in ["CGA", "EGA"]:
 		var prototype: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
-		root.add_child(prototype)
+		get_tree().root.add_child(prototype)
 		var background: ColorRect = prototype.get_node("Background")
 		var container: SubViewportContainer = prototype.get_node("GameViewportContainer")
 		var viewport: SubViewport = container.get_node("GameViewport")
@@ -39,15 +45,13 @@ func _run() -> void:
 			ResizeCase.new(Vector2i(native.x / 2, native.y * 2), 2),
 			ResizeCase.new(Vector2i(native.x / 2, native.y / 2), 1),
 		]:
-			root.size = sample.size
-			await process_frame
-			var available: Vector2 = root.get_visible_rect().size
-			assert(background.position == root.get_visible_rect().position)
+			get_tree().root.size = sample.size
+			await get_tree().process_frame
+			var available: Vector2 = get_tree().root.get_visible_rect().size
+			assert(background.position == get_tree().root.get_visible_rect().position)
 			assert(background.size == available)
 			var factor: int = sample.factor
 			assert(container.scale == Vector2.ONE * factor)
 			assert(container.position == ((available - Vector2(native) * factor) * 0.5).floor())
 			assert(viewport.size == native)
 		prototype.free()
-	print("Viewport resize checks passed")
-	quit()

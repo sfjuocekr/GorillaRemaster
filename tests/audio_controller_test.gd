@@ -1,10 +1,6 @@
-extends SceneTree
+extends GdUnitTestSuite
 
 var cues: Array[StringName] = []
-
-
-func _initialize() -> void:
-	call_deferred("_run")
 
 
 func _record_cue(key: StringName) -> void:
@@ -21,7 +17,7 @@ func _check_selected_set() -> void:
 	selected.cues = [cue]
 	var audio: AudioController = AudioController.new()
 	audio.cue_set = selected
-	root.add_child(audio)
+	get_tree().root.add_child(audio)
 	assert(audio.cue_keys().size() == 1 and audio.has_cue(&"test.cue"), "selected set, cue test.cue: entry count or lookup")
 	assert(audio.get_child_count() == 1, "selected set, cue test.cue: player count")
 	assert(audio.get_cue_player(&"test.cue").stream == cue.stream, "selected set, cue test.cue: stream")
@@ -42,7 +38,7 @@ func _check_district_audio() -> void:
 		assert(AudioServer.is_bus_mute(bus_index), "mute " + bus_name)
 		AudioServer.set_bus_mute(bus_index, old_mute)
 	var scene: Node = load("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn").instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var district = game.environment
 	assert(game._audio.district_players.size() == 5)
@@ -69,7 +65,7 @@ func _check_district_audio() -> void:
 
 func _check_shared_lifecycle() -> void:
 	var main: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(main)
+	get_tree().root.add_child(main)
 	var menu = main.get_node("MainMenu")
 	var audio: AudioController = main.get_node("AudioController")
 	var mode: PackedScene = load("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn")
@@ -136,7 +132,7 @@ func _check_levels() -> void:
 	for key: StringName in config.district_cues:
 		assert(config.cue_volumes_db.has(key), String(key))
 	var main: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
-	root.add_child(main)
+	get_tree().root.add_child(main)
 	var menu: Control = main.get_node("MainMenu")
 	var audio: AudioController = main.get_node("AudioController")
 	for index in menu._levels.size():
@@ -166,7 +162,7 @@ func _check_levels() -> void:
 
 func _check_music_configuration() -> void:
 	var scene: Node = load("res://modes/8bit/prototype_8bit.tscn").instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var music: AudioStreamPlayer = game._audio.get_node("Music")
 	var sky = game.environment
@@ -204,7 +200,7 @@ func _check_music_configuration() -> void:
 	scene.free()
 
 
-func _run() -> void:
+func test_audio_controller() -> void:
 	_check_levels()
 	_check_music_configuration()
 	_check_selected_set()
@@ -221,7 +217,7 @@ func _run() -> void:
 	]
 	for mode: String in ["CGA", "EGA", "8bit"]:
 		var prototype: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
-		root.add_child(prototype)
+		get_tree().root.add_child(prototype)
 		var game: GameController = prototype.get_node("GameController")
 		var audio: AudioController = game.get_node("AudioController")
 		assert(audio.cue_bus == &"SFX" and audio.get_node("Music").bus == &"Music")
@@ -275,6 +271,4 @@ func _run() -> void:
 		for key: StringName in audio.cue_keys():
 			assert(not audio.get_cue_player(key).playing, "%s cue %s: playback after match reset" % [mode, key])
 		prototype.free()
-	await create_timer(0.2).timeout
-	print("Audio controller checks passed")
-	quit()
+	await get_tree().create_timer(0.2).timeout

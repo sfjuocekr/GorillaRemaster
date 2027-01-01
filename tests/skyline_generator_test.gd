@@ -1,8 +1,4 @@
-extends SceneTree
-
-
-func _initialize() -> void:
-	call_deferred("_run")
+extends GdUnitTestSuite
 
 
 func _snapshot(template: TileMapLayer) -> Dictionary:
@@ -375,7 +371,7 @@ func _check_cga_generator(cga_scene: Node2D) -> bool:
 	cga_generator.outlines = cga_scene.get_node("Outlines") as TileMapLayer
 	cga_generator.windows = cga_scene.get_node("Windows") as TileMapLayer
 	cga_scene.add_child(cga_generator)
-	root.add_child(cga_scene)
+	get_tree().root.add_child(cga_scene)
 	cga_generator.regenerate()
 	assert(cga_generator.generated_buildings.size() >= 4)
 	var expected_cga: Dictionary = _expected_city(cga_generator.random_seed, false)
@@ -399,7 +395,7 @@ func _check_cga_generator(cga_scene: Node2D) -> bool:
 
 func _check_8bit() -> bool:
 	var scene: Node = (load("res://tests/fixtures/skyline-8bit.tscn") as PackedScene).instantiate()
-	root.add_child(scene)
+	get_tree().root.add_child(scene)
 	var generator: BuildingSkylineGenerator = scene as BuildingSkylineGenerator
 	assert(generator != null and generator.name == "GameWorld")
 	assert(scene.find_children("*", "SubViewport", true, false).is_empty())
@@ -647,8 +643,8 @@ func _check_independent_worlds() -> void:
 	var packed := load("res://tests/fixtures/ega_world.tscn") as PackedScene
 	var first := packed.instantiate() as BuildingSkylineGenerator
 	var second := packed.instantiate() as BuildingSkylineGenerator
-	root.add_child(first)
-	root.add_child(second)
+	get_tree().root.add_child(first)
+	get_tree().root.add_child(second)
 	first.position = Vector2(23, 17)
 	first.scale = Vector2(2, 1.5)
 	first.regenerate()
@@ -671,17 +667,17 @@ func _check_independent_worlds() -> void:
 	second.free()
 
 
-func _run() -> void:
+func test_skyline_generator() -> void:
 	_check_independent_worlds()
 	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")
 	var prototype: Node = scene.instantiate()
-	root.add_child(prototype)
+	get_tree().root.add_child(prototype)
 	var passed: bool = _check_ega(prototype)
 	if passed:
 		passed = _check_8bit()
 	if passed:
 		var cga_prototype: Node = (load("res://modes/classic/cga/prototype_CGA.tscn") as PackedScene).instantiate()
-		root.add_child(cga_prototype)
+		get_tree().root.add_child(cga_prototype)
 		passed = _check_cga_prototype(cga_prototype)
 		cga_prototype.free()
 	var cga_scene: Node2D = null
@@ -693,4 +689,4 @@ func _run() -> void:
 	prototype.queue_free()
 	if passed:
 		print("Source-faithful TileMap skyline checks passed")
-	quit(0 if passed else 1)
+	assert_bool(passed).is_true()
