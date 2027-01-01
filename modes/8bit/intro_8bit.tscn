@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="base"]
 [ext_resource type="Texture2D" path="res://modes/8bit/art/nes-atlas.svg" id="sheet"]
+[ext_resource type="Resource" path="res://modes/8bit/bandana_palette.tres" id="bandana_palette"]
 
 [node name="IntroPanel" instance=ExtResource("base")]
 shows_bandanas = true
@@ -15,3 +16,9 @@ region_rect = Rect2(0, 112, 32, 32)
 texture = ExtResource("sheet")
 region_enabled = true
 region_rect = Rect2(0, 144, 32, 32)
+
+[node name="Bandana" parent="IntroContent/Stage/Player1Sprite/Wrap" index="0"]
+palette = ExtResource("bandana_palette")
+
+[node name="Bandana" parent="IntroContent/Stage/Player2Sprite/Wrap" index="0"]
+palette = ExtResource("bandana_palette")

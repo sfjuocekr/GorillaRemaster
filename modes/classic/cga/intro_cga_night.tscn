@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="1_introduction"]
 [ext_resource type="SystemFont" path="res://modes/classic/shared/classic_font.tres" id="2_classic_font"]
 [ext_resource type="Texture2D" path="res://modes/classic/cga/art/gorilla-cga-sheet.png" id="3_gorillacgasheet"]
+[ext_resource type="Resource" path="res://modes/classic/cga/bandana_palette.tres" id="bandana_palette"]
 
 [node name="IntroPanel" instance=ExtResource("1_introduction")]
 
@@ -21,3 +22,9 @@ texture = ExtResource("3_gorillacgasheet")
 hframes = 3
 vframes = 4
 frame = 9
+
+[node name="Bandana" parent="IntroContent/Stage/Player1Sprite/Wrap" index="0"]
+palette = ExtResource("bandana_palette")
+
+[node name="Bandana" parent="IntroContent/Stage/Player2Sprite/Wrap" index="0"]
+palette = ExtResource("bandana_palette")
