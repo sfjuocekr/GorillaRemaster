@@ -2,7 +2,7 @@ extends RefCounted
 ## Shared helpers for the render tests. Load with preload(), not class_name.
 
 ## The EGA reference swatch: 16 colours in a 4x4 grid of 16-pixel cells, in EGA index order.
-const EGA_SWATCH_PATH := "res://modes/classic/palettes/ega-color-sprites.png"
+const EGA_SWATCH_PATH := "res://modes/classic/ega/palette.png"
 ## EGA indices used by the classic night scenes (black, dark cyan, dark red, brown, light grey, dark grey, yellow, white).
 const NIGHT_INDICES := [0, 3, 4, 6, 7, 8, 14, 15]
 

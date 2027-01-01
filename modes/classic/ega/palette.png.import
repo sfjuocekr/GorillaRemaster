@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsbl83s1jaxgn"
-path="res://.godot/imported/8bit-color-sprites.png-deca0154029fa693aba17a968c7c91cf.ctex"
+uid="uid://ya7fr5082kfj"
+path="res://.godot/imported/palette.png-8ee3273313980f3c5da15b6a84478c85.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://modes/8bit/palettes/8bit-color-sprites.png"
-dest_files=["res://.godot/imported/8bit-color-sprites.png-deca0154029fa693aba17a968c7c91cf.ctex"]
+source_file="res://modes/classic/ega/palette.png"
+dest_files=["res://.godot/imported/palette.png-8ee3273313980f3c5da15b6a84478c85.ctex"]
 
 [params]
 
