@@ -8,11 +8,11 @@ func _initialize() -> void:
 func _run() -> void:
 	_check_indicator()
 	var scenes := [
-		"res://scenes/prototype/modes/prototype_16bit.tscn",
-		"res://scenes/prototype/modes/prototype_neon.tscn",
-		"res://scenes/prototype/modes/prototype_glassgarden.tscn",
-		"res://scenes/prototype/modes/prototype_ember.tscn",
-		"res://scenes/prototype/modes/prototype_polar.tscn"
+		"res://modes/16bit/rooftop_rivals/prototype_16bit.tscn",
+		"res://modes/16bit/neon_rain/prototype_neon.tscn",
+		"res://modes/16bit/glassgarden/prototype_glassgarden.tscn",
+		"res://modes/16bit/ember_steps/prototype_ember.tscn",
+		"res://modes/16bit/polar_harbor/prototype_polar.tscn"
 	]
 	for path in scenes:
 		var scene := load(path).instantiate() as Node
@@ -70,9 +70,9 @@ func _particle_x(district) -> float:
 
 
 func _check_indicator() -> void:
-	var indicator = load("res://scenes/prototype/components/wind_indicator.tscn").instantiate()
+	var indicator = load("res://core/hud/wind_indicator.tscn").instantiate()
 	root.add_child(indicator)
-	var cga = preload("res://scripts/game/config/cga.gd")
+	var cga = preload("res://modes/classic/cga/cga.gd")
 	indicator.configure(true, true, Vector2(320, 200))
 	assert(indicator.shaft.color == cga.building(true))
 	assert(not indicator.visible)

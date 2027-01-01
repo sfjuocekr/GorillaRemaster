@@ -6,14 +6,14 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var base_world := preload("res://scenes/prototype/components/prototype_game_world.tscn").instantiate()
+	var base_world := preload("res://core/match/prototype_game_world.tscn").instantiate()
 	var expected_children := [&"DayNight", &"Buildings", &"Outlines", &"Windows", &"GameplayCamera"]
 	assert(base_world.get_child_count() == expected_children.size())
 	for child_name: StringName in expected_children:
 		assert(base_world.has_node(NodePath(child_name)))
 	assert(base_world.get_node("DayNight").has_node("SunRays"))
 	base_world.free()
-	var shell := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var shell := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
 	var menu := shell.get_node("MainMenu")
 	var reordered: GameModeCatalog = menu.mode_catalog.duplicate() as GameModeCatalog
 	reordered.modes = reordered.modes.duplicate()
@@ -85,8 +85,8 @@ func _run() -> void:
 				assert(neon.get_node(slot).tile_set != null)
 			assert(neon.scene_file_path.ends_with("living_city.tscn") if game.biome else neon.scene_file_path.ends_with("neon_rain.tscn"))
 			var slug: String = ["neon", "glassgarden", "ember", "polar"][game.biome]
-			var source := "neon/maps" if game.biome == 0 else "biomes/" + slug
-			var layouts: Array = load("res://assets/" + source + ".gd").LAYERS
+			var source: String = ["neon_rain/maps", "glassgarden/glassgarden", "ember_steps/ember", "polar_harbor/polar"][game.biome]
+			var layouts: Array = load("res://modes/16bit/" + source + ".gd").LAYERS
 			for phase in 4:
 				neon.rebuild(phase, world, neon.cornice.material)
 				var light: String = ["dawn", "day", "dusk", "night"][phase]
@@ -126,7 +126,7 @@ func _run() -> void:
 		assert(not is_instance_valid(standalone))
 	shell.queue_free()
 	await process_frame
-	var unified := preload("res://scenes/prototype/components/prototype_unified.tscn").instantiate()
+	var unified := preload("res://core/match/prototype_unified.tscn").instantiate()
 	assert(not unified.has_node("Palette") and not unified.has_node("GameViewportContainer/GameViewport/GameWorld"))
 	unified.free()
 	await process_frame

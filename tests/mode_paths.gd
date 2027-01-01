@@ -1,0 +1,17 @@
+extends RefCounted
+
+## Launch scene for each mode, keyed by the short names the tests use.
+const SCENES := {
+	"CGA": "res://modes/classic/cga/prototype_CGA.tscn",
+	"EGA": "res://modes/classic/ega/prototype_EGA.tscn",
+	"8bit": "res://modes/8bit/prototype_8bit.tscn",
+	"16bit": "res://modes/16bit/rooftop_rivals/prototype_16bit.tscn",
+	"neon": "res://modes/16bit/neon_rain/prototype_neon.tscn",
+	"glassgarden": "res://modes/16bit/glassgarden/prototype_glassgarden.tscn",
+	"ember": "res://modes/16bit/ember_steps/prototype_ember.tscn",
+	"polar": "res://modes/16bit/polar_harbor/prototype_polar.tscn",
+}
+
+
+static func scene(mode: String) -> String:
+	return SCENES[mode.trim_prefix("prototype_")]

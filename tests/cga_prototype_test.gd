@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://scenes/prototype/prototype_gorilla_game.tscn"))
+	assert(load(ProjectSettings.get_setting("application/run/main_scene")) == load("res://shell/prototype_gorilla_game.tscn"))
 	for mode in ["CGA"]:
 		_check_mode(mode)
 	print("Both CGA prototype checks passed")
@@ -14,7 +14,7 @@ func _run() -> void:
 
 
 func _check_mode(mode: String) -> void:
-	var prototype: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+	var prototype: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
 	root.add_child(prototype)
 	var viewport: SubViewport = prototype.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
@@ -47,11 +47,11 @@ func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: Building
 		assert(not layer.get_children().is_empty())
 		for child: Node in layer.get_children():
 			assert(child is TileMapLayer and child.get_parent() == layer)
-	assert(world.building_fills.tile_set.resource_path == "res://assets/gorilla-bas-extract/tilemaps/skyline-cga.tres")
+	assert(world.building_fills.tile_set.resource_path == "res://modes/classic/cga/art/skyline-cga.tres")
 	assert(controller._visuals.get_parent() == world)
-	assert((controller._visuals._gorilla_sprites[0].tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png"))
-	assert(controller._visuals._banana.texture == load("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png"))
-	assert(controller._visuals._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"))
+	assert((controller._visuals._gorilla_sprites[0].tile_set.get_source(0) as TileSetAtlasSource).texture == load("res://modes/classic/cga/art/gorilla-cga-sheet.png"))
+	assert(controller._visuals._banana.texture == load("res://modes/classic/cga/art/banana-cga-sheet.png"))
+	assert(controller._visuals._sun.texture == load("res://modes/classic/cga/art/sun-cga-sheet.png"))
 	assert(controller._screen_size == Vector2(320, 200))
 
 

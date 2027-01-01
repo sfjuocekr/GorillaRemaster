@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var scene := preload("res://scenes/prototype/modes/prototype_neon.tscn").instantiate()
+	var scene := preload("res://modes/16bit/neon_rain/prototype_neon.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator

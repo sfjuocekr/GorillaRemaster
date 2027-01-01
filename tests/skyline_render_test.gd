@@ -30,7 +30,7 @@ func _check_explosion(mode: int) -> void:
 	effect.size = Vector2.ONE * (radius * 2 + 1)
 	effect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = load("res://shaders/impact_explosion.gdshader")
+	material.shader = load("res://modes/classic/shared/impact_explosion.gdshader")
 	material.set_shader_parameter("radius", float(radius))
 	material.set_shader_parameter("increment", 0.41 if mode == 0 else 0.5)
 	material.set_shader_parameter("aspect", 5.0 / 6.0 if mode == 0 else 35.0 / 48.0)
@@ -55,7 +55,7 @@ func _check_explosion(mode: int) -> void:
 
 func _run() -> void:
 	var bit_viewport: SubViewport = _create_viewport(Vector2i(1280, 480))
-	var bit_generator: BuildingSkylineGenerator = (load("res://scenes/skyline/skyline-8bit.tscn") as PackedScene).instantiate()
+	var bit_generator: BuildingSkylineGenerator = (load("res://tests/fixtures/skyline-8bit.tscn") as PackedScene).instantiate()
 	bit_viewport.add_child(bit_generator)
 	bit_generator.random_seed = 0
 	bit_generator.regenerate()
@@ -79,7 +79,7 @@ func _run() -> void:
 	for mode: int in [0, 1]:
 		await _check_explosion(mode)
 		var viewport: SubViewport = _create_viewport(Vector2i(320, 200) if mode == 0 else Vector2i(640, 350))
-		var scene_path: String = "res://scenes/skyline/skyline-cga.tscn" if mode == 0 else "res://scenes/skyline/skyline-ega.tscn"
+		var scene_path: String = "res://tests/fixtures/skyline-cga.tscn" if mode == 0 else "res://tests/fixtures/skyline-ega.tscn"
 		var scene: Node2D = (load(scene_path) as PackedScene).instantiate()
 		viewport.add_child(scene)
 		var generator: BuildingSkylineGenerator = BuildingSkylineGenerator.new()

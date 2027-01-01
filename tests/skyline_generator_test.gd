@@ -268,7 +268,7 @@ func _check_ega(prototype: Node) -> bool:
 	var world: Node2D = prototype.get_node("GameViewportContainer/GameViewport/GameWorld")
 	var generator: BuildingSkylineGenerator = world as BuildingSkylineGenerator
 	assert(generator != null)
-	var ega_texture: Texture2D = load("res://assets/gorilla-bas-extract/textures/building-window-ega-sheet.png") as Texture2D
+	var ega_texture: Texture2D = load("res://modes/classic/ega/art/building-window-ega-sheet.png") as Texture2D
 	var ega_atlas: Image = ega_texture.get_image()
 	assert(ega_atlas.get_pixel(0, 0).to_rgba32() == Color8(170, 170, 170).to_rgba32())
 	assert(ega_atlas.get_pixel(10, 0).to_rgba32() == Color8(170, 0, 0).to_rgba32())
@@ -398,15 +398,15 @@ func _check_cga_generator(cga_scene: Node2D) -> bool:
 
 
 func _check_8bit() -> bool:
-	var scene: Node = (load("res://scenes/skyline/skyline-8bit.tscn") as PackedScene).instantiate()
+	var scene: Node = (load("res://tests/fixtures/skyline-8bit.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	var generator: BuildingSkylineGenerator = scene as BuildingSkylineGenerator
 	assert(generator != null and generator.name == "GameWorld")
 	assert(scene.find_children("*", "SubViewport", true, false).is_empty())
 	assert(scene.find_children("*", "SubViewportContainer", true, false).is_empty())
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/8bit/textures/nes-atlas.json"))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modes/8bit/art/nes-atlas.json"))
 	var atlas_source: TileSetAtlasSource = generator.building_fills.tile_set.get_source(0) as TileSetAtlasSource
-	assert(atlas_source.texture.resource_path == "res://assets/8bit/textures/nes-atlas.svg")
+	assert(atlas_source.texture.resource_path == "res://modes/8bit/art/nes-atlas.svg")
 	for family: String in ["teal", "brick", "blue"]:
 		for part: String in ["fill", "roof", "edge_l", "edge_r", "corner_l", "corner_r", "window_small", "window_wide", "window_small_dark", "window_wide_dark", "door", "chimney"]:
 			var sprite: Dictionary = manifest.sprites[family + "_" + part]
@@ -673,20 +673,20 @@ func _check_independent_worlds() -> void:
 
 func _run() -> void:
 	_check_independent_worlds()
-	var scene: PackedScene = load("res://scenes/prototype/modes/prototype_EGA.tscn")
+	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")
 	var prototype: Node = scene.instantiate()
 	root.add_child(prototype)
 	var passed: bool = _check_ega(prototype)
 	if passed:
 		passed = _check_8bit()
 	if passed:
-		var cga_prototype: Node = (load("res://scenes/prototype/modes/prototype_CGA.tscn") as PackedScene).instantiate()
+		var cga_prototype: Node = (load("res://modes/classic/cga/prototype_CGA.tscn") as PackedScene).instantiate()
 		root.add_child(cga_prototype)
 		passed = _check_cga_prototype(cga_prototype)
 		cga_prototype.free()
 	var cga_scene: Node2D = null
 	if passed:
-		cga_scene = (load("res://scenes/skyline/skyline-cga.tscn") as PackedScene).instantiate() as Node2D
+		cga_scene = (load("res://tests/fixtures/skyline-cga.tscn") as PackedScene).instantiate() as Node2D
 		passed = _check_cga_generator(cga_scene)
 	if cga_scene != null:
 		cga_scene.free()

@@ -1,0 +1,17 @@
+[gd_resource type="TileSet" format=3 uid="uid://cus3725cm458t"]
+
+[ext_resource type="Texture2D" uid="uid://bg6wy11kksssx" path="res://modes/classic/ega/art/sun-ega-sheet.png" id="1_da84d"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_d518l"]
+texture = ExtResource("1_da84d")
+texture_region_size = Vector2i(48, 48)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+
+[resource]
+resource_name = "EGA Sun"
+tile_size = Vector2i(48, 48)
+sources/0 = SubResource("TileSetAtlasSource_d518l")

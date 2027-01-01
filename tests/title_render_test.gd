@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = Vector2i(1280,720)
 	var output := OS.get_environment("TITLE_CAPTURE_DIR")
-	var shell: Node = preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var shell: Node = preload("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	menu.set_process(false)

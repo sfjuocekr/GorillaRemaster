@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Bandana = preload("res://scripts/game/bandana.gd")
+const Bandana = preload("res://core/actors/bandana.gd")
 
 
 func _initialize() -> void:
@@ -16,7 +16,7 @@ func _key(code: Key) -> InputEventKey:
 
 func _run() -> void:
 	Bandana.settings_path = "user://test-bandanas-%s.cfg" % OS.get_process_id()
-	var shell := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var shell := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	assert(menu.level.selected == 0)
@@ -38,13 +38,13 @@ func _run() -> void:
 	menu.accent_selectors[0].select(1)
 	menu.accent_selectors[0].item_selected.emit(1)
 	shell.free()
-	shell = preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	shell = preload("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(shell)
 	menu = shell.get_node("MainMenu")
 	assert(menu.accent_selectors[0].selected == 1 and menu.accent_selectors[1].selected == 3)
 	shell.free()
 	for mode: String in ["8bit", "8bit", "CGA", "EGA"]:
-		var scene: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode).instantiate()
+		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var visuals := game._visuals

@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://boj7g2ppj617j"]
+
+[ext_resource type="Script" uid="uid://bkie2a2ieldc6" path="res://core/match/prototype_unified.gd" id="1_unified"]
+[ext_resource type="PackedScene" uid="uid://bw0fs51sfn1dc" path="res://core/match/prototype_game_controller.tscn" id="3_1peeu"]
+[ext_resource type="Script" uid="uid://bxny4tpnx4q6" path="res://core/camera/viewport_controller.gd" id="7_14t05"]
+
+[node name="PrototypeUnified" type="Node" unique_id=1163318395]
+script = ExtResource("1_unified")
+
+[node name="ViewportController" type="Node" parent="." unique_id=1507563608 node_paths=PackedStringArray("background", "viewport_container", "game_viewport")]
+script = ExtResource("7_14t05")
+background = NodePath("../Background")
+viewport_container = NodePath("../GameViewportContainer")
+game_viewport = NodePath("../GameViewportContainer/GameViewport")
+
+[node name="Background" type="ColorRect" parent="." unique_id=928624129]
+mouse_filter = 2
+
+[node name="GameViewportContainer" type="SubViewportContainer" parent="." unique_id=390489041]
+texture_filter = 1
+
+[node name="GameViewport" type="SubViewport" parent="GameViewportContainer" unique_id=544905765]
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 4
+
+[node name="GameController" parent="." unique_id=84599100 instance=ExtResource("3_1peeu")]
+
+[connection signal="playfield_scaled" from="ViewportController" to="GameController/InterfaceController" method="_position_sun" flags=3]

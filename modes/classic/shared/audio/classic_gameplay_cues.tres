@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="AudioCueSet" format=3 uid="uid://bscmsqq71tm24"]
+
+[ext_resource type="Script" uid="uid://dspqoqrmpfx6f" path="res://core/audio/audio_cue_set.gd" id="1_set"]
+[ext_resource type="Script" uid="uid://8rew0ujcds23" path="res://core/audio/audio_cue.gd" id="2_cue"]
+[ext_resource type="AudioStream" uid="uid://r11ki45x1qfk" path="res://modes/classic/shared/audio/sfx/play-267.wav" id="audio_267"]
+[ext_resource type="AudioStream" uid="uid://vm2xhewbjig7" path="res://modes/classic/shared/audio/sfx/play-475.wav" id="audio_475"]
+[ext_resource type="AudioStream" uid="uid://r5815eupxxec" path="res://modes/classic/shared/audio/sfx/play-931.wav" id="audio_931"]
+[ext_resource type="AudioStream" uid="uid://pkr7ei1t8jeu" path="res://modes/classic/shared/audio/sfx/play-1138.wav" id="audio_1138"]
+[ext_resource type="AudioStream" uid="uid://bowh18gqu5sxl" path="res://modes/classic/shared/audio/sfx/play-1141.wav" id="audio_1141"]
+
+[sub_resource type="Resource" id="cue_931"]
+script = ExtResource("2_cue")
+source_line = 931
+stream = ExtResource("audio_931")
+
+[sub_resource type="Resource" id="cue_267"]
+script = ExtResource("2_cue")
+source_line = 267
+stream = ExtResource("audio_267")
+
+[sub_resource type="Resource" id="cue_475"]
+script = ExtResource("2_cue")
+source_line = 475
+stream = ExtResource("audio_475")
+
+[sub_resource type="Resource" id="cue_1138"]
+script = ExtResource("2_cue")
+source_line = 1138
+stream = ExtResource("audio_1138")
+max_polyphony = 8
+restart_on_play = false
+
+[sub_resource type="Resource" id="cue_1141"]
+script = ExtResource("2_cue")
+source_line = 1141
+stream = ExtResource("audio_1141")
+max_polyphony = 8
+restart_on_play = false
+
+[resource]
+script = ExtResource("1_set")
+cues = Array[ExtResource("2_cue")]([SubResource("cue_931"), SubResource("cue_267"), SubResource("cue_475"), SubResource("cue_1138"), SubResource("cue_1141")])

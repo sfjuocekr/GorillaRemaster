@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="BuildingStyle" format=3 uid="uid://vpseh3hor6wi"]
+
+[ext_resource type="Script" uid="uid://7k5ejr2o7x2e" path="res://core/skyline/building_style.gd" id="1"]
+[ext_resource type="Script" uid="uid://bjoxt00evnjm1" path="res://core/skyline/apartment_patterns.gd" id="2"]
+[ext_resource type="Script" uid="uid://2emuguwb7jqi" path="res://core/skyline/window_pattern.gd" id="3"]
+[ext_resource type="Script" uid="uid://dpf2s1fuf5566" path="res://core/skyline/building_layer_template.gd" id="3_1sbxj"]
+
+[sub_resource type="Resource" id="Pattern0"]
+script = ExtResource("3")
+widths = Array[int]([2, 1, 1])
+
+[sub_resource type="Resource" id="Pattern1"]
+script = ExtResource("3")
+widths = Array[int]([2])
+
+[sub_resource type="Resource" id="Pattern2"]
+script = ExtResource("3")
+widths = Array[int]([1, 2])
+
+[sub_resource type="Resource" id="Pattern3"]
+script = ExtResource("3")
+widths = Array[int]([1, 1, 2])
+
+[sub_resource type="Resource" id="Pattern4"]
+script = ExtResource("3")
+widths = Array[int]([1])
+
+[sub_resource type="Resource" id="Pattern5"]
+script = ExtResource("3")
+widths = Array[int]([2, 1])
+
+[sub_resource type="Resource" id="Pattern6"]
+script = ExtResource("3")
+widths = Array[int]([1, 2, 1])
+
+[sub_resource type="Resource" id="Pattern7"]
+script = ExtResource("3")
+widths = Array[int]([2, 2, 1])
+
+[sub_resource type="Resource" id="Apartments"]
+script = ExtResource("2")
+patterns = Array[ExtResource("3")]([SubResource("Pattern0"), SubResource("Pattern1"), SubResource("Pattern2"), SubResource("Pattern3"), SubResource("Pattern4"), SubResource("Pattern5"), SubResource("Pattern6"), SubResource("Pattern7")])
+
+[resource]
+script = ExtResource("1")
+apartments = SubResource("Apartments")

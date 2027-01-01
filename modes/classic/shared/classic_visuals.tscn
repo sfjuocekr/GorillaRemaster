@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://core/actors/game_visuals.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://core/actors/gorilla_actor.tscn" id="actor"]
+[ext_resource type="PackedScene" path="res://modes/classic/shared/building_impact.tscn" id="impact"]
+
+[node name="RuntimeGameVisuals" instance=ExtResource("base")]
+
+[node name="Player1Gorilla" parent="." instance=ExtResource("actor")]
+
+[node name="Player2Gorilla" parent="." instance=ExtResource("actor")]
+
+[node name="BuildingImpact" parent="." instance=ExtResource("impact")]

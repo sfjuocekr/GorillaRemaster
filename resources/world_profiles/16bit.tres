@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="WorldProfile" format=3 uid="uid://cryvetfn8omm"]
-
-[ext_resource type="Resource" uid="uid://opby8x4sd02l" path="res://resources/audio/8bit_gameplay_cues.tres" id="cues"]
-[ext_resource type="Script" uid="uid://cnpeo2bfftldt" path="res://scripts/game/world_profile.gd" id="script"]
-
-[resource]
-script = ExtResource("script")
-sixteen_bit = true
-gameplay_cues = ExtResource("cues")

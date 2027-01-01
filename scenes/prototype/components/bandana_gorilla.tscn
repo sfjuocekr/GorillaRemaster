@@ -1,8 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/gorilla_actor.tscn" id="actor"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/components/bandana.tscn" id="wrap"]
-
-[node name="Gorilla" instance=ExtResource("actor")]
-
-[node name="Bandana" parent="." instance=ExtResource("wrap")]

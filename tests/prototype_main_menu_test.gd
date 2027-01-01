@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Bandana = preload("res://scripts/game/bandana.gd")
+const Bandana = preload("res://core/actors/bandana.gd")
 
 var entered_settings: Dictionary = {}
 var menu_cues: Array[int] = []
@@ -33,7 +33,7 @@ func _key_for_test(code: Key) -> InputEventKey:
 	return event
 
 func _run() -> void:
-	var catalog: GameModeCatalog = load("res://resources/game_modes/catalog.tres")
+	var catalog: GameModeCatalog = load("res://shell/catalog.tres")
 	assert(catalog.validation_error().is_empty() and catalog.modes.size() == 10)
 	var invalid: GameModeCatalog = catalog.duplicate(true) as GameModeCatalog
 	invalid.modes[1].label = invalid.modes[0].label
@@ -42,9 +42,9 @@ func _run() -> void:
 	invalid.modes[1].scene = null
 	assert(not invalid.validation_error().is_empty())
 	Bandana.settings_path = "user://menu-test-bandanas-%s.cfg" % OS.get_process_id()
-	assert(ResourceLoader.get_resource_uid("res://scenes/prototype/prototype_gorilla_game.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
+	assert(ResourceLoader.get_resource_uid("res://shell/prototype_gorilla_game.tscn") == ResourceUID.text_to_id(ProjectSettings.get_setting("application/run/main_scene")))
 	# The menu itself must expose useful authored content without entering the tree.
-	var menu_preview: Control = load("res://scenes/prototype/components/prototype_main_menu.tscn").instantiate()
+	var menu_preview: Control = load("res://shell/prototype_main_menu.tscn").instantiate()
 	assert(menu_preview.get_node("Scroll/Center/Form/PlayerOne").text == "Player 1")
 	assert(menu_preview.get_node("Scroll/Center/Form/Level").item_count == 10)
 	assert(not menu_preview.has_node("IntroPanel"))
@@ -56,7 +56,7 @@ func _run() -> void:
 		intro.free()
 	menu_preview.free()
 	# The editor and other scene consumers must see the UI before _ready runs.
-	var shell: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var shell: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 	var preview := shell.get_node("MainMenu")
 	assert(shell.has_node("AudioController/Music"))
 	for path: String in ["Scroll/Center/Form/PlayerOne", "Scroll/Center/Form/PlayerTwo", "Scroll/Center/Form/Points", "Scroll/Center/Form/Gravity", "Scroll/Center/Form/Seed", "Scroll/Center/Form/ViewIntro", "Scroll/Center/Form/Play", "ModalBackdrop/ConfirmationPanel"]:
@@ -69,7 +69,7 @@ func _run() -> void:
 	var labels := ["CGA · Day", "CGA · Night", "EGA · Day", "EGA · Night", "8-bit", "16-bit · Rooftop Rivals",
 		"16-bit · Neon Rain", "16-bit · Glassgarden", "16-bit · Ember Steps", "16-bit · Polar Harbor"]
 	for mode in labels.size():
-		var app: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+		var app: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 		var menu: Control = app.get_node("MainMenu")
 		menu_cues.clear()
 		app.get_node("AudioController").cue_started.connect(_record_cue)
@@ -81,7 +81,7 @@ func _run() -> void:
 		assert(audio._entries.size() == 8)
 		for line: int in [689, 638, 643, 648, 653, 659, 663, 572]:
 			var filename := "beep-572.wav" if line == 572 else "play-%d.wav" % line
-			assert(audio._entries[line].player.stream == load("res://assets/gorilla-bas-extract/audio/" + filename))
+			assert(audio._entries[line].player.stream == load("res://modes/classic/shared/audio/sfx/" + filename))
 		current_scene = app
 		await process_frame
 		await process_frame
@@ -137,14 +137,14 @@ func _run() -> void:
 			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count + 1)
 			assert(audio._entries[689].player.playing)
 			for line in audio._entries:
-				var era := "16bit" if mode >= 5 and line == 689 else "8bit"
-				assert(audio._entries[line].player.stream.resource_path == "res://assets/%s/audio/play-%d.wav" % [era, line])
+				var era := "16bit/shared" if mode >= 5 and line == 689 else "8bit"
+				assert(audio._entries[line].player.stream.resource_path == "res://modes/%s/audio/sfx/play-%d.wav" % [era, line])
 			if mode == 5:
 				for choice in [4, 5, 6, 5]:
 					menu.level.select(choice)
 					menu.level.item_selected.emit(choice)
-					var era := "8bit" if choice == 4 else "16bit"
-					assert(audio._entries[689].player.stream.resource_path == "res://assets/%s/audio/play-689.wav" % era)
+					var era := "8bit" if choice == 4 else "16bit/shared"
+					assert(audio._entries[689].player.stream.resource_path == "res://modes/%s/audio/sfx/play-689.wav" % era)
 				assert(menu_cues == [689, 689, 689, 689])
 			menu.points.text = "0"
 			menu._on_play_pressed()
@@ -159,7 +159,7 @@ func _run() -> void:
 			var cga_font := heading.get_theme_font("font") as SystemFont
 			assert(cga_font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)
 			assert(cga_font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED and not cga_font.generate_mipmaps)
-		var expected_texture: Texture2D = load(["res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png", "res://assets/gorilla-bas-extract/textures/gorilla-ega-sheet.png", "res://assets/8bit/textures/nes-atlas.svg", "res://assets/16bit/rivals.png", "res://assets/16bit/rivals.png"][min(mode / 2, 1) if mode < 4 else min(mode - 2, 3)])
+		var expected_texture: Texture2D = load(["res://modes/classic/cga/art/gorilla-cga-sheet.png", "res://modes/classic/ega/art/gorilla-ega-sheet.png", "res://modes/8bit/art/nes-atlas.svg", "res://modes/16bit/shared/art/rivals.png", "res://modes/16bit/shared/art/rivals.png"][min(mode / 2, 1) if mode < 4 else min(mode - 2, 3)])
 		for player: int in range(2):
 			var sprite: Sprite2D = menu._intro_sprites[player]
 			assert(sprite.texture == expected_texture)
@@ -205,7 +205,7 @@ func _run() -> void:
 		if mode >= 4:
 			menu.level.select(0)
 			menu.level.item_selected.emit(0)
-			assert(audio.cue_set.resource_path == "res://resources/audio/classic_menu_cues.tres")
+			assert(audio.cue_set.resource_path == "res://modes/classic/shared/audio/classic_menu_cues.tres")
 			menu._on_view_intro_pressed()
 			for sprite: Sprite2D in menu._intro_sprites:
 				assert(not sprite.region_enabled and sprite.hframes == 3 and sprite.frame_coords == Vector2i(0, menu._intro_sprites.find(sprite)) and not sprite.flip_h)

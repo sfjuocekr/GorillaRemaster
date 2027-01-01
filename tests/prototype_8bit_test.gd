@@ -75,13 +75,13 @@ func _check_launch_camera(game: GameController) -> void:
 
 
 func _ready() -> void:
-	var scene: Node = (load("res://scenes/prototype/modes/prototype_8bit.tscn") as PackedScene).instantiate()
+	var scene: Node = (load("res://modes/8bit/prototype_8bit.tscn") as PackedScene).instantiate()
 	add_child(scene)
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 	var world: BuildingSkylineGenerator = viewport.get_node("GameWorld")
 	var game: GameController = scene.get_node("GameController")
 	var visuals: GameVisuals = game._visuals
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/8bit/textures/nes-atlas.json"))
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modes/8bit/art/nes-atlas.json"))
 	var atlas_image: Image = GameVisuals.ATLAS_8BIT.get_image()
 	assert(_check_windows(atlas_image, manifest.sprites))
 	var pose_names: Array[String] = ["idle_a", "idle_b", "left_up", "right_up", "both_down"]
@@ -101,7 +101,7 @@ func _ready() -> void:
 	assert(viewport.size == Vector2i(640, 480))
 	assert(scene.find_children("*", "Camera2D", true, false).size() == 1)
 	assert(game.get_parent() == scene and game.world_root == world and world.source_mode == 2)
-	assert(game.get_node("AudioController").cue_set.resource_path == "res://resources/audio/8bit_gameplay_cues.tres")
+	assert(game.get_node("AudioController").cue_set.resource_path == "res://modes/8bit/audio/8bit_gameplay_cues.tres")
 	var music: AudioStreamPlayer = game.get_node("AudioController/Music")
 	assert(music.playing and game.theme_controller.phase == game._starting_phase)
 	assert(game._last_tracks[game._starting_phase] in game.audio_config.phase_playlists[game._starting_phase].tracks)
@@ -110,7 +110,7 @@ func _ready() -> void:
 			var wav := track as AudioStreamWAV
 			assert(wav != null and wav.get_length() > 0)
 	for line in [931, 267, 475, 1138, 1141]:
-		assert(game.get_node("AudioController")._entries[line].player.stream.resource_path == "res://assets/8bit/audio/play-%d.wav" % line)
+		assert(game.get_node("AudioController")._entries[line].player.stream.resource_path == "res://modes/8bit/audio/sfx/play-%d.wav" % line)
 	assert(scene.get_node("ViewportController").get_parent() == scene)
 	assert(scene.get_node("GameViewportContainer").texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
 	var hud: InterfaceController = game.get_node("InterfaceController")

@@ -4,7 +4,7 @@ func _initialize() -> void:
 	_check.call_deferred()
 
 func _check() -> void:
-	var configs: Array[GraphicsDefaults] = [load("res://resources/config/cga_graphics.tres"), load("res://resources/config/ega_graphics.tres"), load("res://resources/config/8bit_graphics.tres")]
+	var configs: Array[GraphicsDefaults] = [load("res://modes/classic/cga/graphics.tres"), load("res://modes/classic/ega/graphics.tres"), load("res://modes/8bit/graphics.tres")]
 	for mode: int in range(configs.size()):
 		var expected := GraphicsDefaults.for_mode(mode)
 		assert(configs[mode].screen_size == expected.screen_size)
@@ -27,9 +27,9 @@ func _check() -> void:
 	game.aim_default = 37.0
 	game._apply_resource_settings()
 	assert(game.aim_default == 37.0)
-	game.aim_settings = load("res://resources/config/aim_defaults.tres")
-	game.gameplay_settings = load("res://resources/config/gameplay_defaults.tres")
-	game.impact_settings = load("res://resources/config/impact_defaults.tres")
+	game.aim_settings = load("res://core/config/aim_defaults.tres")
+	game.gameplay_settings = load("res://core/config/gameplay_defaults.tres")
+	game.impact_settings = load("res://core/config/impact_defaults.tres")
 	game._apply_resource_settings()
 	assert(game.aim_default == 45.0 and game.round_count == 3 and game.impact_hold == 0.5)
 	game.aim_settings = game.aim_settings.duplicate() as AimDefaults
@@ -41,8 +41,8 @@ func _check() -> void:
 	game._apply_resource_settings()
 	assert(game.aim_default == 37.0 and game.gravity == 7.5 and game.impact_hold == 0.75)
 	game.free()
-	var authored: PlayerState = load("res://resources/config/player_defaults.tres")
-	var scene: PackedScene = load("res://scenes/prototype/modes/prototype_EGA.tscn")
+	var authored: PlayerState = load("res://core/config/player_defaults.tres")
+	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")
 	if scene == null:
 		push_error("Missing EGA mode scene")
 		quit(1)

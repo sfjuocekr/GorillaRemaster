@@ -1,0 +1,22 @@
+[gd_resource type="TileSet" format=3 uid="uid://cp6tyg3avg78w"]
+
+[ext_resource type="Texture2D" uid="uid://dav1ubqiib1ya" path="res://modes/16bit/shared/art/beacons32.png" id="1_l4c3j"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_53rrh"]
+texture = ExtResource("1_l4c3j")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+1:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_up565"]
+texture = ExtResource("1_l4c3j")
+margins = Vector2i(0, 32)
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+1:0/0 = 0
+
+[resource]
+resource_name = "Neon Beacon"
+tile_size = Vector2i(32, 32)
+sources/0 = SubResource("TileSetAtlasSource_53rrh")
+sources/1 = SubResource("TileSetAtlasSource_up565")

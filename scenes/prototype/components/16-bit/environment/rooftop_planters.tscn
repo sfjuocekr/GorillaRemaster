@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://dk05prnqg8xd5"]
-
-[ext_resource type="Script" uid="uid://br0tq2fkhfqhd" path="res://scripts/environment/rooftop_planters.gd" id="script"]
-
-[node name="RooftopPlanters" type="Node2D" unique_id=2100798119]
-script = ExtResource("script")

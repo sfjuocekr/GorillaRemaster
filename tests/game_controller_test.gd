@@ -491,7 +491,7 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 	if not (controller.phase == GameController.Phase.VICTORY_DANCE):
 		_fail_check()
 		return
-	if not (controller._audio._entries[1138].player.stream == load("res://assets/gorilla-bas-extract/audio/play-1138.wav")):
+	if not (controller._audio._entries[1138].player.stream == load("res://modes/classic/shared/audio/sfx/play-1138.wav")):
 		_fail_check()
 		return
 	var angle: float = controller._player(controller.active_player_index).angle_degrees
@@ -571,7 +571,7 @@ func _fail_check() -> void:
 
 
 func _check_configurable_settings() -> void:
-	var scene: Node = load("res://scenes/prototype/modes/prototype_EGA.tscn").instantiate()
+	var scene: Node = load("res://modes/classic/ega/prototype_EGA.tscn").instantiate()
 	var game: GameController = scene.get_node("GameController")
 	game.aim_min = 20.0
 	game.aim_max = 70.0
@@ -632,7 +632,7 @@ func _run() -> void:
 
 func _check_ega_setup_and_scenarios() -> void:
 
-	var scene: PackedScene = load("res://scenes/prototype/modes/prototype_EGA.tscn")
+	var scene: PackedScene = load("res://modes/classic/ega/prototype_EGA.tscn")
 	var prototype: Node = scene.instantiate()
 	root.add_child(prototype)
 	var viewport_container: SubViewportContainer = prototype.get_node("GameViewportContainer")
@@ -665,7 +665,7 @@ func _check_ega_setup_and_scenarios() -> void:
 	controller.victory_pose_started.connect(_on_victory_pose)
 	_check_toss_orientation(controller)
 	controller.start_match()
-	_check_sun_rendering(controller, load("res://assets/gorilla-bas-extract/textures/sun-ega-sheet.png"), 320.0)
+	_check_sun_rendering(controller, load("res://modes/classic/ega/art/sun-ega-sheet.png"), 320.0)
 	if not (viewport_container.size == Vector2(640.0, 350.0)):
 		_fail_check()
 		return
@@ -1180,7 +1180,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 
 func _check_cga_scenarios() -> void:
 
-	var cga_prototype: Node = load("res://scenes/prototype/modes/prototype_CGA.tscn").instantiate()
+	var cga_prototype: Node = load("res://modes/classic/cga/prototype_CGA.tscn").instantiate()
 	root.add_child(cga_prototype)
 	var cga_container: SubViewportContainer = cga_prototype.get_node("GameViewportContainer")
 	var cga_viewport: SubViewport = cga_prototype.get_node("GameViewportContainer/GameViewport")
@@ -1236,16 +1236,16 @@ func _check_cga_scenarios() -> void:
 	_check_side_impacts(cga_controller)
 	_check_projectile_resolution(cga_controller)
 	_check_projectile_sample_order(cga_controller)
-	if not (cga_controller._visuals._sun.texture == load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png")):
+	if not (cga_controller._visuals._sun.texture == load("res://modes/classic/cga/art/sun-cga-sheet.png")):
 		_fail_check()
 		return
-	var cga_sun_sample: Vector2 = _check_sun_rendering(cga_controller, load("res://assets/gorilla-bas-extract/textures/sun-cga-sheet.png"), 160.0)
+	var cga_sun_sample: Vector2 = _check_sun_rendering(cga_controller, load("res://modes/classic/cga/art/sun-cga-sheet.png"), 160.0)
 	if _failed:
 		return
-	if not (cga_controller._visuals._gorilla_texture == load("res://assets/gorilla-bas-extract/textures/gorilla-cga-sheet.png")):
+	if not (cga_controller._visuals._gorilla_texture == load("res://modes/classic/cga/art/gorilla-cga-sheet.png")):
 		_fail_check()
 		return
-	if not (cga_controller._visuals._banana_texture == load("res://assets/gorilla-bas-extract/textures/banana-cga-sheet.png")):
+	if not (cga_controller._visuals._banana_texture == load("res://modes/classic/cga/art/banana-cga-sheet.png")):
 		_fail_check()
 		return
 	if not (cga_controller.gorilla_positions.size() == 2):

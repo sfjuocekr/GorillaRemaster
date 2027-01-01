@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://4e06enlar82o"]
+
+[ext_resource type="Script" uid="uid://bbfj6koy3icun" path="res://core/skyline/building_skyline_generator.gd" id="1_etces"]
+[ext_resource type="PackedScene" path="res://core/sky/day_night.tscn" id="4_daynight"]
+[ext_resource type="PackedScene" path="res://core/camera/gameplay_camera.tscn" id="6_camera"]
+
+[node name="GameWorlds" type="Node2D" unique_id=1757524508 node_paths=PackedStringArray("building_fills", "outlines", "windows")]
+texture_filter = 1
+script = ExtResource("1_etces")
+building_fills = NodePath("Buildings")
+outlines = NodePath("Outlines")
+windows = NodePath("Windows")
+
+[node name="DayNight" parent="." unique_id=439661747 instance=ExtResource("4_daynight")]
+
+[node name="Buildings" type="TileMapLayer" parent="." unique_id=179788760]
+z_index = 1
+
+[node name="Outlines" type="TileMapLayer" parent="." unique_id=1067789786]
+z_index = 2
+
+[node name="Windows" type="TileMapLayer" parent="." unique_id=2139616530]
+z_index = 3
+
+[node name="GameplayCamera" parent="." unique_id=1670169780 instance=ExtResource("6_camera")]

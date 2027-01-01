@@ -5,7 +5,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for mode: String in ["CGA", "EGA", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
-		var scene: Node = (load("res://scenes/prototype/modes/prototype_%s.tscn" % mode) as PackedScene).instantiate()
+		var scene: Node = (load(preload("res://tests/mode_paths.gd").scene(mode)) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var sun: DayNight = game._visuals._sun

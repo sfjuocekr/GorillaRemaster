@@ -1,20 +1,22 @@
 extends SceneTree
 
-const Phase = preload("res://scripts/rivals/city_phase.gd")
-const OUTPUT := "res://assets/city_tiles/"
+const Phase = preload("res://modes/16bit/shared/city_phase.gd")
+const SHARED := "res://modes/16bit/shared/art/"
 const CITIES := ["neon", "glassgarden", "ember", "polar"]
+const FOLDERS := {"neon": "neon_rain", "glassgarden": "glassgarden", "ember": "ember_steps", "polar": "polar_harbor"}
 const LIGHT := ["dawn", "day", "dusk", "night"]
 
 
 func _initialize() -> void:
-	_bake_sheet("neon/signs16", "signs", 16)
-	_bake_sheet("neon/rain8", "roof_edges", 8)
+	_bake_sheet(SHARED + "signs16", SHARED + "signs", 16)
+	_bake_sheet(SHARED + "rain8", SHARED + "roof_edges", 8)
 	for city in CITIES:
-		var maps: String = "neon/maps" if city == "neon" else "biomes/" + city
-		var layouts: Array = load("res://assets/" + maps + ".gd").LAYERS
+		var folder: String = "res://modes/16bit/" + FOLDERS[city] + "/"
+		var maps: String = folder + ("maps" if city == "neon" else city)
+		var layouts: Array = load(maps + ".gd").LAYERS
 		for i in 4:
-			var sheet: String = "neon/" + LIGHT[i] + "32" if city == "neon" else "biomes/" + city + str(i)
-			var key: String = city + "_" + LIGHT[i]
+			var sheet: String = folder + "art/" + (LIGHT[i] + "32" if city == "neon" else city + str(i))
+			var key: String = folder + "tiles/" + city + "_" + LIGHT[i]
 			var phase := Phase.new()
 			phase.tiles = _bake_sheet(sheet, key, 32)
 			for j in 6:
@@ -37,7 +39,7 @@ func _initialize() -> void:
 
 func _bake_sheet(sheet: String, key: String, size: int) -> TileSet:
 	var source := TileSetAtlasSource.new()
-	source.texture = load("res://assets/" + sheet + ".png")
+	source.texture = load(sheet + ".png")
 	source.texture_region_size = Vector2i(size, size)
 	var tiles := TileSet.new()
 	tiles.tile_size = source.texture_region_size
@@ -47,11 +49,11 @@ func _bake_sheet(sheet: String, key: String, size: int) -> TileSet:
 		for x in grid.x:
 			source.create_tile(Vector2i(x, y))
 	_save(tiles, key)
-	return load(OUTPUT + key + ".tres") as TileSet
+	return load(key + ".tres") as TileSet
 
 
 func _save(resource: Resource, key: String) -> void:
-	var path := OUTPUT + key + ".tres"
+	var path := key + ".tres"
 	var error := ResourceSaver.save(resource, path, ResourceSaver.FLAG_CHANGE_PATH)
 	if error != OK:
 		push_error("Cannot bake " + path)

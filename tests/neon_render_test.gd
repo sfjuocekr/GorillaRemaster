@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Optional environment-only turntable. Supply an existing empty capture directory.
-const SCENE := preload("res://scenes/prototype/modes/prototype_neon.tscn")
+const SCENE := preload("res://modes/16bit/neon_rain/prototype_neon.tscn")
 const FRAMES := 120
 
 

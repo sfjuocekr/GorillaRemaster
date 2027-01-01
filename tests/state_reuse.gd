@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _check() -> void:
-	var shell := load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate() as Node
+	var shell := load("res://shell/prototype_gorilla_game.tscn").instantiate() as Node
 	root.add_child(shell)
 	current_scene = shell
 	var state := shell.get_node("StateController")

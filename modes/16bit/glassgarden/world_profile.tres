@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WorldProfile" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/match/world_profile.gd" id="script"]
+[ext_resource type="Resource" path="res://modes/8bit/audio/8bit_gameplay_cues.tres" id="cues"]
+
+
+[resource]
+script = ExtResource("script")
+sixteen_bit = true
+biome = 1
+gameplay_cues = ExtResource("cues")
+initial_season = 2
+

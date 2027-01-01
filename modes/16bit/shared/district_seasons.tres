@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://modes/16bit/shared/seasonal_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky0.png" id="t00"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud0.png" id="t01"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town0.png" id="t02"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge0.png" id="t03"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky1.png" id="t10"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud1.png" id="t11"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town1.png" id="t12"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge1.png" id="t13"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky2.png" id="t20"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud2.png" id="t21"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town2.png" id="t22"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge2.png" id="t23"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky3.png" id="t30"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud3.png" id="t31"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town3.png" id="t32"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge3.png" id="t33"]
+
+[resource]
+script = ExtResource("1")
+textures = Array[Texture2D]([ExtResource("t00"), ExtResource("t01"), ExtResource("t02"), ExtResource("t03"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t30"), ExtResource("t31"), ExtResource("t32"), ExtResource("t33")])
+tints = Array[Color]([Color(1, 0.670588, 0.768627, 1), Color(0.439216, 0.921569, 0.92549, 1), Color(1, 0.670588, 0.380392, 1), Color(0.768627, 0.905882, 1, 1)])

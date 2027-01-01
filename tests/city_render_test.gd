@@ -1,6 +1,6 @@
 extends SceneTree
 
-const City := preload("res://scripts/rivals/living_city.gd")
+const City := preload("res://modes/16bit/shared/living_city/living_city.gd")
 
 
 func _initialize() -> void:
@@ -12,7 +12,7 @@ func _run() -> void:
 	var output := OS.get_environment("CITY_CAPTURE_DIR")
 	var sheet := Image.create(1280,1080,false,Image.FORMAT_RGBA8)
 	for i in 3:
-		var scene: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % City.SLUGS[i]).instantiate()
+		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(City.SLUGS[i])).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")

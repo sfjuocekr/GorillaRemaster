@@ -14,7 +14,7 @@ func _record_cue(line: int) -> void:
 func _check_selected_set() -> void:
 	var cue: AudioCue = AudioCue.new()
 	cue.source_line = 42
-	cue.stream = load("res://assets/gorilla-bas-extract/audio/play-931.wav")
+	cue.stream = load("res://modes/classic/shared/audio/sfx/play-931.wav")
 	cue.max_polyphony = 3
 	cue.restart_on_play = false
 	var selected: AudioCueSet = AudioCueSet.new()
@@ -41,7 +41,7 @@ func _check_district_audio() -> void:
 		AudioServer.set_bus_mute(bus_index, true)
 		assert(AudioServer.is_bus_mute(bus_index), "mute " + bus_name)
 		AudioServer.set_bus_mute(bus_index, old_mute)
-	var scene: Node = load("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
+	var scene: Node = load("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var district = game.environment
@@ -68,11 +68,11 @@ func _check_district_audio() -> void:
 
 
 func _check_shared_lifecycle() -> void:
-	var main: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var main: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(main)
 	var menu = main.get_node("MainMenu")
 	var audio: AudioController = main.get_node("AudioController")
-	var mode: PackedScene = load("res://scenes/prototype/modes/prototype_16bit.tscn")
+	var mode: PackedScene = load("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn")
 	var game_scene: Node = mode.instantiate()
 	menu._switch_scene(game_scene)
 	var game: GameController = game_scene.get_node("GameController")
@@ -115,7 +115,7 @@ func _check_shared_lifecycle() -> void:
 
 
 func _check_music_configuration() -> void:
-	var scene: Node = load("res://scenes/prototype/modes/prototype_8bit.tscn").instantiate()
+	var scene: Node = load("res://modes/8bit/prototype_8bit.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var music: AudioStreamPlayer = game._audio.get_node("Music")
@@ -143,21 +143,21 @@ func _run() -> void:
 	_check_selected_set()
 	_check_district_audio()
 	_check_shared_lifecycle()
-	var classic: AudioCueSet = load("res://resources/audio/classic_gameplay_cues.tres")
+	var classic: AudioCueSet = load("res://modes/classic/shared/audio/classic_gameplay_cues.tres")
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var prototype: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode).instantiate()
+		var prototype: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
 		root.add_child(prototype)
 		var game: GameController = prototype.get_node("GameController")
 		var audio: AudioController = game.get_node("AudioController")
 		assert(audio.cue_bus == &"SFX" and audio.get_node("Music").bus == &"Music")
 		assert(audio.get_parent() == game, "%s: audio controller parent" % mode)
-		assert(audio.cue_set == (load("res://resources/audio/8bit_gameplay_cues.tres") if mode == "8bit" else classic), "%s: cue set" % mode)
+		assert(audio.cue_set == (load("res://modes/8bit/audio/8bit_gameplay_cues.tres") if mode == "8bit" else classic), "%s: cue set" % mode)
 		assert(audio._entries.size() == 5 and audio.get_child_count() == 6, "%s: cue entries or player count (931, 267, 475, 1138, 1141)" % mode)
 		assert(game.find_children("*", "AudioStreamPlayer", false, false).is_empty(), "%s: unexpected game audio players (cues 931, 267, 475, 1138, 1141)" % mode)
 		for line: int in [931, 267, 475, 1138, 1141]:
 			var player: AudioStreamPlayer = audio.get_node("Cue%d" % line)
 			assert(player.get_parent() == audio, "%s cue %d: player parent" % [mode, line])
-			assert(player.stream == load("res://assets/%s/audio/play-%d.wav" % ["8bit" if mode == "8bit" else "gorilla-bas-extract", line]), "%s cue %d: stream" % [mode, line])
+			assert(player.stream == load("res://modes/%s/audio/sfx/play-%d.wav" % ["8bit" if mode == "8bit" else "classic/shared", line]), "%s cue %d: stream" % [mode, line])
 			assert(not player.playing, "%s cue %d: initial playback" % [mode, line])
 			assert(player.max_polyphony == (8 if line in [1138, 1141] else 1), "%s cue %d: polyphony" % [mode, line])
 			assert(audio._entries[line].cue.restart_on_play == (line not in [1138, 1141]), "%s cue %d: restart behavior" % [mode, line])

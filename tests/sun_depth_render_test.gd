@@ -20,7 +20,7 @@ func _sample(view: SubViewport, sun: DayNight, center: Vector2i) -> Image:
 
 func _run() -> void:
 	for mode in ["CGA_RGB", "CGA", "EGA", "EGA_Night", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
-		var scene: Node = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode).instantiate()
+		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var view: SubViewport = scene.get_node("GameViewportContainer/GameViewport")

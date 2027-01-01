@@ -2,7 +2,7 @@ extends SceneTree
 
 # Rebuild the four fixed-seed sky textures from ThemeController's palettes.
 const NAMES := ["sunrise", "day", "sunset", "night"]
-const OUTPUT := "res://assets/8bit/skies/"
+const OUTPUT := "res://modes/8bit/art/skies/"
 
 func _initialize() -> void:
 	var error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))

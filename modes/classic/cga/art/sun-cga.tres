@@ -1,0 +1,17 @@
+[gd_resource type="TileSet" format=3 uid="uid://bky2glqpm7yuf"]
+
+[ext_resource type="Texture2D" uid="uid://cy0queukt11jk" path="res://modes/classic/cga/art/sun-cga-sheet.png" id="1_slj5h"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3muih"]
+texture = ExtResource("1_slj5h")
+texture_region_size = Vector2i(48, 48)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+
+[resource]
+resource_name = "CGA Sun"
+tile_size = Vector2i(48, 48)
+sources/0 = SubResource("TileSetAtlasSource_3muih")

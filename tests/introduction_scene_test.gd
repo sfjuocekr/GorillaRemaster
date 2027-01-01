@@ -4,7 +4,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
-	var shell = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var shell = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(shell)
 	var menu = shell.get_node("MainMenu")
 	for mode in 10:

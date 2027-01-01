@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/16bit/neon_rain/neon_walkers.gd" id="script"]
+
+[node name="NeonWalkers" type="Node2D"]
+script = ExtResource("script")

@@ -4,7 +4,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var scene: Node = load("res://scenes/prototype/modes/prototype_glassgarden.tscn").instantiate()
+	var scene: Node = load("res://modes/16bit/glassgarden/prototype_glassgarden.tscn").instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	game.start_match(18)

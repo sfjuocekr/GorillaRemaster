@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/16bit/shared/city_title.gd" id="1"]
+
+[node name="CityTitle" type="Control"]
+mouse_filter = 2
+script = ExtResource("1")

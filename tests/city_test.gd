@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var menu_scene := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var menu_scene := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(menu_scene)
 	var menu: Control = menu_scene.get_node("MainMenu")
 	var tracks := []

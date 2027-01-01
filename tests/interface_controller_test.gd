@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _run() -> void:
 	root.size = Vector2i(1920, 1080)
 	for mode: String in ["CGA", "EGA", "8bit"]:
-		var scene: PackedScene = load("res://scenes/prototype/modes/prototype_%s.tscn" % mode)
+		var scene: PackedScene = load(preload("res://tests/mode_paths.gd").scene(mode))
 		var prototype: Node = scene.instantiate()
 		root.add_child(prototype)
 		var controller: GameController = prototype.get_node("GameController")
@@ -42,7 +42,7 @@ func _run() -> void:
 		prototype.free()
 		root.size = Vector2i(1920, 1080)
 	# Exercise the fourth theme without imposing classic wind geometry on 16-bit.
-	var modern: Node = load("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
+	var modern: Node = load("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn").instantiate()
 	root.add_child(modern)
 	await process_frame
 	var modern_controller: GameController = modern.get_node("GameController")

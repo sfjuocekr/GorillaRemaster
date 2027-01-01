@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var scene := preload("res://scenes/prototype/modes/prototype_16bit.tscn").instantiate()
+	var scene := preload("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn").instantiate()
 	root.size = Vector2i(1280,720)
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
@@ -61,7 +61,7 @@ func _run() -> void:
 
 func _wide_sky_coverage() -> void:
 	for scene_name in ["16bit", "neon", "glassgarden", "ember", "polar"]:
-		var scene := (load("res://scenes/prototype/modes/prototype_%s.tscn" % scene_name) as PackedScene).instantiate()
+		var scene := (load(preload("res://tests/mode_paths.gd").scene(scene_name)) as PackedScene).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")

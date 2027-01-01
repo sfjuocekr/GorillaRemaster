@@ -4,7 +4,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var game: Node = load("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var game: Node = load("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
 	var menu: Control = game.get_node("MainMenu")

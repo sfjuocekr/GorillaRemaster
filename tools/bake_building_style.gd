@@ -8,9 +8,9 @@ func _initialize() -> void:
 		push_error("Expected a res:// output .tres and one or more column/row pairs")
 		quit(1)
 		return
-	var style: BuildingStyle = load("res://resources/skyline/default_building_style.tres").duplicate(true)
+	var style: BuildingStyle = load("res://modes/8bit/default_building_style.tres").duplicate(true)
 	style.layer_templates.clear()
-	var tiles: TileSet = load("res://assets/8bit/tilemaps/skyline-8bit.tres")
+	var tiles: TileSet = load("res://modes/8bit/art/tilemaps/skyline-8bit.tres")
 	for i in range(1, args.size(), 2):
 		if not args[i].is_valid_int() or not args[i + 1].is_valid_int() or int(args[i]) < 2 or int(args[i + 1]) < 1:
 			push_error("Facade dimensions must be integers with at least two columns and one row")

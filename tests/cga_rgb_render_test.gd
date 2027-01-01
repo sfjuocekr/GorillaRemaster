@@ -19,7 +19,7 @@ func _run() -> void:
 
 func _check(index: int) -> bool:
 	root.size = Vector2i(960,600) if index == 0 else Vector2i(1280,700)
-	var shell := preload("res://scenes/prototype/prototype_gorilla_game.tscn").instantiate()
+	var shell := preload("res://shell/prototype_gorilla_game.tscn").instantiate()
 	root.add_child(shell)
 	var menu: Control = shell.get_node("MainMenu")
 	assert(menu.level.get_item_text(index) == ("CGA · Day" if index == 0 else "EGA · Night"))

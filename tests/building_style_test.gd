@@ -11,12 +11,12 @@ func _snapshot(generator: BuildingSkylineGenerator) -> Array:
 	return result
 
 func _run() -> void:
-	var packed: PackedScene = load("res://scenes/skyline/skyline-8bit.tscn")
+	var packed: PackedScene = load("res://tests/fixtures/skyline-8bit.tscn")
 	var baseline: BuildingSkylineGenerator = packed.instantiate()
 	var baked: BuildingSkylineGenerator = packed.instantiate()
 	root.add_child(baseline)
 	root.add_child(baked)
-	var style: BuildingStyle = load("res://resources/skyline/default_building_style.tres").duplicate(true)
+	var style: BuildingStyle = load("res://modes/8bit/default_building_style.tres").duplicate(true)
 	baked.building_style = style
 	for seed_value in [0, 1, 12345, 987654]:
 		baseline.random_seed = seed_value

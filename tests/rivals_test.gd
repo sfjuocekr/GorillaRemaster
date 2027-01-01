@@ -1,7 +1,7 @@
 extends SceneTree
 
-const SCENE := preload("res://scenes/prototype/modes/prototype_16bit.tscn")
-const BASE := preload("res://scenes/prototype/modes/prototype_8bit.tscn")
+const SCENE := preload("res://modes/16bit/rooftop_rivals/prototype_16bit.tscn")
+const BASE := preload("res://modes/8bit/prototype_8bit.tscn")
 
 
 func _initialize() -> void:
@@ -25,7 +25,7 @@ func finish_round(game: GameController, loser: int, owner: int) -> void:
 
 func _run() -> void:
 	for path in ["prototype_CGA", "prototype_EGA", "prototype_8bit"]:
-		var level: Node = load("res://scenes/prototype/modes/%s.tscn" % path).instantiate()
+		var level: Node = load(preload("res://tests/mode_paths.gd").scene(path)).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		controller.round_count = 2
@@ -48,7 +48,7 @@ func _run() -> void:
 		assert(controller.active_player_index == 1 and controller.match_seed != 18 and controller.replay_available, path)
 		level.free()
 	for path in ["prototype_16bit", "prototype_neon", "prototype_glassgarden", "prototype_ember", "prototype_polar"]:
-		var level: Node = load("res://scenes/prototype/modes/%s.tscn" % path).instantiate()
+		var level: Node = load(preload("res://tests/mode_paths.gd").scene(path)).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
 		assert(controller.sixteen_bit and controller.environment != null, path)
