@@ -1,19 +1,18 @@
 class_name WindIndicator
 extends Node2D
 
-const CGA := preload("res://modes/classic/cga/cga.gd")
+@export var color := Color("ffff55")
 
 @onready var shaft: Polygon2D = $Shaft
 @onready var arrow: Node2D = $Arrow
 var _screen_size: Vector2
 
 
-func configure(is_cga: bool, classic_night: bool, screen_size: Vector2) -> void:
+func configure(screen_size: Vector2) -> void:
 	_screen_size = screen_size
-	var ink: Color = CGA.building(classic_night) if is_cga else Color("#ffff55")
-	shaft.color = ink
+	shaft.color = color
 	for pixel: Polygon2D in arrow.get_children():
-		pixel.color = ink
+		pixel.color = color
 	hide()
 
 

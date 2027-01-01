@@ -1,9 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://shell/introduction.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="base"]
 [ext_resource type="Texture2D" path="res://modes/8bit/art/nes-atlas.svg" id="sheet"]
 
 [node name="IntroPanel" instance=ExtResource("base")]
+shows_bandanas = true
 
 [node name="Player1Sprite" parent="IntroContent/Stage" index="0"]
 texture = ExtResource("sheet")

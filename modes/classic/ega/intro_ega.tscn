@@ -1,18 +1,18 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://shell/introduction.tscn" id="base"]
-[ext_resource type="Texture2D" path="res://modes/classic/ega/art/gorilla-ega-sheet.png" id="sheet"]
+[ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="1_introduction"]
+[ext_resource type="Texture2D" path="res://modes/classic/ega/art/gorilla-ega-sheet.png" id="2_gorillaegasheet"]
 
-[node name="IntroPanel" instance=ExtResource("base")]
+[node name="IntroPanel" instance=ExtResource("1_introduction")]
 
 [node name="Player1Sprite" parent="IntroContent/Stage" index="0"]
-texture = ExtResource("sheet")
+texture = ExtResource("2_gorillaegasheet")
 hframes = 3
 vframes = 4
 frame = 0
 
 [node name="Player2Sprite" parent="IntroContent/Stage" index="1"]
-texture = ExtResource("sheet")
+texture = ExtResource("2_gorillaegasheet")
 hframes = 3
 vframes = 4
 frame = 3

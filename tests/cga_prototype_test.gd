@@ -38,7 +38,7 @@ func _check_scene_wiring(prototype: Node, viewport: SubViewport, world: Building
 	assert(controller.get_parent() == prototype and controller.world_root == world)
 	assert(controller.get_node("InterfaceController") is InterfaceController)
 	assert(not prototype.get_node("GameViewportContainer").is_ancestor_of(controller))
-	assert(controller.building_generator == world and world.source_mode == 0)
+	assert(controller.building_generator == world and world is ClassicSkyline)
 	assert(world.get_parent() == viewport)
 	assert(prototype.find_children("*", "Camera2D", true, false).size() == 1)
 	for layer: TileMapLayer in [world.building_fills, world.outlines, world.windows]:

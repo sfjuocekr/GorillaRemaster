@@ -15,8 +15,8 @@ func _run() -> void:
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	game.start_match(18)
-	var district := game.environment
-	var neon := district.neon
+	var district = game.environment
+	var neon = district.neon
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 	var output := OS.get_environment("NEON_CAPTURE_DIR")
 	var sheet := Image.create(2560,1440,false,Image.FORMAT_RGBA8)

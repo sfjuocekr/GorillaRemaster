@@ -14,7 +14,7 @@ func _run() -> void:
 		sun.appearance.day_reacting.size = Vector2i(24, 24)
 		sun.appearance.night_normal.size = Vector2i(24, 24)
 		sun.appearance.night_reacting.size = Vector2i(24, 24)
-		sun.configure(game._world_size.x * 0.5, game._sun_color, game._is_8bit, game.classic_night)
+		sun.configure(game._world_size.x * 0.5)
 		assert(is_equal_approx(sun.position.x, game._world_size.x * 0.5), mode)
 		var hud: InterfaceController = game.get_node("InterfaceController")
 		hud._position_sun(0.0, 2)

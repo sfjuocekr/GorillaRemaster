@@ -1,27 +1,33 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://core/match/prototype_game_world.tscn" id="base"]
-[ext_resource type="TileSet" path="res://modes/classic/ega/art/skyline-ega.tres" id="sky"]
-[ext_resource type="Resource" path="res://modes/classic/ega/celestial.tres" id="sun"]
+[ext_resource type="Script" path="res://modes/classic/shared/classic_skyline.gd" id="1_classic_skyline"]
+[ext_resource type="Resource" path="res://modes/classic/ega/world_layout.tres" id="2_world_layout"]
+[ext_resource type="PackedScene" path="res://core/match/prototype_game_world.tscn" id="3_prototype_game_world"]
+[ext_resource type="Resource" path="res://modes/classic/ega/celestial.tres" id="4_celestial"]
+[ext_resource type="TileSet" path="res://modes/classic/ega/art/skyline-ega.tres" id="5_skylineega"]
+[ext_resource type="PackedScene" path="res://modes/classic/ega/visuals.tscn" id="6_visuals"]
+[ext_resource type="Script" path="res://core/match/mode_environment.gd" id="7_mode_environment"]
 
-[ext_resource type="PackedScene" path="res://modes/classic/shared/classic_visuals.tscn" id="visuals"]
-
-[node name="GameWorld" instance=ExtResource("base")]
-source_mode = 1
+[node name="GameWorld" instance=ExtResource("3_prototype_game_world")]
+script = ExtResource("1_classic_skyline")
+layout = ExtResource("2_world_layout")
 random_seed = 7
 
 [node name="DayNight" parent="." index="0"]
-appearance = ExtResource("sun")
+appearance = ExtResource("4_celestial")
 
 [node name="Buildings" parent="." index="1"]
-tile_set = ExtResource("sky")
+tile_set = ExtResource("5_skylineega")
 
 [node name="Outlines" parent="." index="2"]
-tile_set = ExtResource("sky")
+tile_set = ExtResource("5_skylineega")
 z_index = 0
 
 [node name="Windows" parent="." index="3"]
-tile_set = ExtResource("sky")
+tile_set = ExtResource("5_skylineega")
 z_index = 2
 
-[node name="RuntimeGameVisuals" parent="." instance=ExtResource("visuals")]
+[node name="RuntimeGameVisuals" parent="." instance=ExtResource("6_visuals")]
+
+[node name="Environment" type="Node2D" parent="."]
+script = ExtResource("7_mode_environment")

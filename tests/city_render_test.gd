@@ -17,8 +17,8 @@ func _run() -> void:
 		var game: GameController = scene.get_node("GameController")
 		var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 		game.start_match(18)
-		var district := game.environment
-		var city := district.living
+		var district = game.environment
+		var city = district.living
 		var mask: ShaderMaterial = city.cornice.material
 		var crater: Vector2i = game.building_generator.generated_buildings[0].position + Vector2i(8, 8)
 		game.building_generator.clear_radius(Vector2(crater), 4.0)

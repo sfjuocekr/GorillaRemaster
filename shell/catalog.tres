@@ -9,7 +9,15 @@
 [ext_resource type="PackedScene" path="res://modes/classic/cga/intro_cga.tscn" id="intro0"]
 [ext_resource type="PackedScene" path="res://modes/classic/ega/intro_ega.tscn" id="intro1"]
 [ext_resource type="PackedScene" path="res://modes/8bit/intro_8bit.tscn" id="intro3"]
-[ext_resource type="PackedScene" path="res://modes/16bit/shared/intro_16bit.tscn" id="intro4"]
+[ext_resource type="PackedScene" path="res://modes/classic/cga/intro_cga_night.tscn" id="in0"]
+[ext_resource type="PackedScene" path="res://modes/classic/ega/intro_ega_night.tscn" id="in1"]
+[ext_resource type="PackedScene" path="res://modes/16bit/rooftop_rivals/intro.tscn" id="in2"]
+[ext_resource type="PackedScene" path="res://modes/16bit/neon_rain/intro.tscn" id="in3"]
+[ext_resource type="PackedScene" path="res://modes/16bit/glassgarden/intro.tscn" id="in4"]
+[ext_resource type="PackedScene" path="res://modes/16bit/ember_steps/intro.tscn" id="in5"]
+[ext_resource type="PackedScene" path="res://modes/16bit/polar_harbor/intro.tscn" id="in6"]
+[ext_resource type="PackedScene" path="res://modes/classic/cga/prototype_CGA_night.tscn" id="scene1n"]
+[ext_resource type="PackedScene" path="res://modes/classic/ega/prototype_EGA_night.tscn" id="scene2n"]
 [ext_resource type="Script" uid="uid://dp34wqyuajbco" path="res://shell/game_mode.gd" id="mode"]
 [ext_resource type="AudioStream" uid="uid://drvvqwgjju0pg" path="res://modes/16bit/neon_rain/audio/music/neon.ogg" id="neon"]
 [ext_resource type="AudioStream" uid="uid://whqb8fuya0jp" path="res://modes/16bit/polar_harbor/audio/music/polar.ogg" id="polar"]
@@ -33,9 +41,8 @@ menu_cues = ExtResource("classic")
 [sub_resource type="Resource" id="mode1"]
 script = ExtResource("mode")
 label = "CGA · Night"
-scene = ExtResource("scene1")
-intro_scene = ExtResource("intro0")
-night = true
+scene = ExtResource("scene1n")
+intro_scene = ExtResource("in0")
 menu_cues = ExtResource("classic")
 
 [sub_resource type="Resource" id="mode2"]
@@ -43,16 +50,13 @@ script = ExtResource("mode")
 label = "EGA · Day"
 scene = ExtResource("scene2")
 intro_scene = ExtResource("intro1")
-intro = 1
 menu_cues = ExtResource("classic")
 
 [sub_resource type="Resource" id="mode3"]
 script = ExtResource("mode")
 label = "EGA · Night"
-scene = ExtResource("scene2")
-intro_scene = ExtResource("intro1")
-intro = 1
-night = true
+scene = ExtResource("scene2n")
+intro_scene = ExtResource("in1")
 menu_cues = ExtResource("classic")
 
 [sub_resource type="Resource" id="mode4"]
@@ -60,15 +64,13 @@ script = ExtResource("mode")
 label = "8-bit"
 scene = ExtResource("scene4")
 intro_scene = ExtResource("intro3")
-intro = 2
 menu_cues = ExtResource("8bit")
 
 [sub_resource type="Resource" id="mode5"]
 script = ExtResource("mode")
 label = "16-bit · Rooftop Rivals"
 scene = ExtResource("scene5")
-intro_scene = ExtResource("intro4")
-intro = 3
+intro_scene = ExtResource("in2")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("rivals")
 
@@ -76,8 +78,7 @@ intro_theme = ExtResource("rivals")
 script = ExtResource("mode")
 label = "16-bit · Neon Rain"
 scene = ExtResource("scene6")
-intro_scene = ExtResource("intro4")
-intro = 4
+intro_scene = ExtResource("in3")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("neon")
 
@@ -85,8 +86,7 @@ intro_theme = ExtResource("neon")
 script = ExtResource("mode")
 label = "16-bit · Glassgarden"
 scene = ExtResource("scene7")
-intro_scene = ExtResource("intro4")
-intro = 5
+intro_scene = ExtResource("in4")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("glassgarden")
 
@@ -94,8 +94,7 @@ intro_theme = ExtResource("glassgarden")
 script = ExtResource("mode")
 label = "16-bit · Ember Steps"
 scene = ExtResource("scene8")
-intro_scene = ExtResource("intro4")
-intro = 6
+intro_scene = ExtResource("in5")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("ember")
 
@@ -103,8 +102,7 @@ intro_theme = ExtResource("ember")
 script = ExtResource("mode")
 label = "16-bit · Polar Harbor"
 scene = ExtResource("scene9")
-intro_scene = ExtResource("intro4")
-intro = 7
+intro_scene = ExtResource("in6")
 menu_cues = ExtResource("16bit")
 intro_theme = ExtResource("polar")
 

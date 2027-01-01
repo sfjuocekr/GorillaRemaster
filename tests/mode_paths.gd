@@ -2,8 +2,10 @@ extends RefCounted
 
 ## Launch scene for each mode, keyed by the short names the tests use.
 const SCENES := {
-	"CGA": "res://modes/classic/cga/prototype_CGA.tscn",
+	"CGA": "res://modes/classic/cga/prototype_CGA_night.tscn",
+	"CGA_Day": "res://modes/classic/cga/prototype_CGA.tscn",
 	"EGA": "res://modes/classic/ega/prototype_EGA.tscn",
+	"EGA_Night": "res://modes/classic/ega/prototype_EGA_night.tscn",
 	"8bit": "res://modes/8bit/prototype_8bit.tscn",
 	"16bit": "res://modes/16bit/rooftop_rivals/prototype_16bit.tscn",
 	"neon": "res://modes/16bit/neon_rain/prototype_neon.tscn",

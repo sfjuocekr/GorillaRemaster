@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WorldLayout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/skyline/world_layout.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+screen_size = Vector2(640, 350)
+world_size = Vector2(640, 350)
+explosion_radius = 10.5

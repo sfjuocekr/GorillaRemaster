@@ -9,9 +9,11 @@ func _run() -> void:
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var sun: DayNight = game._visuals._sun
+		# Atlas suns and moons count as hit anywhere they are opaque.
+		var atlas := mode not in ["CGA", "EGA"]
 		assert(sun.centered and sun.z_index == -1 and sun.rays.centered)
 		assert(sun.rays.visible == (mode == "EGA"))
-		for night: bool in ([false, true] if game._is_8bit else [false]):
+		for night: bool in ([false, true] if atlas else [false]):
 			sun.set_night(night)
 			for reacting: bool in [false, true]:
 				sun.set_reacting(reacting)
@@ -23,7 +25,7 @@ func _run() -> void:
 						var pixel := image.get_pixelv(Vector2i(sun.region_rect.position) + Vector2i(x, y))
 						if pixel.a <= 0.5 and sun.rays.visible:
 							pixel = image.get_pixelv(Vector2i(sun.rays.region_rect.position) + Vector2i(x, y))
-						var expected := pixel.a > 0.5 and (game._is_8bit or pixel.is_equal_approx(game._sun_color))
+						var expected := pixel.a > 0.5 and (atlas or pixel.is_equal_approx(sun.appearance.solid_color))
 						var point := sun.position - Vector2(size) * 0.5 + Vector2(x + 0.5, y + 0.5)
 						assert(game._visuals._point_is_sun_color(point) == expected, mode)
 						matches += int(expected)

@@ -2,23 +2,11 @@ extends Node2D
 
 # Draw in the 32-pixel pose's local coordinates, independently of collision.
 const NAMES := ["OFF", "CHERRY", "OCEAN", "MINT", "GOLD", "VIOLET"]
-const COLORS := [
-	Color.TRANSPARENT, Color("ff384c"), Color("299cff"),
-	Color("22e6ac"), Color("ffbe27"), Color("ba70ff")
-]
-@export var palette: Resource = preload("res://core/actors/bandana_palette.tres")
-
-const GENESIS := [Color.TRANSPARENT, Color("ff3457"), Color("3490ff"), Color("34ceac"), Color("ffce34"), Color("ac74ff")]
-const SHADOW := [Color.TRANSPARENT, Color("903434"), Color("005790"), Color("009057"), Color("907400"), Color("743490")]
-const HIGHLIGHT := [Color.TRANSPARENT, Color("ffacac"), Color("acceff"), Color("acffce"), Color("ffceac"), Color("ceceff")]
-var sixteen_bit := false:
-	set(value):
-		sixteen_bit = value
-		queue_redraw()
+@export var palette: BandanaPalette = preload("res://core/actors/bandana_palette.tres")
 
 
 func cloth_color() -> Color:
-	return GENESIS[style] if sixteen_bit else palette.colors[style]
+	return palette.colors[style]
 
 
 static var settings_path := "user://bandanas.cfg"
@@ -87,9 +75,9 @@ func _draw() -> void:
 	if style == 0:
 		return
 	var cloth := cloth_color()
-	var shade: Color = SHADOW[style] if sixteen_bit else cloth.darkened(0.42)
-	var gleam: Color = HIGHLIGHT[style] if sixteen_bit else cloth.lightened(0.58)
-	var ink := Color("000034") if sixteen_bit else Color("180f26")
+	var shade: Color = palette.shadow(style)
+	var gleam: Color = palette.highlight(style)
+	var ink := palette.ink
 	# Two stepped ribbons, a shaded knot and a stitched forehead wrap.
 	var tip := 2 if short_knot or _pose == 2 else (3 if _pose == 1 else 4)
 	# If the wind blows towards the face, lift the ribbons above the head.

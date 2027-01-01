@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CelestialAppearance" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/sky/celestial_appearance.gd" id="script"]
+[ext_resource type="Texture2D" path="res://modes/classic/cga/art/sun-cga-sheet.png" id="texture"]
+
+[resource]
+script = ExtResource("script")
+texture = ExtResource("texture")
+day_normal = Rect2i(0, 48, 48, 48)
+day_reacting = Rect2i(48, 48, 48, 48)
+solid_color = Color(1, 1, 1, 1)

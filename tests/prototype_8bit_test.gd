@@ -1,5 +1,7 @@
 extends Node
 
+const ATLAS: Texture2D = preload("res://modes/8bit/art/nes-atlas.svg")
+
 # Each pair is the original small pane followed by one wide room.
 # W = wall, s/S = small/wide shadows, F = floor, G = small-pane glow.
 const WINDOW_PAIR := [
@@ -82,7 +84,7 @@ func _ready() -> void:
 	var game: GameController = scene.get_node("GameController")
 	var visuals: GameVisuals = game._visuals
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://modes/8bit/art/nes-atlas.json"))
-	var atlas_image: Image = GameVisuals.ATLAS_8BIT.get_image()
+	var atlas_image: Image = ATLAS.get_image()
 	assert(_check_windows(atlas_image, manifest.sprites))
 	var pose_names: Array[String] = ["idle_a", "idle_b", "left_up", "right_up", "both_down"]
 	for frame: int in range(pose_names.size()):
@@ -100,12 +102,12 @@ func _ready() -> void:
 		assert(soles.get_data() == atlas_image.get_region(Rect2i(32, row + 29, 32, 3)).get_data())
 	assert(viewport.size == Vector2i(640, 480))
 	assert(scene.find_children("*", "Camera2D", true, false).size() == 1)
-	assert(game.get_parent() == scene and game.world_root == world and world.source_mode == 2)
+	assert(game.get_parent() == scene and game.world_root == world and world is ApartmentSkyline)
 	assert(game.get_node("AudioController").cue_set.resource_path == "res://modes/8bit/audio/8bit_gameplay_cues.tres")
 	var music: AudioStreamPlayer = game.get_node("AudioController/Music")
-	assert(music.playing and game.theme_controller.phase == game._starting_phase)
-	assert(game._last_tracks[game._starting_phase] in game.audio_config.phase_playlists[game._starting_phase].tracks)
-	for playlist: MusicPlaylist in game.audio_config.phase_playlists:
+	assert(music.playing and game.environment.theme.phase == game.environment.starting_phase)
+	assert(game.environment.last_tracks[game.environment.starting_phase] in game.environment.playlists[game.environment.starting_phase].tracks)
+	for playlist: MusicPlaylist in game.environment.playlists:
 		for track: AudioStream in playlist.tracks:
 			var wav := track as AudioStreamWAV
 			assert(wav != null and wav.get_length() > 0)
@@ -170,12 +172,12 @@ func _ready() -> void:
 		for index: int in range(2):
 			assert(visuals._gorilla_sprites[index].atlas_coords == Vector2i(2 if index == 1 else 0, index))
 	game.start_match(12345)
-	var sky_y := 176 if game.theme_controller.phase == 3 else 48
-	assert(visuals._sun.texture == GameVisuals.ATLAS_8BIT)
+	var sky_y: int = 176 if game.environment.theme.phase == 3 else 48
+	assert(visuals._sun.texture == ATLAS)
 	assert(visuals._sun.region_rect.size == Vector2(48, 48))
 	hud._position_sun(0.0, 1)
 	assert(visuals._sun.position.x == 640 and visuals._sun.position.y - 24 >= 8)
-	var sun_image: Image = GameVisuals.ATLAS_8BIT.get_image()
+	var sun_image: Image = ATLAS.get_image()
 	for frame: int in range(2):
 		visuals.set_sun_reacting(frame == 1)
 		assert(visuals._sun._reacting == bool(frame))
@@ -250,7 +252,7 @@ func _ready() -> void:
 	assert(game.phase == GameController.Phase.IMPACT_PAUSE and game.active_player_index == 0)
 	game._process(0.25)
 	assert(game.phase == GameController.Phase.VICTORY_DANCE and game.active_player_index == 1)
-	assert(not visuals._hit_burst.visible and not visuals._impact_sprite.visible)
+	assert(not visuals._hit_burst.visible and not visuals.impact.visible)
 	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(2, 0))
 	game._advance_victory_dance(0.2)
 	assert(visuals._gorilla_sprites[0].atlas_coords == Vector2i(3, 0))
@@ -287,19 +289,19 @@ func _ready() -> void:
 	var tracks := {}
 	var colors := {}
 	for step: int in range(8):
-		var expected := (game._starting_phase + step) % 4
-		assert(game.theme_controller.phase == expected)
-		var band := game.theme_controller.window_color()
+		var expected: int = (game.environment.starting_phase + step) % 4
+		assert(game.environment.theme.phase == expected)
+		var band: Color = game.environment.theme.window_color()
 		assert(scene.get_node("Background").color == band and backdrop.bg_color == band)
-		var source := 1 if expected == 3 else 0
-		assert(visuals._sun._source == source and not visuals._sun._reacting)
+		var source := expected == 3
+		assert(visuals._sun._night == source and not visuals._sun._reacting)
 		game._check_sun_sample(visuals._sun.position)
-		assert(visuals._sun._source == source and visuals._sun._reacting)
+		assert(visuals._sun._night == source and visuals._sun._reacting)
 		game._reset_sun_after_shot()
-		assert(visuals._sun._source == source and not visuals._sun._reacting)
+		assert(visuals._sun._night == source and not visuals._sun._reacting)
 		colors[world.building_fills.modulate] = true
-		var title: AudioStream = game._last_tracks[expected]
-		assert(music.playing and title in game.audio_config.phase_playlists[expected].tracks)
+		var title: AudioStream = game.environment.last_tracks[expected]
+		assert(music.playing and title in game.environment.playlists[expected].tracks)
 		assert(tracks.get(expected) != title)
 		tracks[expected] = title
 		game.phase = GameController.Phase.ROUND_PAUSE

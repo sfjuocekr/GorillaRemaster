@@ -1,5 +1,8 @@
 extends SceneTree
 
+const GORILLA_CGA: Texture2D = preload("res://modes/classic/cga/art/gorilla-cga-sheet.png")
+const GORILLA_EGA: Texture2D = preload("res://modes/classic/ega/art/gorilla-ega-sheet.png")
+
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -30,6 +33,14 @@ func _on_victory_pose(winner: int, step: int) -> void:
 	victory_events.append(Vector2i(winner, step))
 
 
+func _is_cga(controller: GameController) -> bool:
+	return controller._visuals._gorilla_sprites[0].texture == GORILLA_CGA
+
+
+func _is_night(controller: GameController) -> bool:
+	return (controller.building_generator as ClassicSkyline).tile_row == 1
+
+
 func _check_wind_trajectory(controller: GameController) -> void:
 	controller.start_match()
 	var original_wind: int = controller.wind
@@ -55,7 +66,7 @@ func _check_wind_trajectory(controller: GameController) -> void:
 		controller._visuals._banana.position = start
 		controller._projectile_velocity = initial_velocity
 		controller._advance_projectile(0.5)
-		var elapsed := 0.5 * (1 if controller._is_cga else 2)
+		var elapsed := 0.5 * (1 if _is_cga(controller) else 2)
 		var acceleration := Vector2(float(test_wind) / 5.0, 10.0)
 		var expected_velocity := initial_velocity + acceleration * elapsed
 		var expected_position := start + initial_velocity * elapsed + 0.5 * acceleration * elapsed * elapsed
@@ -104,16 +115,16 @@ func _check_descending_roof_impact(controller: GameController) -> void:
 	if not (controller.phase == GameController.Phase.TURN_PAUSE):
 		_fail_check()
 		return
-	if not (controller._visuals._impact_effect.visible):
+	if not (controller._visuals.impact.visible):
 		_fail_check()
 		return
-	if not (controller._visuals._impact_effect.position + controller._visuals._impact_effect.size * 0.5 == impact):
+	if not (controller._visuals.impact.position + controller._visuals.impact.size * 0.5 == impact):
 		_fail_check()
 		return
-	if not (controller._visuals._impact_material.get_shader_parameter("radius") == controller._screen_size.y / 50.0):
+	if not (controller._visuals.impact.material.get_shader_parameter("radius") == controller._screen_size.y / 50.0):
 		_fail_check()
 		return
-	if not (controller._visuals._impact_effect.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST):
+	if not (controller._visuals.impact.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST):
 		_fail_check()
 		return
 	var radius: float = controller._explosion_radius
@@ -127,19 +138,19 @@ func _check_descending_roof_impact(controller: GameController) -> void:
 		_fail_check()
 		return
 	controller._process(0.45)
-	if not (controller.phase == GameController.Phase.AIMING and controller._visuals._impact_effect.visible):
+	if not (controller.phase == GameController.Phase.AIMING and controller._visuals.impact.visible):
 		_fail_check()
 		return
 	controller._process(2.0)
-	if not (not controller._visuals._impact_effect.visible and controller._visuals._impact_steps == 0):
+	if not (not controller._visuals.impact.visible and controller._visuals.impact.steps == 0):
 		_fail_check()
 		return
 	controller._visuals._start_impact(impact)
-	if not (controller._visuals._impact_effect.visible and controller._visuals._impact_material.get_shader_parameter("erased_steps") == 0):
+	if not (controller._visuals.impact.visible and controller._visuals.impact.material.get_shader_parameter("erased_steps") == 0):
 		_fail_check()
 		return
 	controller.start_match()
-	if not (not controller._visuals._impact_effect.visible):
+	if not (not controller._visuals.impact.visible):
 		_fail_check()
 		return
 
@@ -178,7 +189,7 @@ func _check_side_impacts(controller: GameController) -> void:
 		if not (controller.active_player_index == 1 - owner):
 			_fail_check()
 			return
-		if not (controller._visuals._impact_effect.position + controller._visuals._impact_effect.size * 0.5 == impact):
+		if not (controller._visuals.impact.position + controller._visuals.impact.size * 0.5 == impact):
 			_fail_check()
 			return
 		if not _check_crater_pixels(before, generator.destruction_image, size, impact, controller._explosion_radius):
@@ -190,14 +201,14 @@ func _check_side_impacts(controller: GameController) -> void:
 func _check_orientation(controller: GameController) -> void:
 	for index: int in range(2):
 		var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[index]
-		if sprite.atlas_coords.y != index + (2 if controller.classic_night else 0):
+		if sprite.atlas_coords.y != index + (2 if _is_night(controller) else 0):
 			_fail_check()
 			return
 
 
 func _check_ega_player_one_idle(controller: GameController, stage: String) -> void:
 	var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[0]
-	if controller._is_cga or controller._is_8bit or (sprite.tile_set.get_source(0) as TileSetAtlasSource).texture != GameVisuals.GORILLA_EGA_TEXTURE or sprite.atlas_coords != Vector2i.ZERO or not sprite.visible:
+	if (sprite.tile_set.get_source(0) as TileSetAtlasSource).texture != GORILLA_EGA or sprite.atlas_coords != Vector2i.ZERO or not sprite.visible:
 		push_error("EGA Player 1 idle should be right-facing and visible after %s." % stage)
 		_fail_check()
 
@@ -235,12 +246,12 @@ func _check_sun_rendering(controller: GameController, expected_texture: Texture2
 		assert(sun._reacting == bool(frame_index))
 		for y: int in range(48):
 			for x: int in range(48):
-				var pixel := image.get_pixel(x + frame_index * 48, y + 48 * int(controller.classic_night))
-				if not controller.classic_night and pixel.a == 0:
+				var pixel := image.get_pixel(x + frame_index * 48, y + 48 * int(_is_night(controller)))
+				if not _is_night(controller) and pixel.a == 0:
 					pixel = image.get_pixel(x + 96, y)
 				var point := sun.position + Vector2(x - 23.5, y - 23.5)
-				assert(controller._visuals._point_is_sun_color(point) == (pixel.a > 0.5 and pixel.is_equal_approx(controller._sun_color)))
-				if frame_index == 0 and pixel.is_equal_approx(controller._sun_color):
+				assert(controller._visuals._point_is_sun_color(point) == (pixel.a > 0.5 and pixel.is_equal_approx(sun.appearance.solid_color)))
+				if frame_index == 0 and pixel.is_equal_approx(sun.appearance.solid_color):
 					sample = point
 	controller._visuals.set_sun_reacting(false)
 	controller._fire_shot()
@@ -268,7 +279,7 @@ func _check_gorilla_pose_stability(controller: GameController, positions: Array[
 
 
 func _check_extracted_gorilla_cells(controller: GameController) -> void:
-	var image: Image = (GameVisuals.GORILLA_CGA_TEXTURE if controller._is_cga else GameVisuals.GORILLA_EGA_TEXTURE).get_image()
+	var image: Image = (GORILLA_CGA if _is_cga(controller) else GORILLA_EGA).get_image()
 	assert(image.get_size() == Vector2i(96, 128))
 	for frame: int in range(3):
 		var feet: bool = false
@@ -279,12 +290,12 @@ func _check_extracted_gorilla_cells(controller: GameController) -> void:
 				var night := image.get_pixel(frame * 32 + x, y + 64)
 				assert(pixel.a == night.a)
 				if night.a > 0.0:
-					assert(night == Color("00aa00" if controller._is_cga else "aa5500"))
+					assert(night == Color("00aa00" if _is_cga(controller) else "aa5500"))
 				assert(pixel.a == mirrored.a and (pixel.a == 0.0 or pixel == mirrored))
 				if y == 31 and pixel.a > 0.0:
 					feet = true
 		assert(feet)
-	var hand_pixel := Vector2i(10, 16) if controller._is_cga else Vector2i(6, 2)
+	var hand_pixel := Vector2i(10, 16) if _is_cga(controller) else Vector2i(6, 2)
 	assert(image.get_pixel(32 + hand_pixel.x, hand_pixel.y).a > 0.0)
 	var building := Rect2i(0, 100, 40, 100)
 	var center: Vector2 = controller._gorilla_position_for_building(building, Rect2i(40, 100, 40, 100))
@@ -304,7 +315,7 @@ func _check_toss_orientation(controller: GameController) -> void:
 			var offsets: Array[Vector2] = []
 			for index: int in range(2):
 				var sprite: GameVisuals.GorillaActor = controller._visuals._gorilla_sprites[index]
-				var expected_texture: Texture2D = GameVisuals.GORILLA_CGA_TEXTURE if controller._is_cga else GameVisuals.GORILLA_EGA_TEXTURE
+				var expected_texture: Texture2D = GORILLA_CGA if _is_cga(controller) else GORILLA_EGA
 				if not ((sprite.tile_set.get_source(0) as TileSetAtlasSource).texture == expected_texture and sprite.tile_set.tile_size == Vector2i(32, 32)):
 					_fail_check()
 					return
@@ -319,7 +330,7 @@ func _check_toss_orientation(controller: GameController) -> void:
 				offsets.append(offset)
 			controller.active_player_index = player
 			controller._fire_shot()
-			var hand := Vector2(10.5, 16.5) if controller._is_cga else Vector2(6.5, 2.5)
+			var hand := Vector2(10.5, 16.5) if _is_cga(controller) else Vector2(6.5, 2.5)
 			if player == 1:
 				hand.x = 32 - hand.x
 			var origin := positions[player] + offsets[player] - controller._visuals.gorilla_frame_size() * 0.5
@@ -544,7 +555,7 @@ func _check_victory(controller: GameController, owner: int, victim: int) -> void
 		_fail_check()
 		return
 	_check_orientation(controller)
-	if not controller._is_cga:
+	if not _is_cga(controller):
 		_check_ega_player_one_idle(controller, "the next round")
 
 
@@ -582,7 +593,6 @@ func _check_configurable_settings() -> void:
 	game.banana_frame_duration = 0.3
 	game.idle_frame_duration = 0.7
 	game.impact_step_duration = 0.2
-	game.window_light_interval = 2.0
 	root.add_child(scene)
 	assert(game.player_one.angle_degrees == 30.0 and game.player_two.velocity == 40.0)
 	game.player_one.angle_degrees = 20.0
@@ -594,7 +604,6 @@ func _check_configurable_settings() -> void:
 	assert(game._visuals.banana_frame_duration == 0.3)
 	assert(game._visuals.idle_frame_duration == 0.7)
 	assert(game._visuals.impact_step_duration == 0.2)
-	assert(game.building_generator.window_light_interval == 2.0)
 	game.start_match(123)
 	assert(game.player_one.angle_degrees == 30.0 and game.player_one.velocity == 40.0)
 	scene.free()
@@ -602,14 +611,14 @@ func _check_configurable_settings() -> void:
 
 func _run() -> void:
 	_check_configurable_settings()
-	for sheet: Texture2D in [GameVisuals.GORILLA_CGA_TEXTURE, GameVisuals.GORILLA_EGA_TEXTURE]:
+	for sheet: Texture2D in [GORILLA_CGA, GORILLA_EGA]:
 		var image := sheet.get_image()
 		# Ignore RGB padding added by the importer under transparent pixels.
 		for y: int in range(image.get_height()):
 			for x: int in range(image.get_width()):
 				if image.get_pixel(x, y).a == 0.0:
 					image.set_pixel(x, y, Color.TRANSPARENT)
-		var leg_y := 28 if sheet == GameVisuals.GORILLA_CGA_TEXTURE else 23
+		var leg_y := 28 if sheet == GORILLA_CGA else 23
 		for pose: int in range(3):
 			var cell := image.get_region(Rect2i(pose * 32, 0, 32, 32))
 			var legs := Rect2i(0, leg_y, 32, 32 - leg_y)
@@ -1180,7 +1189,7 @@ func _check_projectile_behavior(controller: GameController, generator: BuildingS
 
 func _check_cga_scenarios() -> void:
 
-	var cga_prototype: Node = load("res://modes/classic/cga/prototype_CGA.tscn").instantiate()
+	var cga_prototype: Node = load("res://modes/classic/cga/prototype_CGA_night.tscn").instantiate()
 	root.add_child(cga_prototype)
 	var cga_container: SubViewportContainer = cga_prototype.get_node("GameViewportContainer")
 	var cga_viewport: SubViewport = cga_prototype.get_node("GameViewportContainer/GameViewport")
@@ -1207,7 +1216,7 @@ func _check_cga_scenarios() -> void:
 	if not (cga_controller.building_generator == cga_generator):
 		_fail_check()
 		return
-	if not (cga_generator.source_mode == 0):
+	if not (cga_generator is ClassicSkyline):
 		_fail_check()
 		return
 	if not (cga_generator.building_fills.tile_set.tile_size == Vector2i(4, 5)):
@@ -1242,10 +1251,10 @@ func _check_cga_scenarios() -> void:
 	var cga_sun_sample: Vector2 = _check_sun_rendering(cga_controller, load("res://modes/classic/cga/art/sun-cga-sheet.png"), 160.0)
 	if _failed:
 		return
-	if not (cga_controller._visuals._gorilla_texture == load("res://modes/classic/cga/art/gorilla-cga-sheet.png")):
+	if not (cga_controller._visuals._gorilla_sprites[0].texture == load("res://modes/classic/cga/art/gorilla-cga-sheet.png")):
 		_fail_check()
 		return
-	if not (cga_controller._visuals._banana_texture == load("res://modes/classic/cga/art/banana-cga-sheet.png")):
+	if not (cga_controller._visuals._banana.texture == load("res://modes/classic/cga/art/banana-cga-sheet.png")):
 		_fail_check()
 		return
 	if not (cga_controller.gorilla_positions.size() == 2):

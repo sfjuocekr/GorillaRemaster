@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WorldLayout" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/skyline/world_layout.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+screen_size = Vector2(320, 200)
+world_size = Vector2(320, 200)
+explosion_radius = 5.25
+tile_size = Vector2i(4, 5)
+bottom_line = 190
+height_increment = 6
+low_start_height = 8
+high_start_height = 74
+building_width = 18
+random_height = 54
+gorilla_height = 12
+first_color = 2
+color_count = 1
+window_step = Vector2i(4, 5)
+dark_window_odds = 2
+dark_window_roll = 2

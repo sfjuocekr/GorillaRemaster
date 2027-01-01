@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modes/16bit/shared/intro_16bit.tscn" id="1_intro_16bit"]
+[ext_resource type="Texture2D" path="res://modes/16bit/glassgarden/art/glassgarden2.png" id="2_glassgarden2"]
+[ext_resource type="Script" path="res://modes/16bit/glassgarden/glassgarden.gd" id="3_glassgarden"]
+
+[node name="IntroPanel" instance=ExtResource("1_intro_16bit")]
+title = "GLASSGARDEN"
+
+[node name="CityTitle" parent="." index="0"]
+atlas = ExtResource("2_glassgarden2")
+city_layout = ExtResource("3_glassgarden")
+light = 2

@@ -29,11 +29,11 @@ func _check_city(scene: Node) -> void:
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var city := game.building_generator
-	var district := game.environment
-	var neon := district.living
+	var district = game.environment
+	var neon = district.living
 	for seed_value in [0,18,123456]:
 		game.start_match(seed_value)
-		var initial := neon.phase
+		var initial: int = neon.phase
 		var skyline := city.generated_buildings.duplicate()
 		for rect in city.generated_buildings:
 			assert(rect.end.y == 384 and rect.position.y <= 288)
@@ -49,9 +49,9 @@ func _check_city(scene: Node) -> void:
 			assert(not city.contains_solid_at(hit))
 			assert(neon.planes[4].material.get_shader_parameter("destruction_mask") == city.destruction_texture)
 			assert(neon.planes[4].material == neon.cornice.material)
-			assert(game._visuals._sun._source == int(neon.phase == 3))
+			assert(game._visuals._sun._night == (neon.phase == 3))
 		neon.advance(.1,400,true,true)
-		var time := neon.clock
+		var time: float = neon.clock
 		assert(neon.planes[1].position.x > neon.planes[2].position.x)
 		assert(neon.planes[2].position.x > neon.planes[3].position.x)
 		neon.advance(1.0,400,false,false)

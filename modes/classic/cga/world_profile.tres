@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="WorldProfile" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WorldProfile" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://core/match/world_profile.gd" id="script"]
 [ext_resource type="Resource" path="res://modes/classic/shared/audio/classic_gameplay_cues.tres" id="cues"]
+[ext_resource type="Theme" path="res://modes/classic/cga/theme.tres" id="theme"]
 
 [resource]
 script = ExtResource("script")
-sixteen_bit = false
-biome = 0
 gameplay_cues = ExtResource("cues")
-initial_season = 0
+hud_theme = ExtResource("theme")

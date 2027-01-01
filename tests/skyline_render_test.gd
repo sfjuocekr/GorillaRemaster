@@ -82,9 +82,9 @@ func _run() -> void:
 		var scene_path: String = "res://tests/fixtures/skyline-cga.tscn" if mode == 0 else "res://tests/fixtures/skyline-ega.tscn"
 		var scene: Node2D = (load(scene_path) as PackedScene).instantiate()
 		viewport.add_child(scene)
-		var generator: BuildingSkylineGenerator = BuildingSkylineGenerator.new()
+		var generator: BuildingSkylineGenerator = ClassicSkyline.new()
 		scene.add_child(generator)
-		generator.source_mode = mode
+		generator.layout = load("res://modes/classic/%s/world_layout.tres" % ["cga", "ega"][mode])
 		generator.building_fills = scene.get_node("BuildingFills")
 		generator.outlines = scene.get_node("Outlines")
 		generator.windows = scene.get_node("Windows")

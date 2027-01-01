@@ -27,7 +27,7 @@ func _run() -> void:
 	assert(settings.save(Bandana.settings_path) == OK)
 	menu.accent_selectors[0].select(4)
 	menu.accent_selectors[0].item_selected.emit(4)
-	assert(menu._intro_bandanas[0].style == 4 and menu._accent_swatches[0].color == Bandana.COLORS[4])
+	assert(menu._intro_bandanas[0].style == 4 and menu._accent_swatches[0].color == menu._intro_bandanas[0].palette.colors[4])
 	assert(settings.load(Bandana.settings_path) == OK and settings.get_value("knots", "0") == true)
 	menu.level.select(4)
 	menu._on_level_selected(4)

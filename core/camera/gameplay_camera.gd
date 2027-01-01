@@ -4,6 +4,10 @@ const BLEND_RADIUS := 12.0
 const VERTICAL_BLEND_DURATION := 0.1
 const TOP_FRACTION := 0.18
 
+## Shows as much of the world as the window fits at the current zoom, and scrolls
+## vertically. Otherwise the camera frames one fixed screen and only scrolls sideways.
+@export var zooms := false
+
 @export_group("Framing")
 @export_range(0.0, 256.0, 1.0, "or_greater") var subject_headroom: float = 32.0
 @export_range(0.0, 1.0, 0.01) var top_fraction: float = TOP_FRACTION
@@ -19,7 +23,6 @@ const TOP_FRACTION := 0.18
 var target := Vector2.ZERO
 var _screen: Vector2
 var _world: Vector2
-var _vertical := false
 var _tracking := false
 var _launch: Vector2
 var _launch_target_y: float
@@ -27,10 +30,9 @@ var _follow_elapsed: float
 var _blending := false
 
 
-func configure(screen: Vector2, world: Vector2, vertical: bool) -> void:
+func configure(screen: Vector2, world: Vector2) -> void:
 	_screen = screen
 	_world = world
-	_vertical = vertical
 	limit_right = int(world.x)
 	limit_bottom = int(world.y)
 
@@ -45,7 +47,7 @@ func apply_zoom(factor: float) -> void:
 
 
 func half_view() -> Vector2:
-	if _vertical:
+	if zooms:
 		return Vector2(get_viewport().get_visible_rect().size) / zoom * 0.5
 	return _screen * 0.5
 
@@ -64,8 +66,8 @@ func center_y(y: float) -> float:
 
 
 func aim(x: float, y: float = INF) -> void:
-	target = Vector2(x, y if _vertical and y != INF else _screen.y * 0.5)
-	position = Vector2(center_x(x), center_y(target.y) if _vertical else target.y)
+	target = Vector2(x, y if zooms and y != INF else _screen.y * 0.5)
+	position = Vector2(center_x(x), center_y(target.y) if zooms else target.y)
 
 
 func stop_tracking() -> void:
@@ -90,7 +92,7 @@ func follow(point: Vector2, direction: float, elapsed: float, follow_x: bool, fo
 			point.x = _launch.x + direction * travel * travel / (4.0 * blend_radius)
 		else:
 			_blending = false
-	if not _vertical:
+	if not zooms:
 		aim(point.x)
 		return
 	_tracking = follow_y

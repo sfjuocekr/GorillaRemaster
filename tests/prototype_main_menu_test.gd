@@ -52,7 +52,7 @@ func _run() -> void:
 		var intro := entry.intro_scene.instantiate()
 		assert(intro.get_node("IntroContent/Stage/Player1Sprite").texture != null)
 		assert(not intro.has_node("EgaNightFilter"))
-		assert(intro.has_node("CityTitle") == (entry.intro >= 3))
+		assert(intro.has_node("CityTitle") == (entry.intro_theme != null))
 		intro.free()
 	menu_preview.free()
 	# The editor and other scene consumers must see the UI before _ready runs.
@@ -137,7 +137,7 @@ func _run() -> void:
 			assert(audio._entries.size() == expected_count and audio.get_child_count() == expected_count + 1)
 			assert(audio._entries[689].player.playing)
 			for line in audio._entries:
-				var era := "16bit/shared" if mode >= 5 and line == 689 else "8bit"
+				var era := "16bit/shared" if mode >= 5 else "8bit"
 				assert(audio._entries[line].player.stream.resource_path == "res://modes/%s/audio/sfx/play-%d.wav" % [era, line])
 			if mode == 5:
 				for choice in [4, 5, 6, 5]:

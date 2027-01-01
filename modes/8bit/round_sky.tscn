@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://bi0mkvt77bvcd"]
+
+[ext_resource type="Script" uid="uid://dfov6k1xrljc8" path="res://modes/8bit/round_sky.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cgnu6qpwbbx3" path="res://modes/8bit/art/skies/day.png" id="2"]
+
+[ext_resource type="Script" path="res://modes/8bit/theme_controller.gd" id="theme"]
+[ext_resource type="Script" uid="uid://blqqxk7rk6ktl" path="res://core/audio/music_playlist.gd" id="playlist"]
+[ext_resource type="AudioStream" uid="uid://rqbmtrxp3bny" path="res://modes/8bit/audio/music/afterglow.wav" id="p_afterglow"]
+[ext_resource type="AudioStream" uid="uid://8vxvvnurbkbs" path="res://modes/8bit/audio/music/early-bird.wav" id="p_early-bird"]
+[ext_resource type="AudioStream" uid="uid://bpsjtvbjenacp" path="res://modes/8bit/audio/music/first-light.wav" id="p_first-light"]
+[ext_resource type="AudioStream" uid="uid://d2rrfbkncv0tt" path="res://modes/8bit/audio/music/fruit-market.wav" id="p_fruit-market"]
+[ext_resource type="AudioStream" uid="uid://bbrxl4qkcjamv" path="res://modes/8bit/audio/music/high-noon.wav" id="p_high-noon"]
+[ext_resource type="AudioStream" uid="uid://c70vdpnynueil" path="res://modes/8bit/audio/music/kite-race.wav" id="p_kite-race"]
+[ext_resource type="AudioStream" uid="uid://def73hm4s7byc" path="res://modes/8bit/audio/music/last-tram.wav" id="p_last-tram"]
+[ext_resource type="AudioStream" uid="uid://bu2m3jngw0n26" path="res://modes/8bit/audio/music/midnight-express.wav" id="p_midnight-express"]
+[ext_resource type="AudioStream" uid="uid://khl6e4kd6nld" path="res://modes/8bit/audio/music/moonwalk.wav" id="p_moonwalk"]
+[ext_resource type="AudioStream" uid="uid://d1e3faa6g1wcx" path="res://modes/8bit/audio/music/neon-chase.wav" id="p_neon-chase"]
+[ext_resource type="AudioStream" uid="uid://dnu5ddk8yasmj" path="res://modes/8bit/audio/music/rooftops.wav" id="p_rooftops"]
+[ext_resource type="AudioStream" uid="uid://omcbimv72iv1" path="res://modes/8bit/audio/music/satellite-glow.wav" id="p_satellite-glow"]
+
+[sub_resource type="Resource" id="phase_0"]
+script = ExtResource("playlist")
+tracks = Array[AudioStream]([ExtResource("p_first-light"), ExtResource("p_early-bird")])
+wav_loop_mode = 1
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("playlist")
+tracks = Array[AudioStream]([ExtResource("p_rooftops"), ExtResource("p_high-noon"), ExtResource("p_kite-race"), ExtResource("p_fruit-market")])
+wav_loop_mode = 1
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("playlist")
+tracks = Array[AudioStream]([ExtResource("p_afterglow"), ExtResource("p_last-tram")])
+wav_loop_mode = 1
+
+[sub_resource type="Resource" id="phase_3"]
+script = ExtResource("playlist")
+tracks = Array[AudioStream]([ExtResource("p_moonwalk"), ExtResource("p_neon-chase"), ExtResource("p_midnight-express"), ExtResource("p_satellite-glow")])
+wav_loop_mode = 1
+
+[node name="RoundSky" type="Node2D" unique_id=1863234577]
+z_index = -10
+texture_filter = 1
+script = ExtResource("1")
+playlists = Array[ExtResource("playlist")]([SubResource("phase_0"), SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])
+
+[node name="Sky" type="Sprite2D" parent="." unique_id=600508828]
+texture = ExtResource("2")
+centered = false
+
+[node name="ThemeController" type="Node" parent="."]
+script = ExtResource("theme")

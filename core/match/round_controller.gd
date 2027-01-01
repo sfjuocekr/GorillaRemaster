@@ -42,8 +42,7 @@ func start_match(seed_override: int = -1, same_roofs: bool = false) -> void:
 		while next_seed == game.match_seed:
 			next_seed = game._match_rng.randi_range(0, 2147483646)
 	game.match_seed = next_seed
-	if game._is_8bit:
-		game._starting_phase = game._theme_rng.randi_range(0, game.audio_config.phase_playlists.size() - 1)
+	game.environment.begin_match()
 	if is_instance_valid(game._audio):
 		game._audio.stop_all()
 	game._victory_winner = -1
@@ -69,8 +68,7 @@ func match_loser() -> int:
 
 
 func _begin_impact_pause(center: Vector2, resolution: GameController.ImpactResolution, winner: int = -1) -> void:
-	if game.environment:
-		game.environment.impact(center)
+	game.environment.impact(center)
 	game._impact_resolution = resolution
 	if winner >= 0:
 		game._victory_winner = winner
@@ -79,7 +77,7 @@ func _begin_impact_pause(center: Vector2, resolution: GameController.ImpactResol
 	game._phase_timer = game.impact_hold
 	game.phase = GameController.Phase.IMPACT_PAUSE
 	game._camera.stop_tracking()
-	game._impact_camera_y = center.y - game._camera.subject_headroom if game.sixteen_bit else game._screen_size.y * 0.5
+	game._impact_camera_y = center.y - game._camera.subject_headroom
 	game._set_camera_target(center.x, game._impact_camera_y)
 	game._apply_impact_camera_shake()
 
@@ -114,11 +112,7 @@ func _start_victory_dance(winner: int) -> void:
 
 func _show_victory_pose() -> void:
 	game._visuals._gorilla_sprites[game._victory_winner].show_victory(game._victory_step)
-	if game.environment:
-		if game._victory_step == 0:
-			game.environment.cue("victory")
-	else:
-		game._audio.play_cue(1138 if game._victory_step % 2 == 0 else 1141)
+	game.environment.victory_pose(game._victory_step)
 	victory_pose_started.emit(game._victory_winner, game._victory_step)
 
 

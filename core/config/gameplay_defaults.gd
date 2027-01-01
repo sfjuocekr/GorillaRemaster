@@ -11,4 +11,3 @@ const Defaults = preload("res://core/config/game_defaults.gd")
 @export var round_pause: float = 1.35
 @export var banana_frame_duration: float = 0.1
 @export var idle_frame_duration: float = 0.5
-@export var window_light_interval: float = 5.0

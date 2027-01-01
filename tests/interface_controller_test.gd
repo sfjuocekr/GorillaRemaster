@@ -47,7 +47,7 @@ func _run() -> void:
 	await process_frame
 	var modern_controller: GameController = modern.get_node("GameController")
 	var modern_ui: InterfaceController = modern_controller.get_node("InterfaceController")
-	assert(modern_ui.get_node("WindowHUD").theme.resource_path.is_empty()) # Per-instance copy.
+	assert(modern_ui.get_node("WindowHUD").theme.resource_path == "res://modes/16bit/shared/theme.tres")
 	assert(modern_ui._round_label.get_theme_font_size("font_size") == 21)
 	assert(modern_ui._confirmation_panel.scene_file_path.ends_with("confirmation_panel.tscn"))
 	modern_controller.phase = GameController.Phase.MATCH_OVER
@@ -83,7 +83,7 @@ func _check_input_behavior(prototype: Node, controller: GameController, interfac
 	var score: Label = interface._score_label
 	var match_label: Label = interface._match_label
 	var message: Label = interface._message_label
-	if controller._is_cga:
+	if prototype.scene_file_path.contains("/cga/"):
 		for label: Label in [labels[0], labels[1], round_label, score, match_label, message, interface._replay_label, interface._confirmation_label]:
 			var font := label.get_theme_font("font") as SystemFont
 			assert(font != null and font.antialiasing == TextServer.FONT_ANTIALIASING_NONE)

@@ -33,7 +33,7 @@ func _run() -> void:
 			var edge := TileMapLayer.new()
 			fill.tile_set = baseline.building_fills.tile_set
 			edge.tile_set = baseline.outlines.tile_set
-			BuildingSkylineGenerator.populate_8bit_facade(fill, edge, columns, rows, family_row)
+			ApartmentSkyline.populate_facade(fill, edge, columns, rows, family_row)
 			var template := SkylineBuildingLayerTemplate.new()
 			template.columns = columns
 			template.rows = rows

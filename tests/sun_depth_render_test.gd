@@ -19,13 +19,14 @@ func _sample(view: SubViewport, sun: DayNight, center: Vector2i) -> Image:
 
 
 func _run() -> void:
-	for mode in ["CGA_RGB", "CGA", "EGA", "EGA_Night", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
+	for mode in ["CGA_Day", "CGA", "EGA", "EGA_Night", "8bit", "16bit", "neon", "glassgarden", "ember", "polar"]:
 		var scene: Node = load(preload("res://tests/mode_paths.gd").scene(mode)).instantiate()
 		root.add_child(scene)
 		var game: GameController = scene.get_node("GameController")
 		var view: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
 		game.start_match(18)
-		if game.sixteen_bit:
+		var sixteen_bit: bool = mode in ["16bit", "neon", "glassgarden", "ember", "polar"]
+		if sixteen_bit:
 			game.camera_zoom = 1.5
 		await process_frame
 		await process_frame
@@ -36,8 +37,8 @@ func _run() -> void:
 		for covered in [false, true]:
 			var center := building.get_center()
 			if not covered:
-				center.y = 150 if game.sixteen_bit else 32
-			if game._is_8bit:
+				center.y = 150 if sixteen_bit else 32
+			if sixteen_bit or mode == "8bit":
 				game._set_camera_target(center.x, center.y)
 				game._camera.force_update_scroll()
 			sun.show()

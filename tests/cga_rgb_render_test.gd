@@ -158,7 +158,7 @@ func _colors(image: Image) -> Dictionary:
 func _has_black_windows(game: GameController, frame: Image, scale_factor: int) -> bool:
 	var checked := 0
 	for layer: TileMapLayer in game.building_generator.windows.get_children():
-		var atlas_row := int(game.classic_night)
+		var atlas_row := (game.building_generator as ClassicSkyline).tile_row
 		for cell in layer.get_used_cells_by_id(0, Vector2i(3, atlas_row)):
 			var point := Vector2i(layer.position) + cell * layer.tile_set.tile_size + Vector2i.ONE
 			# Stay clear of HUD text and the bottom wind indicator.

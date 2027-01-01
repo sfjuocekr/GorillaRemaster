@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="BuildingStyle" format=3 uid="uid://vpseh3hor6wi"]
 
-[ext_resource type="Script" uid="uid://7k5ejr2o7x2e" path="res://core/skyline/building_style.gd" id="1"]
-[ext_resource type="Script" uid="uid://bjoxt00evnjm1" path="res://core/skyline/apartment_patterns.gd" id="2"]
-[ext_resource type="Script" uid="uid://2emuguwb7jqi" path="res://core/skyline/window_pattern.gd" id="3"]
-[ext_resource type="Script" uid="uid://dpf2s1fuf5566" path="res://core/skyline/building_layer_template.gd" id="3_1sbxj"]
+[ext_resource type="Script" uid="uid://7k5ejr2o7x2e" path="res://modes/8bit/building_style.gd" id="1"]
+[ext_resource type="Script" uid="uid://bjoxt00evnjm1" path="res://modes/8bit/apartment_patterns.gd" id="2"]
+[ext_resource type="Script" uid="uid://2emuguwb7jqi" path="res://modes/8bit/window_pattern.gd" id="3"]
+[ext_resource type="Script" uid="uid://dpf2s1fuf5566" path="res://modes/8bit/building_layer_template.gd" id="3_1sbxj"]
 
 [sub_resource type="Resource" id="Pattern0"]
 script = ExtResource("3")

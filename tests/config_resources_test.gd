@@ -4,14 +4,21 @@ func _initialize() -> void:
 	_check.call_deferred()
 
 func _check() -> void:
-	var configs: Array[GraphicsDefaults] = [load("res://modes/classic/cga/graphics.tres"), load("res://modes/classic/ega/graphics.tres"), load("res://modes/8bit/graphics.tres")]
-	for mode: int in range(configs.size()):
-		var expected := GraphicsDefaults.for_mode(mode)
-		assert(configs[mode].screen_size == expected.screen_size)
-		assert(configs[mode].world_size == expected.world_size)
-		assert(configs[mode].sun_color == expected.sun_color)
-		assert(configs[mode].moon_color == expected.moon_color)
-		assert(configs[mode].explosion_radius == expected.explosion_radius)
+	var sizes := {
+		"classic/cga": [Vector2(320, 200), Vector2(320, 200), 5.25],
+		"classic/ega": [Vector2(640, 350), Vector2(640, 350), 10.5],
+		"8bit": [Vector2(640, 480), Vector2(1280, 480), 10.5],
+		"16bit/rooftop_rivals": [Vector2(640, 480), Vector2(1280, 480), 10.5],
+		"16bit/shared/street": [Vector2(640, 480), Vector2(1280, 480), 10.5],
+	}
+	for mode: String in sizes:
+		var path := "res://modes/16bit/shared/street_layout.tres" if mode.ends_with("street") else "res://modes/%s/world_layout.tres" % mode
+		var layout: WorldLayout = load(path)
+		assert([layout.screen_size, layout.world_size, layout.explosion_radius] == sizes[mode], mode)
+	for path: String in ["classic/cga/celestial", "classic/ega/celestial"]:
+		for night: bool in [false, true]:
+			var sun: CelestialAppearance = load("res://modes/%s%s.tres" % [path, "_night" if night else ""])
+			assert(sun.solid_color.a == 1.0, path)
 	var theme := ThemeController.new()
 	for phase: int in range(4):
 		theme.set_phase(phase)

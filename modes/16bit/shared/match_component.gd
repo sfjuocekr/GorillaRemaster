@@ -1,7 +1,8 @@
-extends Node2D
+extends ModeEnvironment
 
 var hud: Node2D
-var game: GameController
+## Season or time of day of the first round; each round moves on to the next.
+@export_range(0, 3) var initial_season: int = 0
 var season := 0
 var motion := true
 var particles := true
@@ -17,9 +18,9 @@ var trail: Array[Vector2] = []
 var start_season := 0
 @onready var effects: Node2D = $Effects
 
-func setup_match(controller: GameController) -> void:
-	game = controller
-	start_season = game.initial_season
+func setup(controller: GameController) -> void:
+	super(controller)
+	start_season = initial_season
 	hud = $MatchHUD
 	hud.attach_window(game.get_node("InterfaceController/WindowHUD"))
 	game.state_changed.connect(refresh)
@@ -32,7 +33,6 @@ func _exit_tree() -> void:
 # Scenery adapters supplied by the environment.
 func refresh() -> void: pass
 func load_environment() -> void: pass
-func update_camera_view() -> void: pass
 func on_bell_hit() -> void: pass
 func on_match_impact() -> void: pass
 func advance_scenery(_delta: float) -> void: pass
@@ -78,6 +78,28 @@ func handle(event: InputEvent) -> bool:
 
 func cue(id: String) -> void:
 	game._audio.play_district_cue(id)
+
+
+func banana_apex() -> void:
+	cue("apex")
+
+
+func banana_moved(from: Vector2, to: Vector2) -> void:
+	check_bell(from, to)
+
+
+# The brick sound plays for every impact instead.
+func building_hit() -> void:
+	pass
+
+
+func victory_pose(step: int) -> void:
+	if step == 0:
+		cue("victory")
+
+
+func shakes_camera() -> bool:
+	return motion
 
 
 func launch(state: PlayerState) -> void:

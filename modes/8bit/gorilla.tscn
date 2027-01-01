@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="TileSet" path="res://modes/8bit/art/tilemaps/gorilla-8bit.tres" id="1_gorilla8bit"]
+[ext_resource type="PackedScene" path="res://core/actors/bandana_gorilla.tscn" id="2_bandana_gorilla"]
+
+[node name="Gorilla" instance=ExtResource("2_bandana_gorilla")]
+tile_set = ExtResource("1_gorilla8bit")

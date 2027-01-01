@@ -72,9 +72,9 @@ func _particle_x(district) -> float:
 func _check_indicator() -> void:
 	var indicator = load("res://core/hud/wind_indicator.tscn").instantiate()
 	root.add_child(indicator)
-	var cga = preload("res://modes/classic/cga/cga.gd")
-	indicator.configure(true, true, Vector2(320, 200))
-	assert(indicator.shaft.color == cga.building(true))
+	indicator.color = Color("aa5500")
+	indicator.configure(Vector2(320, 200))
+	assert(indicator.shaft.color == Color("aa5500"))
 	assert(not indicator.visible)
 	indicator.update_wind(3, 160.0, 180.0)
 	assert(indicator.visible)
@@ -84,7 +84,8 @@ func _check_indicator() -> void:
 	indicator.update_wind(-3, 160.0, 180.0)
 	assert(indicator.shaft.polygon[0] == Vector2(151, 183))
 	assert(indicator.arrow.get_child(0).polygon[0] == Vector2(152, 182))
-	indicator.configure(false, false, Vector2(640, 480))
+	indicator.color = Color("ffff55")
+	indicator.configure(Vector2(640, 480))
 	assert(indicator.shaft.color == Color("#ffff55"))
 	for pixel in indicator.arrow.get_children():
 		assert(pixel.color == indicator.shaft.color)

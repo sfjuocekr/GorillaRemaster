@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c440j0u77pw66" path="res://shell/prototype_main_menu.gd" id="1_ja5go"]
 
-[ext_resource type="PackedScene" path="res://shell/confirmation_panel.tscn" id="5_confirm"]
+[ext_resource type="PackedScene" path="res://core/hud/confirmation_panel.tscn" id="5_confirm"]
 
 [sub_resource type="SystemFont" id="SystemFont_17epl"]
 font_names = PackedStringArray("DejaVu Sans Mono", "Liberation Mono", "Courier New", "monospace")

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="TileSet" path="res://modes/classic/cga/art/gorilla-cga.tres" id="1_gorillacga"]
+[ext_resource type="PackedScene" path="res://core/actors/gorilla_actor.tscn" id="2_gorilla_actor"]
+
+[node name="Gorilla" instance=ExtResource("2_gorilla_actor")]
+tile_set = ExtResource("1_gorillacga")
+
+[node name="Throw" parent="ThrowOrigins" index="2"]
+position = Vector2(10.5, 16.5)

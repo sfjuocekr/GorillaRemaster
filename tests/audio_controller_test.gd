@@ -84,8 +84,8 @@ func _check_shared_lifecycle() -> void:
 		game.environment.season = season
 		game.environment.load_environment()
 		assert(audio.get_node("Music").playing)
-		assert((audio.get_node("Music").stream as AudioStreamOggVorbis).loop == game.audio_config.district_loop)
-		assert(is_equal_approx(audio.get_node("Music").stream.get_length(), game.audio_config.district_themes[season].get_length()))
+		assert((audio.get_node("Music").stream as AudioStreamOggVorbis).loop == game.environment.audio_config.district_loop)
+		assert(is_equal_approx(audio.get_node("Music").stream.get_length(), game.environment.audio_config.district_themes[season].get_length()))
 		assert(audio.get_child_count() == count and audio.district_players["bell"].get_instance_id() == bell_id)
 	audio.set_music_enabled(false)
 	game.environment.cue("bell")
@@ -119,22 +119,23 @@ func _check_music_configuration() -> void:
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var music: AudioStreamPlayer = game._audio.get_node("Music")
+	var sky = game.environment
 	music.volume_db = -23.0
-	game._theme_rng.seed = 1234
-	game._starting_phase = 0
+	sky.theme_rng.seed = 1234
+	sky.starting_phase = 0
 	game.round_number = 1
-	game._last_tracks.clear()
-	game._apply_round_theme()
-	var first: AudioStream = game._last_tracks[0]
-	assert(first in game.audio_config.phase_playlists[0].tracks)
+	sky.last_tracks.clear()
+	sky.begin_round()
+	var first: AudioStream = sky.last_tracks[0]
+	assert(first in sky.playlists[0].tracks)
 	assert((music.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD)
-	game._apply_round_theme()
-	assert(game._last_tracks[0] != first)
+	sky.begin_round()
+	assert(sky.last_tracks[0] != first)
 	assert(is_equal_approx(music.volume_db, -23.0))
-	game._theme_rng.seed = 1234
-	game._last_tracks.clear()
-	game._apply_round_theme()
-	assert(game._last_tracks[0] == first, "seeded playlist choice changed")
+	sky.theme_rng.seed = 1234
+	sky.last_tracks.clear()
+	sky.begin_round()
+	assert(sky.last_tracks[0] == first, "seeded playlist choice changed")
 	scene.free()
 
 

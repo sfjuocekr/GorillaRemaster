@@ -11,12 +11,13 @@ var neon: NeonRain
 const SeasonalData := preload("res://modes/16bit/shared/seasonal_data.gd")
 const NAMES := ["SPRING   /   CANAL ROW", "SUMMER   /   SUNSET BEACH", "AUTUMN   /   IRON WHARF", "WINTER   /   CLOCK HILL"]
 @export var seasonal_data: SeasonalData
+@export var audio_config: GameAudioConfig = preload("res://modes/16bit/shared/audio/district_audio.tres")
 const INK := Color("241e43")
 @onready var overlay: Node2D = $Overlay
 var city_mask: ShaderMaterial
 
 func setup(controller: GameController) -> void:
-	setup_match(controller)
+	super(controller)
 	scenery = $City as CityScenery
 	living = scenery as LivingCity
 	neon = scenery as NeonRain
@@ -26,7 +27,7 @@ func setup(controller: GameController) -> void:
 		rivals.match_view = self
 	game._visuals.wind_indicator.z_index = 101
 	overlay.draw.connect(_draw_effects)
-	game._audio.configure_district(game.audio_config, [1.32, 1.08, .72][living.kind] if living else 1.0)
+	game._audio.configure_district(audio_config, [1.32, 1.08, .72][living.kind] if living else 1.0)
 
 
 func refresh() -> void:
@@ -43,8 +44,6 @@ func load_environment() -> void:
 	game._audio.play_district_theme(season)
 	game._visuals.set_sun_night(season == 3)
 	game.get_node("../ViewportController").set_background_color(INK)
-	for layer: TileMapLayer in [city.building_fills, city.outlines, city.windows]:
-		layer.hide()
 	if city_mask == null or city_mask.get_shader_parameter("destruction_mask") != city.destruction_texture:
 		city_mask = city.create_destruction_material()
 	bell = Vector2(460, 92)

@@ -1,0 +1,71 @@
+class_name ModeEnvironment
+extends Node2D
+
+## What surrounds a match in one mode: scenery, music, sounds and extra controls.
+## Each world scene contains one. This base plays the original game's sounds;
+## modes extend it with their own behavior. It never changes the rules of a match.
+
+var game: GameController
+
+
+func setup(controller: GameController) -> void:
+	game = controller
+
+
+## A new match is about to build its first round.
+func begin_match() -> void:
+	pass
+
+
+## The city is built and the gorillas stand in place.
+func begin_round() -> void:
+	pass
+
+
+## Runs every frame, also while a confirmation is open.
+func tick(_delta: float) -> void:
+	pass
+
+
+## Return true to keep a key press from reaching the match controls.
+func handle(_event: InputEvent) -> bool:
+	return false
+
+
+func launch(_state: PlayerState) -> void:
+	game._audio.play_cue(931)
+
+
+func banana_apex() -> void:
+	pass
+
+
+func banana_moved(_from: Vector2, _to: Vector2) -> void:
+	pass
+
+
+func building_hit() -> void:
+	game._audio.play_cue(267)
+
+
+## Any impact, on a building or a gorilla.
+func impact(_center: Vector2) -> void:
+	pass
+
+
+func victory_pose(step: int) -> void:
+	game._audio.play_cue(1138 if step % 2 == 0 else 1141)
+
+
+## The camera zoom changed outside the normal frame update.
+func update_camera_view() -> void:
+	pass
+
+
+func shakes_camera() -> bool:
+	return true
+
+
+## Time of day stored in match snapshots; 1 is day.
+func time_of_day() -> int:
+	return 1

@@ -13,31 +13,19 @@ class ProjectileCollision:
 	var gorilla_index: int = -1
 	var building_impact: Variant = null
 
-const MatchEnvironment = preload("res://modes/16bit/shared/match_environment.gd")
-var environment: MatchEnvironment
-@export_range(0, 3) var initial_season: int = 0
-@export var classic_night := false
-@export var sixteen_bit := false
-@export_enum("Standard", "Glassgarden", "Ember Steps", "Polar Harbor") var biome := 0
+## Scenery and sounds of the mode, found in the world scene.
+var environment: ModeEnvironment
 
 const Defaults = preload("res://core/config/game_defaults.gd")
-const CGA = preload("res://modes/classic/cga/cga.gd")
-const EGA = preload("res://modes/classic/ega/ega.gd")
-const EIGHT_BIT = preload("res://modes/8bit/eight_bit.gd")
-const RoundSky = preload("res://modes/8bit/round_sky.gd")
-@export var graphics_defaults: GraphicsDefaults
 @export var aim_settings: AimDefaults
 @export var gameplay_settings: GameplayDefaults
 @export var impact_settings: ImpactDefaults
-@export var audio_config: GameAudioConfig = preload("res://core/audio/game_audio_config.tres")
 
-const CGA_SCREEN_SIZE: Vector2 = CGA.SCREEN_SIZE
-const EGA_SCREEN_SIZE: Vector2 = EGA.SCREEN_SIZE
 const GameplayCamera = preload("res://core/camera/gameplay_camera.gd")
 const CAMERA_SCENE = preload("res://core/camera/gameplay_camera.tscn")
 const CAMERA_TOP_FRACTION := GameplayCamera.TOP_FRACTION
-const CGA_SUN_COLOR: Color = CGA.SUN_COLOR
-const EGA_SUN_COLOR: Color = EGA.SUN_COLOR
+## Width of BASIC's smallest screen. Wider worlds simulate proportionally more steps.
+const SOURCE_SCREEN_WIDTH := 320.0
 
 @export_group("Match")
 @export var building_generator: BuildingSkylineGenerator
@@ -66,12 +54,11 @@ const EGA_SUN_COLOR: Color = EGA.SUN_COLOR
 @export_range(0.001, 10.0, 0.001, "or_greater") var banana_frame_duration: float = 0.1
 @export_range(0.001, 10.0, 0.001, "or_greater") var idle_frame_duration: float = 0.5
 @export_range(0.001, 10.0, 0.001, "or_greater") var impact_step_duration: float = 0.05
-@export_range(0.001, 60.0, 0.001, "or_greater") var window_light_interval: float = 5.0
 @export_group("Camera")
 @export_range(1.0, 2.0, 0.05) var camera_zoom: float = 2.0:
 	set(value):
 		camera_zoom = clampf(value, 1.0, 2.0)
-		if sixteen_bit and is_instance_valid(_camera) and _camera.is_inside_tree():
+		if is_instance_valid(_camera) and _camera.zooms and _camera.is_inside_tree():
 			_apply_camera_zoom()
 @export var camera_follow_x: bool = true
 @export var camera_follow_y: bool = true
@@ -93,19 +80,11 @@ var round_number: int = 1
 var active_player_index: int = 0
 var wind: int = 0
 var gorilla_positions: Array[Vector2] = []
-var _screen_size: Vector2 = EGA_SCREEN_SIZE
-var _world_size: Vector2 = EGA_SCREEN_SIZE
-var _sun_color: Color = EGA_SUN_COLOR
-var _explosion_radius: float = 10.5
-var _is_cga: bool = false
-var _is_8bit: bool = false
+var _screen_size: Vector2
+var _world_size: Vector2
+var _explosion_radius: float
 
-var theme_controller: ThemeController
 var state_controller: Node
-var _sky: RoundSky
-var _starting_phase: int
-var _theme_rng := RandomNumberGenerator.new()
-var _last_tracks: Dictionary = {}
 var _visuals: GameVisuals
 var _camera: GameplayCamera
 var _camera_target: Vector2:
@@ -147,7 +126,7 @@ func _ready() -> void:
 	_aim.shot_requested.connect(_on_shot_requested)
 	# Running a mode directly skips the main scene and its shared state.
 	if state_controller == null:
-		state_controller = preload("res://shell/state_controller.gd").new()
+		state_controller = preload("res://core/match/state_controller.gd").new()
 		add_child(state_controller)
 		exit_requested.connect(_return_to_menu)
 	if building_generator == null:
@@ -179,29 +158,18 @@ func _ready() -> void:
 		player_one.player_name = "Player 1"
 	if not menu_settings_applied and player_two.player_name == "Player":
 		player_two.player_name = "Player 2"
-	_configure_video_mode()
-	building_generator.classic_night = classic_night
-	if classic_night:
-		get_node("../ViewportController").set_background_color(Color.BLACK)
+	_screen_size = building_generator.layout.screen_size
+	_world_size = building_generator.layout.world_size
+	_explosion_radius = building_generator.layout.explosion_radius
 	_visuals = world_root.get_node("RuntimeGameVisuals") as GameVisuals
 	_shot_resolver.configure(_visuals, building_generator)
 	_visuals.banana_frame_duration = banana_frame_duration
 	_visuals.idle_frame_duration = idle_frame_duration
 	_visuals.impact_step_duration = impact_step_duration
-	building_generator.window_light_interval = window_light_interval
-	_visuals.sixteen_bit = sixteen_bit
-	_visuals.classic_night = classic_night
-	_visuals.configure(world_root, _is_cga, _screen_size, _world_size.x * 0.5, _sun_color, _is_8bit)
+	_visuals.configure(world_root, _screen_size, _world_size.x * 0.5)
 	_configure_camera()
-	environment = world_root.get_node_or_null("MatchEnvironment") as MatchEnvironment
-	_sky = world_root.get_node_or_null("RoundSky") as RoundSky
-	if environment:
-		environment.setup(self)
-	if _is_8bit:
-		_theme_rng.randomize()
-	if _sky:
-		theme_controller = _sky.get_node("ThemeController") as ThemeController
-		_sky.state = theme_controller
+	environment = _find_environment()
+	environment.setup(self)
 	_match_rng.randomize()
 	start_match(initial_seed)
 
@@ -226,18 +194,16 @@ func _apply_resource_settings() -> void:
 		round_pause = gameplay_settings.round_pause
 		banana_frame_duration = gameplay_settings.banana_frame_duration
 		idle_frame_duration = gameplay_settings.idle_frame_duration
-		window_light_interval = gameplay_settings.window_light_interval
 	if impact_settings != null:
 		impact_hold = impact_settings.hold
 		impact_step_duration = impact_settings.step_duration
 
 
 func _process(delta: float) -> void:
-	if sixteen_bit and is_instance_valid(_camera) and not _camera.zoom.is_equal_approx(Vector2.ONE * camera_zoom):
+	if is_instance_valid(_camera) and _camera.zooms and not _camera.zoom.is_equal_approx(Vector2.ONE * camera_zoom):
 		_apply_camera_zoom()
 	_visuals._advance_impact(delta)
-	if _is_8bit and not environment:
-		building_generator.advance_window_lighting(delta)
+	environment.tick(delta)
 	if confirmation != Confirmation.NONE:
 		return
 	if phase == Phase.AIMING:
@@ -276,7 +242,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			start_match(match_seed, true)
 		get_viewport().set_input_as_handled()
 		return
-	if environment and environment.handle(event):
+	if environment.handle(event):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("restart") or event.is_action_pressed("menu_exit"):
@@ -287,7 +253,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if phase != Phase.AIMING:
 		return
-	if event.is_action_pressed("appearance") and _is_8bit:
+	if event.is_action_pressed("appearance") and not _visuals.bandanas.is_empty():
 		_visuals.bandanas[active_player_index].cycle()
 		_update_hud()
 	elif _aim.handle(event, self):
@@ -316,7 +282,7 @@ func match_loser() -> int:
 
 
 func _return_to_menu() -> void:
-	get_tree().call_deferred("change_scene_to_file", "res://shell/prototype_gorilla_game.tscn")
+	get_tree().call_deferred("change_scene_to_file", ProjectSettings.get_setting("application/run/main_scene"))
 
 
 func _begin_round() -> void:
@@ -331,12 +297,9 @@ func _begin_round() -> void:
 	var round_seed: int = int((match_seed + (round_number - 1) * 7919) % 2147483647)
 	building_generator.random_seed = round_seed
 	building_generator.regenerate()
-	if _is_8bit and not environment:
-		_apply_round_theme()
 	wind = building_generator.wind
 	_place_gorillas()
-	if environment:
-		environment.begin_round()
+	environment.begin_round()
 	if is_instance_valid(_visuals._banana):
 		_visuals.set_projectile_visible(false)
 	_update_hud()
@@ -346,40 +309,14 @@ func _begin_round() -> void:
 		_visuals.wind_indicator.update_wind(wind, -1.0, _building_bottom())
 
 
-func _apply_round_theme() -> void:
-	var time_of_day := (_starting_phase + round_number - 1) % audio_config.phase_playlists.size()
-	theme_controller.set_phase(time_of_day)
-	_sky.apply_phase(building_generator, _visuals)
-	get_node("../ViewportController").set_background_color(theme_controller.window_color())
-	var playlist: MusicPlaylist = audio_config.phase_playlists[time_of_day]
-	var choices: Array[AudioStream] = playlist.tracks.duplicate()
-	if choices.size() > 1:
-		choices.erase(_last_tracks.get(time_of_day))
-	if choices.is_empty():
-		push_error("Music playlist is empty for phase %d" % time_of_day)
-		return
-	var track: AudioStream = choices[_theme_rng.randi_range(0, choices.size() - 1)]
-	_last_tracks[time_of_day] = track
-	var music: AudioStreamPlayer = _audio.get_node("Music")
-	var playback_stream: AudioStream = track
-	if track is AudioStreamWAV and track.loop_mode != playlist.wav_loop_mode:
-		playback_stream = track.duplicate()
-		playback_stream.loop_mode = playlist.wav_loop_mode
-	elif track is AudioStreamOggVorbis and track.loop != playlist.ogg_loop:
-		playback_stream = track.duplicate()
-		playback_stream.loop = playlist.ogg_loop
-	music.stream = playback_stream
-	music.play()
-
-
-func _configure_video_mode() -> void:
-	_is_cga = building_generator.source_mode == 0
-	_is_8bit = building_generator.source_mode == 2
-	var mode: GraphicsDefaults = graphics_defaults if graphics_defaults != null else GraphicsDefaults.for_mode(building_generator.source_mode)
-	_screen_size = mode.screen_size
-	_world_size = mode.world_size
-	_sun_color = mode.moon_color if classic_night else mode.sun_color
-	_explosion_radius = mode.explosion_radius
+func _find_environment() -> ModeEnvironment:
+	for child: Node in world_root.get_children():
+		if child is ModeEnvironment:
+			return child
+	push_error("The world scene has no ModeEnvironment; using the original sounds.")
+	var fallback := ModeEnvironment.new()
+	world_root.add_child(fallback)
+	return fallback
 
 
 func _configure_camera() -> void:
@@ -387,8 +324,8 @@ func _configure_camera() -> void:
 	if _camera == null:
 		_camera = CAMERA_SCENE.instantiate() as GameplayCamera
 		world_root.add_child(_camera)
-	_camera.configure(_screen_size, _world_size, sixteen_bit)
-	if sixteen_bit:
+	_camera.configure(_screen_size, _world_size)
+	if _camera.zooms:
 		_apply_camera_zoom()
 	_set_camera_target(_screen_size.x * 0.5)
 
@@ -396,7 +333,7 @@ func _configure_camera() -> void:
 func _apply_camera_zoom() -> void:
 	_camera.apply_zoom(camera_zoom)
 	_update_camera_wind()
-	if is_instance_valid(environment):
+	if environment:
 		environment.update_camera_view()
 
 func _place_gorillas() -> void:
@@ -415,8 +352,6 @@ func _place_gorillas() -> void:
 
 
 func _building_bottom() -> float:
-	if building_generator.neon_street:
-		return EIGHT_BIT.BOTTOM_LINE + 1.0
 	var bottom := 0.0
 	for bounds: Rect2i in building_generator.generated_buildings:
 		bottom = maxf(bottom, float(bounds.end.y))
@@ -437,7 +372,7 @@ func _camera_center_y_for(target_y: float) -> float:
 
 func _update_camera_wind() -> void:
 	var center := _camera.position + _camera.offset
-	var bottom := center.y + _camera_half_view().y if sixteen_bit else -1.0
+	var bottom := center.y + _camera_half_view().y if _camera.zooms else -1.0
 	_visuals.wind_indicator.update_wind(wind, center.x, _building_bottom(), bottom)
 
 
@@ -449,17 +384,14 @@ func _set_camera_target(target_x: float, target_y: float = INF) -> void:
 
 
 func _focus_active_player() -> void:
-	if not _is_8bit or gorilla_positions.size() <= active_player_index:
+	if gorilla_positions.size() <= active_player_index:
 		return
 	_camera.stop_tracking()
 	_set_camera_target(gorilla_positions[active_player_index].x, gorilla_positions[active_player_index].y - _camera.subject_headroom)
 
 
 func _gorilla_position_for_building(building: Rect2i, next_building: Rect2i) -> Vector2:
-	var center_x: float = float(building.position.x) + float(next_building.position.x - building.position.x) / 2.0
-	if not _is_8bit:
-		center_x += 1.0
-	return Vector2(center_x, float(building.position.y) - _visuals.gorilla_frame_size().y * 0.5)
+	return Vector2(building_generator.stand_x(building, next_building), float(building.position.y) - _visuals.gorilla_frame_size().y * 0.5)
 
 
 func _fire_shot() -> void:
@@ -469,19 +401,15 @@ func _fire_shot() -> void:
 	var state: PlayerState = _player(_projectile_owner)
 	_owner_was_cleared = false
 	_visuals.start_projectile(_projectile_owner, state.angle_degrees, state.velocity)
-	if _is_8bit:
-		_camera.begin_flight()
+	_camera.begin_flight()
 	phase = Phase.PROJECTILE
-	if environment:
-		environment.launch(state)
-	else:
-		_audio.play_cue(931)
+	environment.launch(state)
 	_update_hud()
 
 
 func _advance_projectile(delta: float) -> void:
-	# One CGA-sized simulation step per 320 visible pixels, independent of window scaling.
-	var steps := maxi(1, roundi(_screen_size.x / CGA_SCREEN_SIZE.x))
+	# One simulation step per source screen width, independent of window scaling.
+	var steps := maxi(1, roundi(_screen_size.x / SOURCE_SCREEN_WIDTH))
 	_visuals._banana.advance_spin(delta, _visuals.banana_frame_duration)
 	for step: int in range(steps):
 		_step_projectile(delta * banana_speed)
@@ -494,30 +422,27 @@ func _step_projectile(delta: float) -> void:
 	var acceleration := Vector2(float(wind) / 5.0, gravity)
 	var ascending := _projectile_velocity.y < 0
 	var next_position := _visuals._banana.integrate(delta, acceleration)
-	if environment and ascending and _projectile_velocity.y >= 0:
-		environment.cue("apex")
+	if ascending and _projectile_velocity.y >= 0:
+		environment.banana_apex()
 	state_controller.capture(self)
 	var collision: ProjectileCollision = _sample_projectile_segment(previous, next_position)
 	if collision.gorilla_index >= 0:
 		_resolve_gorilla_hit(collision.gorilla_index)
 		return
 	if collision.building_impact != null:
-		if not environment:
-			_audio.play_cue(267)
+		environment.building_hit()
 		_clear_crater(collision.building_impact)
 		_visuals._start_impact(collision.building_impact)
 		_visuals.set_projectile_visible(false)
 		_reset_sun_after_shot()
 		_begin_impact_pause(collision.building_impact, ImpactResolution.MISS)
 		return
-	if environment:
-		environment.check_bell(previous, next_position)
+	environment.banana_moved(previous, next_position)
 	_visuals._banana.position = next_position
 	if _projectile_left_world(next_position):
 		_resolve_miss()
 		return
-	if _is_8bit:
-		_follow_banana(next_position.x, next_position.y)
+	_follow_banana(next_position.x, next_position.y)
 
 
 func _follow_banana(x: float, y: float = INF) -> void:
@@ -563,7 +488,7 @@ func _advance_impact_pause(delta: float) -> void:
 func _apply_impact_camera_shake() -> void:
 	if not is_instance_valid(_camera):
 		return
-	_camera.apply_impact_shake(_impact_elapsed, _phase_timer / impact_hold, not environment or environment.motion)
+	_camera.apply_impact_shake(_impact_elapsed, _phase_timer / impact_hold, environment.shakes_camera())
 	_update_camera_wind()
 
 

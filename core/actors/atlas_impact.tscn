@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://5dvi2urbhqbv"]
 
+[ext_resource type="Script" path="res://core/actors/atlas_impact.gd" id="script"]
+
 [sub_resource type="Animation" id="Anim"]
 resource_name = "burst"
 tracks/0/type = "value"
@@ -26,6 +28,7 @@ z_index = 7
 texture_filter = 1
 region_enabled = true
 region_rect = Rect2(96, 48, 32, 32)
+script = ExtResource("script")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=994033613]
 libraries/ = SubResource("Library")

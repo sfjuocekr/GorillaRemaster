@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/intro/introduction.gd" id="intro_script"]
+[ext_resource type="PackedScene" path="res://core/actors/bandana.tscn" id="3_l7ete"]
+
+[sub_resource type="Animation" id="poses"]
+resource_name = "poses"
+length = 2.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:pose_index")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {"times": PackedFloat32Array(0, 1), "transitions": PackedFloat32Array(1, 1), "update": 1, "values": [0, 1]}
+
+[sub_resource type="AnimationLibrary" id="poses_library"]
+_data = {&"poses": SubResource("poses")}
+
+[node name="IntroPanel" type="ColorRect"]
+script = ExtResource("intro_script")
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="IntroContent" type="VBoxContainer" parent="." unique_id=2042388969]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -350.0
+offset_top = -150.0
+offset_right = 350.0
+offset_bottom = 150.0
+
+[node name="IntroHeading" type="Label" parent="IntroContent" unique_id=1809774747]
+layout_mode = 2
+text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\nPlayer 1 AND Player 2"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+
+[node name="Stage" type="Control" parent="IntroContent" unique_id=1372712640]
+custom_minimum_size = Vector2(700, 180)
+layout_mode = 2
+
+[node name="Player1Sprite" type="Sprite2D" parent="IntroContent/Stage" unique_id=693113824]
+texture_filter = 1
+position = Vector2(270, 90)
+scale = Vector2(4, 4)
+
+[node name="Wrap" type="Node2D" parent="IntroContent/Stage/Player1Sprite" unique_id=545576496]
+position = Vector2(-16, -16)
+
+[node name="Bandana" parent="IntroContent/Stage/Player1Sprite/Wrap" unique_id=173267272 instance=ExtResource("3_l7ete")]
+
+[node name="Player2Sprite" type="Sprite2D" parent="IntroContent/Stage" unique_id=1931879530]
+texture_filter = 1
+position = Vector2(430, 90)
+scale = Vector2(4, 4)
+
+[node name="Wrap" type="Node2D" parent="IntroContent/Stage/Player2Sprite" unique_id=917442482]
+position = Vector2(-16, -16)
+
+[node name="Bandana" parent="IntroContent/Stage/Player2Sprite/Wrap" unique_id=173492794 instance=ExtResource("3_l7ete")]
+position = Vector2(32, 0)
+scale = Vector2(-1, 1)
+
+[node name="BandanaHint" type="Label" parent="IntroContent" unique_id=480403031]
+visible = false
+layout_mode = 2
+text = "BANDANAS    [1] PLAYER 1    [2] PLAYER 2"
+horizontal_alignment = 1
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("poses_library")}

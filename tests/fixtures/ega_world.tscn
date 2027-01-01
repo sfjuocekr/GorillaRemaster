@@ -4,8 +4,12 @@
 [ext_resource type="Resource" path="res://modes/classic/ega/celestial.tres" id="2_sun"]
 [ext_resource type="TileSet" path="res://modes/classic/ega/art/skyline-ega.tres" id="3_city"]
 
+[ext_resource type="Script" path="res://modes/classic/shared/classic_skyline.gd" id="4_skyline"]
+[ext_resource type="Resource" path="res://modes/classic/ega/world_layout.tres" id="5_layout"]
+
 [node name="GameWorld" instance=ExtResource("1_world")]
-source_mode = 1
+script = ExtResource("4_skyline")
+layout = ExtResource("5_layout")
 random_seed = 7
 
 [node name="DayNight" parent="." index="1"]

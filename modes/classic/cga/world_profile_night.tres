@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WorldProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/match/world_profile.gd" id="script"]
+[ext_resource type="Resource" path="res://modes/classic/shared/audio/classic_gameplay_cues.tres" id="cues"]
+[ext_resource type="Theme" path="res://modes/classic/cga/theme_night.tres" id="theme"]
+
+[resource]
+script = ExtResource("script")
+gameplay_cues = ExtResource("cues")
+hud_theme = ExtResource("theme")

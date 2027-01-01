@@ -12,7 +12,7 @@ func _run() -> void:
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
 	var viewport: SubViewport = scene.get_node("GameViewportContainer/GameViewport")
-	var district := game.environment
+	var district = game.environment
 	var sheet := Image.create(2560,1440,false,Image.FORMAT_RGBA8)
 	game.start_match(18)
 	assert(district.rivals != null and district.scenery == district.rivals)

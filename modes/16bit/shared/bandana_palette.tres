@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BandanaPalette" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/actors/bandana_palette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+colors = Array[Color]([Color(1, 1, 1, 0), Color(1, 0.20392157, 0.34117647, 1), Color(0.20392157, 0.56470588, 1, 1), Color(0.20392157, 0.80784314, 0.6745098, 1), Color(1, 0.80784314, 0.20392157, 1), Color(0.6745098, 0.45490196, 1, 1)])
+shadows = Array[Color]([Color(1, 1, 1, 0), Color(0.56470588, 0.20392157, 0.20392157, 1), Color(0, 0.34117647, 0.56470588, 1), Color(0, 0.56470588, 0.34117647, 1), Color(0.56470588, 0.45490196, 0, 1), Color(0.45490196, 0.20392157, 0.56470588, 1)])
+highlights = Array[Color]([Color(1, 1, 1, 0), Color(1, 0.6745098, 0.6745098, 1), Color(0.6745098, 0.80784314, 1, 1), Color(0.6745098, 1, 0.80784314, 1), Color(1, 0.80784314, 0.6745098, 1), Color(0.80784314, 0.80784314, 1, 1)])
+ink = Color(0, 0, 0.20392157, 1)

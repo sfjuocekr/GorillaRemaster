@@ -1,8 +1,10 @@
 class_name InterfaceController
 extends CanvasLayer
 
-const CONFIRMATION_PANEL := preload("res://shell/confirmation_panel.tscn")
-const MODE_THEMES := [preload("res://modes/classic/cga/theme.tres"), preload("res://modes/classic/ega/theme.tres"), preload("res://modes/8bit/theme.tres"), preload("res://modes/16bit/shared/theme.tres")]
+const CONFIRMATION_PANEL := preload("res://core/hud/confirmation_panel.tscn")
+## Labels and panels of the mode. HudLabel constants may set sun_clearance (pixels kept
+## free above the sun) and footer_margin (small labels close to the bottom edge).
+var hud_theme: Theme
 var _margin: float
 var _panel_height: float
 
@@ -23,13 +25,7 @@ func _ready() -> void:
 	if _controller == null:
 		push_error("InterfaceController requires a GameController parent.")
 		return
-	var theme_index: int = 3 if _controller.sixteen_bit else _controller.building_generator.source_mode
-	$WindowHUD.theme = MODE_THEMES[theme_index].duplicate(true)
-	if theme_index == 0 and _controller.classic_night:
-		$WindowHUD.theme.set_color("font_color", "HudLabel", preload("res://modes/classic/cga/cga.gd").NIGHT_INK)
-	if theme_index == 1 and _controller.classic_night:
-		$WindowHUD.theme.set_font("font", "HudLabel", preload("res://modes/classic/shared/classic_font.tres"))
-		$WindowHUD.theme.get_stylebox("panel", "ConfirmationPanel").bg_color = Color.BLACK
+	$WindowHUD.theme = hud_theme
 	_margin = $WindowHUD.theme.get_constant("margin", "HudLabel")
 	_panel_height = $WindowHUD.theme.get_constant("panel_height", "HudLabel")
 	var canvas: Control = _build_hud()
@@ -41,8 +37,8 @@ func _position_sun(top: float, factor: int) -> void:
 	var row := _score_label.get_line_height()
 	_score_label.offset_bottom = _margin + _score_label.get_combined_minimum_size().y
 	var clearance := _score_label.offset_bottom + row
-	if _controller.sixteen_bit:
-		clearance = 122.0
+	if hud_theme.has_constant("sun_clearance", "HudLabel"):
+		clearance = hud_theme.get_constant("sun_clearance", "HudLabel")
 	# Keep a full tile of sky even when the score fits in the window margin.
 	var inset := maxf(8.0, ceilf((clearance - top) / (factor * _controller._camera.zoom.y)))
 	sun.position.y = inset + sun.region_rect.size.y * 0.5
@@ -61,9 +57,10 @@ func _build_hud() -> Control:
 	_bandana_label.anchor_left = 2.0 / 3.0
 	_bandana_label.hide()
 	_round_label = _make_label(canvas, "RoundHud", false, true)
-	if _controller.sixteen_bit:
+	var compact := hud_theme.has_constant("footer_margin", "HudLabel")
+	if compact:
 		for label: Label in [_round_label, _bandana_label]:
-			label.offset_bottom = -4
+			label.offset_bottom = -hud_theme.get_constant("footer_margin", "HudLabel")
 			label.theme_type_variation = "HudSmallLabel"
 	_score_label = _make_label(canvas, "ScoreHud", false, false)
 	var top_labels: Array[Label] = [_player_labels[0], _score_label, _player_labels[1]]
@@ -83,7 +80,7 @@ func _build_hud() -> Control:
 	_replay_label.anchor_right = 1.0
 	_replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for label: Label in [_round_label, _match_label, _replay_label]:
-		label.theme_type_variation = "HudSmallLabel" if _controller.sixteen_bit and label == _round_label else "HudBottomLabel"
+		label.theme_type_variation = "HudSmallLabel" if compact and label == _round_label else "HudBottomLabel"
 	_message_label = _make_label(canvas, "MessageOverlay", false, false)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -139,7 +136,7 @@ func _refresh() -> void:
 		_player_labels[index].text = state.player_name.to_upper()
 		if index == _controller.active_player_index and _controller.phase != GameController.Phase.MATCH_OVER:
 			_player_labels[index].text += "\nANGLE %02.0f\nVELOCITY %03.0f" % [state.angle_degrees, state.velocity]
-	_bandana_label.visible = _controller._is_8bit and _controller.phase == GameController.Phase.AIMING and _controller.confirmation == GameController.Confirmation.NONE
+	_bandana_label.visible = not _controller._visuals.bandanas.is_empty() and _controller.phase == GameController.Phase.AIMING and _controller.confirmation == GameController.Confirmation.NONE
 	if _bandana_label.visible:
 		var bandana := _controller._visuals.bandanas[_controller.active_player_index]
 		_bandana_label.text = "[B] BANDANA  " + bandana.NAMES[bandana.style]

@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="WorldProfile" format=3 uid="uid://cryvetfn8omm"]
+[gd_resource type="Resource" script_class="WorldProfile" load_steps=4 format=3]
 
-[ext_resource type="Resource" uid="uid://opby8x4sd02l" path="res://modes/8bit/audio/8bit_gameplay_cues.tres" id="cues"]
-[ext_resource type="Script" uid="uid://cnpeo2bfftldt" path="res://core/match/world_profile.gd" id="script"]
+[ext_resource type="Script" path="res://core/match/world_profile.gd" id="script"]
+[ext_resource type="Resource" path="res://modes/16bit/shared/audio/16bit_gameplay_cues.tres" id="cues"]
+[ext_resource type="Theme" path="res://modes/16bit/shared/theme.tres" id="theme"]
 
 [resource]
 script = ExtResource("script")
-sixteen_bit = true
 gameplay_cues = ExtResource("cues")
+hud_theme = ExtResource("theme")

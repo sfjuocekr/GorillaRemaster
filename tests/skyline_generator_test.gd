@@ -217,7 +217,7 @@ func _check_window_edges(generator: BuildingSkylineGenerator, spacing: int, vert
 		generator.clear_skyline()
 		var source_width: int = 6 + 2 * spacing + offset
 		var bounds: Rect2i = Rect2i(20, 20, source_width + 1, 41)
-		var counts: Vector2i = generator._create_building_layers(bounds, 5, 1, spacing, vertical_spacing)
+		var counts: Vector2i = (generator as ClassicSkyline)._create_building_layers(bounds, 5, 1, spacing, vertical_spacing)
 		assert(counts.x == (2 if offset <= 0 else 3))
 		var layer: TileMapLayer = generator.windows.get_node("BuildingWindows_01")
 		var atlas: TileSetAtlasSource = layer.tile_set.get_source(0) as TileSetAtlasSource
@@ -368,8 +368,8 @@ func _check_cga_prototype(cga_prototype: Node) -> bool:
 
 
 func _check_cga_generator(cga_scene: Node2D) -> bool:
-	var cga_generator: BuildingSkylineGenerator = BuildingSkylineGenerator.new()
-	cga_generator.source_mode = 0
+	var cga_generator := ClassicSkyline.new()
+	cga_generator.layout = load("res://modes/classic/cga/world_layout.tres")
 	cga_generator.random_seed = 8831
 	cga_generator.building_fills = cga_scene.get_node("BuildingFills") as TileMapLayer
 	cga_generator.outlines = cga_scene.get_node("Outlines") as TileMapLayer
@@ -417,7 +417,7 @@ func _check_8bit() -> bool:
 			for y: int in range(int(tiles[3])):
 				for x: int in range(int(tiles[2])):
 					assert(atlas_source.has_tile(Vector2i(int(tiles[0]) + x, int(tiles[1]) + y)))
-	assert(generator.source_mode == 2 and generator.building_fills.tile_set.tile_size == Vector2i(8, 8))
+	assert(generator is ApartmentSkyline and generator.building_fills.tile_set.tile_size == Vector2i(8, 8))
 	var families: Dictionary = {}
 	var found_small: bool = false
 	var found_wide: bool = false

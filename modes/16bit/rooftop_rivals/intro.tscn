@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modes/16bit/shared/intro_16bit.tscn" id="1_intro_16bit"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/sky0.png" id="2_sky0"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/cloud0.png" id="3_cloud0"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/town0.png" id="4_town0"]
+[ext_resource type="Texture2D" path="res://modes/16bit/rooftop_rivals/art/bridge0.png" id="5_bridge0"]
+
+[node name="IntroPanel" instance=ExtResource("1_intro_16bit")]
+title = "R O O F T O P   R I V A L S"
+
+[node name="CityTitle" parent="." index="0"]
+panorama = Array[Texture2D]([ExtResource("2_sky0"), ExtResource("3_cloud0"), ExtResource("4_town0"), ExtResource("5_bridge0")])

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GameAudioConfig" format=3 uid="uid://djpqrhrl5ttkd"]
+
+[ext_resource type="Script" uid="uid://71jfitn32nqj" path="res://core/audio/audio_config.gd" id="config"]
+[ext_resource type="AudioStream" uid="uid://dfb8p14m17073" path="res://modes/16bit/shared/audio/sfx/apex.wav" id="c_apex"]
+[ext_resource type="AudioStream" uid="uid://bhjtqbl2mlg0" path="res://modes/16bit/shared/audio/sfx/bell.wav" id="c_bell"]
+[ext_resource type="AudioStream" uid="uid://b0gogbnn50x51" path="res://modes/16bit/shared/audio/sfx/brick.wav" id="c_brick"]
+[ext_resource type="AudioStream" uid="uid://2hh888wph8mr" path="res://modes/16bit/shared/audio/sfx/snap.wav" id="c_snap"]
+[ext_resource type="AudioStream" uid="uid://wxrdtw1mbmxm" path="res://modes/16bit/shared/audio/sfx/victory.wav" id="c_victory"]
+[ext_resource type="AudioStream" uid="uid://cnnsyjxw6awwo" path="res://modes/16bit/shared/audio/music/autumn.ogg" id="d_autumn"]
+[ext_resource type="AudioStream" uid="uid://cl6s5prgs3n4b" path="res://modes/16bit/shared/audio/music/canal.ogg" id="d_canal"]
+[ext_resource type="AudioStream" uid="uid://c6wuhdooyh80c" path="res://modes/16bit/shared/audio/music/summer.ogg" id="d_summer"]
+[ext_resource type="AudioStream" uid="uid://bbjtdx2502uab" path="res://modes/16bit/shared/audio/music/winter.ogg" id="d_winter"]
+
+[resource]
+script = ExtResource("config")
+district_themes = Array[AudioStream]([ExtResource("d_canal"), ExtResource("d_summer"), ExtResource("d_autumn"), ExtResource("d_winter")])
+district_cues = Dictionary[String, AudioStream]({
+"apex": ExtResource("c_apex"),
+"bell": ExtResource("c_bell"),
+"brick": ExtResource("c_brick"),
+"snap": ExtResource("c_snap"),
+"victory": ExtResource("c_victory")
+})

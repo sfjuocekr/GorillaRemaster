@@ -1,18 +1,23 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://shell/introduction.tscn" id="base"]
-[ext_resource type="Texture2D" path="res://modes/classic/cga/art/gorilla-cga-sheet.png" id="sheet"]
+[ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="1_introduction"]
+[ext_resource type="SystemFont" path="res://modes/classic/shared/classic_font.tres" id="2_classic_font"]
+[ext_resource type="Texture2D" path="res://modes/classic/cga/art/gorilla-cga-sheet.png" id="3_gorillacgasheet"]
 
-[node name="IntroPanel" instance=ExtResource("base")]
+[node name="IntroPanel" instance=ExtResource("1_introduction")]
+
+[node name="IntroHeading" parent="IntroContent" index="0"]
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("2_classic_font")
 
 [node name="Player1Sprite" parent="IntroContent/Stage" index="0"]
-texture = ExtResource("sheet")
+texture = ExtResource("3_gorillacgasheet")
 hframes = 3
 vframes = 4
 frame = 0
 
 [node name="Player2Sprite" parent="IntroContent/Stage" index="1"]
-texture = ExtResource("sheet")
+texture = ExtResource("3_gorillacgasheet")
 hframes = 3
 vframes = 4
 frame = 3

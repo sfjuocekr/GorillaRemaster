@@ -1,10 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://shell/introduction.tscn" id="base"]
+[ext_resource type="PackedScene" path="res://core/intro/introduction.tscn" id="base"]
 [ext_resource type="Texture2D" path="res://modes/16bit/shared/art/rivals.png" id="sheet"]
 [ext_resource type="PackedScene" path="res://modes/16bit/shared/city_title.tscn" id="title"]
+[ext_resource type="Resource" path="res://modes/16bit/shared/bandana_palette.tres" id="palette"]
 
 [node name="IntroPanel" instance=ExtResource("base")]
+color = Color(0.14117647, 0.11764706, 0.2627451, 1)
+shows_bandanas = true
+
+[node name="IntroHeading" parent="IntroContent" index="0"]
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
 
 [node name="Player1Sprite" parent="IntroContent/Stage" index="0"]
 texture = ExtResource("sheet")
@@ -15,6 +22,12 @@ region_rect = Rect2(0, 112, 32, 32)
 texture = ExtResource("sheet")
 region_enabled = true
 region_rect = Rect2(0, 144, 32, 32)
+
+[node name="Bandana" parent="IntroContent/Stage/Player1Sprite/Wrap" index="0"]
+palette = ExtResource("palette")
+
+[node name="Bandana" parent="IntroContent/Stage/Player2Sprite/Wrap" index="0"]
+palette = ExtResource("palette")
 
 [node name="CityTitle" parent="." index="0" instance=ExtResource("title")]
 anchor_right = 1.0

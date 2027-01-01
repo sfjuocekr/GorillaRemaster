@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modes/16bit/shared/intro_16bit.tscn" id="1_intro_16bit"]
+[ext_resource type="Texture2D" path="res://modes/16bit/neon_rain/art/night32.png" id="2_night32"]
+[ext_resource type="Script" path="res://modes/16bit/neon_rain/maps.gd" id="3_maps"]
+
+[node name="IntroPanel" instance=ExtResource("1_intro_16bit")]
+title = "N E O N   R A I N"
+
+[node name="CityTitle" parent="." index="0"]
+atlas = ExtResource("2_night32")
+city_layout = ExtResource("3_maps")
+light = 3
+rain = true

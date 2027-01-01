@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://core/actors/game_visuals.tscn" id="1_game_visuals"]
+[ext_resource type="Texture2D" path="res://modes/16bit/shared/art/rivals.png" id="2_rivals"]
+[ext_resource type="PackedScene" path="res://modes/16bit/shared/gorilla.tscn" id="3_gorilla"]
+[ext_resource type="PackedScene" path="res://core/actors/atlas_impact.tscn" id="4_atlas_impact"]
+
+[node name="RuntimeGameVisuals" node_paths=PackedStringArray("impact") instance=ExtResource("1_game_visuals")]
+impact = NodePath("AtlasImpact")
+
+[node name="BananaProjectile" parent="." index="0"]
+texture = ExtResource("2_rivals")
+region_enabled = true
+region_rect = Rect2(120, 0, 8, 8)
+spin_clip = "atlas_spin"
+spin_follows_speed = true
+
+[node name="Player1Gorilla" parent="." instance=ExtResource("3_gorilla")]
+
+[node name="Player2Gorilla" parent="." instance=ExtResource("3_gorilla")]
+
+[node name="AtlasImpact" parent="." instance=ExtResource("4_atlas_impact")]
+texture = ExtResource("2_rivals")

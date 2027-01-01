@@ -1,11 +1,17 @@
 extends Sprite2D
 
+## Spins either through sheet frames or by turning one atlas sprite.
+@export_enum("sheet_spin", "atlas_spin") var spin_clip: String = "sheet_spin"
+## Sheet frame where the spin starts.
+@export var first_frame: int = 0
+## Faster throws spin faster, within the limits of the appearance.
+@export var spin_follows_speed := false
 @export var appearance: Resource = preload("res://core/actors/banana_appearance.tres")
 
 var spin_frame: int = 0:
 	set(value):
 		spin_frame = value
-		frame = _first_frame + value
+		frame = first_frame + value
 
 @onready var _animation: AnimationPlayer = $AnimationPlayer
 
@@ -13,20 +19,11 @@ var velocity := Vector2.ZERO
 var elapsed := 0.0
 var _spin_elapsed := 0.0
 var _spin_rate := 1.0
-var _first_frame := 0
 
 
-func configure(sheet: Texture2D, cga: bool, night: bool, atlas: bool) -> void:
-	texture = sheet
-	region_enabled = atlas
-	if atlas:
-		region_rect = Rect2(120, 0, 8, 8)
-	else:
-		hframes = 4
-		vframes = 2 if cga else 1
-	_first_frame = 4 if cga and night else 0
-	frame = _first_frame
-	_animation.play("atlas_spin" if atlas else "sheet_spin")
+func configure() -> void:
+	frame = first_frame
+	_animation.play(spin_clip)
 	_animation.pause()
 	_animation.seek(0.0, true)
 
@@ -36,7 +33,7 @@ func launch(origin: Vector2, angle_degrees: float, speed: float, direction: floa
 	velocity = Vector2(direction * cos(angle), -sin(angle)) * speed
 	elapsed = 0.0
 	_spin_elapsed = 0.0
-	_spin_rate = clampf(speed / appearance.reference_speed, appearance.minimum_rate, appearance.maximum_rate) if region_enabled else 1.0
+	_spin_rate = clampf(speed / appearance.reference_speed, appearance.minimum_rate, appearance.maximum_rate) if spin_follows_speed else 1.0
 	position = origin
 	rotation = 0.0
 	_animation.seek(0.0, true)

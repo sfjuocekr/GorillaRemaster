@@ -2,11 +2,7 @@ extends Control
 
 const Bandana := preload("res://core/actors/bandana.gd")
 
-const LivingCity := preload("res://modes/16bit/shared/living_city/living_city.gd")
-var _intro_kind := -1
 const Defaults = preload("res://core/config/game_defaults.gd")
-
-enum Intro { CGA, EGA, NES, RIVALS, NEON_RAIN, GLASSGARDEN, EMBER, POLAR }
 
 @export var mode_catalog: GameModeCatalog = preload("res://shell/catalog.tres")
 var _levels: Array[GameMode] = []
@@ -34,6 +30,8 @@ var _intro_bandanas: Array[Bandana] = []
 @onready var _modal_backdrop: Control = $ModalBackdrop
 @onready var confirmation_panel: ColorRect = $ModalBackdrop/ConfirmationPanel
 var _intro_step: int = -1
+## Length of one pose when the intro follows a theme; zero when it plays the original cues.
+var _theme_pose_length := 0.0
 var _intro_remaining: float = 0.0
 var _confirming_exit: bool = false
 var _launching: bool = false
@@ -104,7 +102,6 @@ func _on_accent_selected(style: int, index: int) -> void:
 
 
 func _sync_accent(index: int) -> void:
-	_intro_bandanas[index].sixteen_bit = _levels[level.selected].intro >= Intro.RIVALS
 	var style: int = _intro_bandanas[index].style
 	accent_selectors[index].select(style)
 	_accent_swatches[index].color = _intro_bandanas[index].cloth_color() if style != 0 else Color.DIM_GRAY
@@ -117,38 +114,24 @@ func _on_view_intro_pressed() -> void:
 	_audio.stop_all()
 	_select_intro(_levels[level.selected])
 	var heading: Label = _intro_panel.get_node("IntroContent/IntroHeading")
-	heading.text = "Q B A S I C   G O R I L L A S\n\nSTARRING:\n%s AND %s" % [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
-	var mode := _levels[level.selected].intro
-	var night := _levels[level.selected].night
-	var is_8bit := mode >= Intro.NES
-	_intro_panel.color = Color.BLACK
-	heading.add_theme_color_override("font_color", preload("res://modes/classic/cga/cga.gd").ink(night) if mode == Intro.CGA else Color.WHITE)
-	if mode == Intro.CGA or night:
-		heading.add_theme_font_override("font", preload("res://modes/classic/shared/classic_font.tres"))
-	else:
-		heading.remove_theme_font_override("font")
-	if mode >= Intro.RIVALS:
-		_intro_panel.color = Color("241e43")
-		heading.text = heading.text.replace("Q B A S I C   G O R I L L A S", "N E O N   R A I N" if mode == Intro.NEON_RAIN else "R O O F T O P   R I V A L S")
+	var names: Array[String] = [player_one.text if not player_one.text.is_empty() else "Player 1", player_two.text if not player_two.text.is_empty() else "Player 2"]
+	heading.text = "%s\n\nSTARRING:\n%s AND %s" % [_intro_panel.title, names[0], names[1]]
 	for index: int in range(_intro_sprites.size()):
-		var sprite: Sprite2D = _intro_sprites[index]
 		_sync_accent(index)
-		_intro_bandanas[index].visible = is_8bit
-		_set_intro_frame(sprite, 0)
-	_bandana_hint.visible = is_8bit
-	_intro_kind = mode - Intro.RIVALS
+		_intro_bandanas[index].visible = _intro_panel.shows_bandanas
+		_set_intro_frame(_intro_sprites[index], 0)
+	_bandana_hint.visible = _intro_panel.shows_bandanas
 	if _title:
-		_title.show_city(_intro_kind)
-	heading.add_theme_font_size_override("font_size",24 if _intro_kind >= 0 else 16)
-	heading.add_theme_constant_override("outline_size",6 if _intro_kind >= 0 else 0)
-	if _intro_kind >= 2:
-		heading.text = heading.text.replace("R O O F T O P   R I V A L S",LivingCity.TITLES[_intro_kind-2].to_upper())
-	if _intro_kind >= 0:
-		_city_intro.stream = _levels[level.selected].intro_theme
+		_title.restart()
+	_theme_pose_length = 0.0
+	var theme_music := _levels[level.selected].intro_theme
+	if theme_music:
+		_city_intro.stream = theme_music
 		_city_intro.play()
+		_theme_pose_length = theme_music.get_length() / (INTRO_LINES.size() + 1)
 	_intro_panel.show()
 	_intro_step = 0
-	_intro_remaining = _city_intro.stream.get_length() / (INTRO_LINES.size() + 1) if _intro_kind >= 0 else _intro_panel.initial_rest
+	_intro_remaining = _theme_pose_length if theme_music else _intro_panel.initial_rest
 
 
 func _process(delta: float) -> void:
@@ -161,8 +144,8 @@ func _process(delta: float) -> void:
 			return
 		var line: int = INTRO_LINES[_intro_step]
 		_intro_panel.show_pose(_intro_step)
-		if _intro_kind >= 0:
-			_intro_remaining += _city_intro.stream.get_length() / (INTRO_LINES.size() + 1)
+		if _theme_pose_length > 0.0:
+			_intro_remaining += _theme_pose_length
 		else:
 			_audio.play_cue(line)
 			var cue: AudioCue = _audio._entries[line].cue
@@ -184,13 +167,13 @@ func _on_intro_pose_changed(index: int) -> void:
 
 
 func _set_intro_frame(sprite: Sprite2D, frame: int) -> void:
+	# The intro scene picks each player's sheet row.
 	if sprite.region_enabled:
-		var index := _intro_sprites.find(sprite)
 		var column: int = [0, 2, 3][frame]
-		sprite.region_rect = Rect2(column * 32, 112 + index * 32, 32, 32)
-		_intro_bandanas[index].set_pose(column)
+		sprite.region_rect.position.x = column * sprite.region_rect.size.x
+		_intro_bandanas[_intro_sprites.find(sprite)].set_pose(column)
 	else:
-		sprite.frame_coords = Vector2i(frame, _intro_sprites.find(sprite) + (2 if _levels[level.selected].night else 0))
+		sprite.frame_coords.x = frame
 
 
 func _input(event: InputEvent) -> void:

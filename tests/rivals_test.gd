@@ -51,7 +51,7 @@ func _run() -> void:
 		var level: Node = load(preload("res://tests/mode_paths.gd").scene(path)).instantiate()
 		root.add_child(level)
 		var controller: GameController = level.get_node("GameController")
-		assert(controller.sixteen_bit and controller.environment != null, path)
+		assert(controller.building_generator is GridSkyline and controller.environment.hud != null, path)
 		assert(controller._camera.zoom.is_equal_approx(Vector2.ONE * controller.camera_zoom), path)
 		controller.start_match(0)
 		var hud = controller.environment.hud
@@ -101,7 +101,7 @@ func _run() -> void:
 	var scene := SCENE.instantiate()
 	root.add_child(scene)
 	var game: GameController = scene.get_node("GameController")
-	var district := game.environment
+	var district = game.environment
 	var original := BASE.instantiate()
 	root.add_child(original)
 	var base: GameController = original.get_node("GameController")
@@ -132,8 +132,8 @@ func _run() -> void:
 					break
 			assert(game.phase == GameController.Phase.IMPACT_PAUSE, case_id)
 			assert(game.player_one.score == base.player_one.score and game.player_two.score == base.player_two.score, case_id)
-			var center := game._visuals._impact_sprite.position
-			assert(game._visuals._impact_sprite.visible and center == base._visuals._impact_sprite.position, case_id)
+			var center: Vector2 = game._visuals.impact.position
+			assert(game._visuals.impact.visible and center == base._visuals.impact.position, case_id)
 			assert(not game.building_generator.contains_solid_at(center), case_id)
 			assert(absf(center.x - game._camera.position.x) <= game._camera_half_view().x, case_id)
 			print(case_id, " impact ", center)
@@ -269,7 +269,7 @@ func _run() -> void:
 	for i in 4:
 		assert(district.season == i)
 		assert(district.rivals.layers[0].texture.resource_path.ends_with("sky%d.png" % i))
-		assert(game._visuals._sun._source == int(i == 3))
+		assert(game._visuals._sun._night == (i == 3))
 		assert(not city.contains_solid_at(point))
 		assert(game._audio.get_node("Music").playing)
 		press(game,KEY_S)
